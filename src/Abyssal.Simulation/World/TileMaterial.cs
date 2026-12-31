@@ -34,4 +34,10 @@ public sealed record TileMaterial
 
     /// <summary>Display color as an HTML hex code. The simulation does not interpret it.</summary>
     public required string Color { get; init; }
+
+    /// <summary>
+    /// Color of the light it gives off as an HTML hex code, or null if it gives none. The simulation
+    /// does not interpret it.
+    /// </summary>
+    public string? Light { get; init; }
 }

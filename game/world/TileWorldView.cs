@@ -1,22 +1,41 @@
+using System;
 using System.Collections.Generic;
 using Abyssal.Simulation.World;
 using Godot;
 
 namespace Abyssal.World;
 
-/// <summary>Draws a <see cref="TileWorld"/> with one tile map layer per phase, updating only changed tiles.</summary>
+/// <summary>
+/// Draws a <see cref="TileWorld"/> with one tile map layer per phase, in front of a <see cref="BackWall"/>,
+/// updating only changed tiles.
+/// </summary>
 public partial class TileWorldView : Node2D
 {
+    private static readonly (int X, int Y, MaterialTileSet.Outline Side)[] Neighbors =
+    [
+        (0, -1, MaterialTileSet.Outline.Top),
+        (1, -1, MaterialTileSet.Outline.TopRight),
+        (1, 0, MaterialTileSet.Outline.Right),
+        (1, 1, MaterialTileSet.Outline.BottomRight),
+        (0, 1, MaterialTileSet.Outline.Bottom),
+        (-1, 1, MaterialTileSet.Outline.BottomLeft),
+        (-1, 0, MaterialTileSet.Outline.Left),
+        (-1, -1, MaterialTileSet.Outline.TopLeft),
+    ];
+
     private readonly List<TilePosition> _changes = [];
     private readonly HashSet<TilePosition> _solidsToRedraw = [];
 
+    private TileMapLayer _backWall = null!;
     private TileMapLayer _gas = null!;
     private TileMapLayer _liquid = null!;
     private TileMapLayer _solid = null!;
     private TileWorld? _world;
+    private Func<TilePosition, TileMaterial?> _solidAt = null!;
 
     public override void _Ready()
     {
+        _backWall = GetNode<TileMapLayer>("BackWall");
         _gas = GetNode<TileMapLayer>("Gas");
         _liquid = GetNode<TileMapLayer>("Liquid");
         _solid = GetNode<TileMapLayer>("Solid");
@@ -26,16 +45,18 @@ public partial class TileWorldView : Node2D
     /// Starts showing a new world. All of its tiles count as changed after it is generated, so the
     /// first update draws the whole map.
     /// </summary>
-    public void Show(TileWorld world)
+    public void Show(TileWorld world, BackWall backWall)
     {
         var tileSet = MaterialTileSet.Create(world.Materials);
-        foreach (var layer in new[] { _gas, _liquid, _solid })
+        foreach (var layer in new[] { _backWall, _gas, _liquid, _solid })
         {
             layer.Clear();
             layer.TileSet = tileSet;
         }
 
         _world = world;
+        _solidAt = position => SolidAt(world, position);
+        DrawBackWall(world, backWall);
         DrawChanges(world);
     }
 
@@ -61,12 +82,12 @@ public partial class TileWorldView : Node2D
         {
             DrawFluids(world, position);
 
-            // The edges of a solid depend on its neighbors, so those are redrawn too.
+            // The outline of a solid depends on its neighbors, so those are redrawn too.
             _solidsToRedraw.Add(position);
-            _solidsToRedraw.Add(position with { X = position.X - 1 });
-            _solidsToRedraw.Add(position with { X = position.X + 1 });
-            _solidsToRedraw.Add(position with { Y = position.Y - 1 });
-            _solidsToRedraw.Add(position with { Y = position.Y + 1 });
+            foreach (var (x, y, _) in Neighbors)
+            {
+                _solidsToRedraw.Add(new(position.X + x, position.Y + y));
+            }
         }
 
         foreach (var position in _solidsToRedraw)
@@ -91,26 +112,61 @@ public partial class TileWorldView : Node2D
     private void DrawSolid(TileWorld world, TilePosition position)
     {
         var solid = SolidAt(world, position);
-        var edges = MaterialTileSet.Edges.None;
-        if (solid is not null)
-        {
-            AddEdge(position with { Y = position.Y - 1 }, MaterialTileSet.Edges.Top);
-            AddEdge(position with { X = position.X + 1 }, MaterialTileSet.Edges.Right);
-            AddEdge(position with { Y = position.Y + 1 }, MaterialTileSet.Edges.Bottom);
-            AddEdge(position with { X = position.X - 1 }, MaterialTileSet.Edges.Left);
-        }
+        SetCell(_solid, position, solid, SolidTile(world, position, solid, _solidAt));
+    }
 
-        var variant = (int)(GD.Hash(new Vector2I(position.X, position.Y)) & (MaterialTileSet.SolidVariants - 1));
-        SetCell(_solid, position, solid, MaterialTileSet.SolidTile(edges, variant));
-
-        void AddEdge(TilePosition neighbor, MaterialTileSet.Edges edge)
+    private void DrawBackWall(TileWorld world, BackWall backWall)
+    {
+        Func<TilePosition, TileMaterial?> wallAt = position => backWall[position];
+        for (var y = 0; y < world.Height; y++)
         {
-            if (world.Contains(neighbor) && SolidAt(world, neighbor) is null)
+            for (var x = 0; x < world.Width; x++)
             {
-                edges |= edge;
+                // Outlined like the solids that started in front of it, so that it never shows around them.
+                var position = new TilePosition(x, y);
+                var material = backWall[position];
+                SetCell(_backWall, position, material, SolidTile(world, position, material, wallAt));
             }
         }
     }
+
+    /// <summary>Picks the solid tile whose outline suits the materials around it.</summary>
+    private static Vector2I SolidTile(
+        TileWorld world,
+        TilePosition position,
+        TileMaterial? solid,
+        Func<TilePosition, TileMaterial?> materialAt)
+    {
+        var outline = MaterialTileSet.Outline.None;
+        var isOpen = false;
+        if (solid is not null)
+        {
+            foreach (var (x, y, side) in Neighbors)
+            {
+                var neighbor = new TilePosition(position.X + x, position.Y + y);
+                if (!world.Contains(neighbor))
+                {
+                    continue;
+                }
+
+                var other = materialAt(neighbor);
+                isOpen |= other is null;
+                if (IsOutlined(solid, other))
+                {
+                    outline |= side;
+                }
+            }
+        }
+
+        return MaterialTileSet.SolidTile(outline, isOpen);
+    }
+
+    /// <summary>
+    /// A solid is outlined against open space, and against materials listed before it in the data
+    /// file. That way only one of two touching materials draws the line between them.
+    /// </summary>
+    private static bool IsOutlined(TileMaterial solid, TileMaterial? neighbor) =>
+        neighbor is null || neighbor.Index < solid.Index;
 
     private static TileMaterial? SolidAt(TileWorld world, TilePosition position) =>
         world[position].Main(MaterialPhase.Solid, world.Materials);

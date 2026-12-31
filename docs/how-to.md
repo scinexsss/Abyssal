@@ -39,7 +39,9 @@ Keep machine stats, recipes, material properties and skill trees in JSON data fi
 
 ## Add a material
 
-Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). It gets a stand-in texture from its `color`, and a new solid can be placed with the next number key.
+Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). A new solid can be placed with the next number key. Add `light`, a color, to make a material glow.
+
+A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 256 by 256 pixel texture, which covers 8 by 8 tiles, as `game/world/textures/<id>.png`. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the texture. Paint it as if fully lit, without outlines. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
 
 ## Change crew needs, skills or task types
 

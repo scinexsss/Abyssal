@@ -1,0 +1,33 @@
+using Abyssal.Simulation.World;
+
+namespace Abyssal.World;
+
+/// <summary>
+/// The rock seen behind caves and dug tunnels. It is scenery: it is worked out once from the world's
+/// starting state, never changes, and the simulation does not know about it.
+/// </summary>
+public sealed class BackWall
+{
+    private readonly TileMaterial?[] _materials;
+    private readonly int _width;
+
+    /// <summary>Covers each column from its first solid tile down, continuing the last solid behind gaps.</summary>
+    public BackWall(TileWorld world)
+    {
+        _width = world.Width;
+        var height = world.Height;
+        _materials = new TileMaterial?[_width * height];
+        for (var x = 0; x < _width; x++)
+        {
+            TileMaterial? material = null;
+            for (var y = 0; y < height; y++)
+            {
+                material = world[new(x, y)].Main(MaterialPhase.Solid, world.Materials) ?? material;
+                _materials[y * _width + x] = material;
+            }
+        }
+    }
+
+    /// <summary>The wall's material, or null where the open ocean shows. The tile must be in the world.</summary>
+    public TileMaterial? this[TilePosition position] => _materials[position.Y * _width + position.X];
+}

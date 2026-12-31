@@ -64,6 +64,7 @@ public sealed class MaterialCatalog
         public required string Name { get; init; }
         public required MaterialPhase Phase { get; init; }
         public required string Color { get; init; }
+        public string? Light { get; init; }
         public float? Density { get; init; }
         public float? MolarMass { get; init; }
         public float? PlacedFraction { get; init; }
@@ -86,6 +87,7 @@ public sealed class MaterialCatalog
                 Name = Name,
                 Phase = Phase,
                 Color = Color,
+                Light = Light,
                 Density = Density ?? 0,
                 MolarMass = MolarMass ?? 0,
                 PlacedFraction = PlacedFraction ?? 0,
