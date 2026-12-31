@@ -35,5 +35,6 @@ To run the game, import `game/project.godot` in Godot and press F5. The window i
 
 ## Notes
 
+- [Game design](docs/design.md): the vision for the game
 - [Architecture](docs/architecture.md): the layers and the rules between them
 - [How to](docs/how-to.md): set up a computer and add things to the project
