@@ -1,0 +1,32 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal", "game\Abyssal.csproj", "{55AF6E4C-91AE-4473-AEE2-4949F6245300}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Simulation", "src\Abyssal.Simulation\Abyssal.Simulation.csproj", "{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Simulation.Tests", "tests\Abyssal.Simulation.Tests\Abyssal.Simulation.Tests.csproj", "{90E6FC58-832C-499C-BA77-7B084E7AC855}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		ExportDebug|Any CPU = ExportDebug|Any CPU
+		ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.ExportDebug|Any CPU.ActiveCfg = ExportDebug|Any CPU
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{55AF6E4C-91AE-4473-AEE2-4949F6245300}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{A0E63BEA-E074-4AAD-84AE-46A2BFEF8639}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+		{90E6FC58-832C-499C-BA77-7B084E7AC855}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90E6FC58-832C-499C-BA77-7B084E7AC855}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{90E6FC58-832C-499C-BA77-7B084E7AC855}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{90E6FC58-832C-499C-BA77-7B084E7AC855}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+	EndGlobalSection
+EndGlobal

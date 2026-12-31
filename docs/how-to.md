@@ -1,0 +1,51 @@
+# How to
+
+## Set up a computer
+
+| Software | Purpose | Needed |
+| --- | --- | --- |
+| Godot 4.8, .NET edition | Game engine | Yes |
+| .NET SDK 10, 64-bit | Compiling and testing | Yes |
+| Git | Version control | Yes |
+| VS Code | Code editor | Recommended |
+| Claude Code | AI-assisted development | Recommended |
+| Krita | Hand-drawn textures and sprites | When art begins |
+| Blender | 2.5D assets | Optional |
+
+xUnit needs no install. `dotnet test` downloads it.
+
+1. Install the tools and clone the repository.
+2. Run `dotnet build` in the repository root.
+3. In Godot, choose Import and select `game/project.godot`.
+4. In Godot, open Editor > Editor Settings > Dotnet > Editor and select Visual Studio Code.
+5. Open the repository root in VS Code and accept the recommended extensions.
+6. To start the game from VS Code with F5, set an environment variable named `GODOT4` to the full path of the Godot executable, then restart VS Code.
+
+## Add a simulation system
+
+1. Add a folder for the system in `src/Abyssal.Simulation/`, such as `Atmosphere/`.
+2. Store its state in chunk arrays, not in an object per tile.
+3. Advance it from the shared fixed timestep. Do not give it its own update loop.
+4. Pass in a seed for any randomness, so that results can be reproduced.
+5. Add tests, including one that checks that resources are conserved where they should be.
+
+## Add a gameplay or visual feature
+
+Put its scene, scripts and assets together in one folder in `game/`, named after the feature. Scripts that extend Godot classes must be `partial`, and the file name must match the class name.
+
+## Add balancing values
+
+Keep machine stats, recipes, material properties and skill trees in data files, not in code. Choose the format when the first of these is added, and record it in `architecture.md`.
+
+## Add large art files
+
+Decide whether to use Git LFS before committing the first large textures or Blender files, because moving them out of Git's history later means rewriting it.
+
+## Upgrade Godot or .NET
+
+Change every place in the same commit:
+
+- Godot: `Godot.NET.Sdk` in `game/Abyssal.csproj`, `config/features` in `game/project.godot`, and the README and this file
+- .NET: `global.json`, `TargetFramework` in all three `.csproj` files, and the README and this file
+
+Then run `dotnet test` and open the project in the new editor.
