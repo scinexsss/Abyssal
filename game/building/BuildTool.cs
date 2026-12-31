@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Abyssal.Gameplay.Base;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.World;
@@ -14,11 +15,12 @@ namespace Abyssal.Building;
 /// </summary>
 public partial class BuildTool : Node2D
 {
-    private static readonly Color InReachColor = new(1, 1, 1, 0.9f);
-    private static readonly Color OutOfReachColor = new(0.9f, 0.3f, 0.25f, 0.9f);
+    private static readonly Color EditableColor = new(1, 1, 1, 0.9f);
+    private static readonly Color LockedColor = new(0.9f, 0.3f, 0.25f, 0.9f);
     private static readonly Color ReachBorderColor = new(1, 1, 1, 0.25f);
 
     private TileWorld _world = null!;
+    private ResearchBase _base = null!;
     private PlayerCharacter _player = null!;
     private int _selected;
 
@@ -37,9 +39,10 @@ public partial class BuildTool : Node2D
     /// <summary>The tile under the pointer, or null when that is outside the world or on a panel.</summary>
     public TilePosition? Hovered { get; private set; }
 
-    public void Setup(TileWorld world, PlayerCharacter player)
+    public void Setup(TileWorld world, ResearchBase researchBase, PlayerCharacter player)
     {
         _world = world;
+        _base = researchBase;
         _player = player;
         Placeable = world.Materials.All.Where(material => material.Phase == MaterialPhase.Solid).ToArray();
     }
@@ -47,7 +50,7 @@ public partial class BuildTool : Node2D
     public override void _Process(double delta)
     {
         Hovered = FindHovered();
-        if (Hovered is { } tile && IsInReach(tile))
+        if (Hovered is { } tile && CanEdit(tile))
         {
             // What an edit removes or displaces leaves the world until there is an inventory and flowing water.
             if (IsHeldOrClicked("dig"))
@@ -80,13 +83,13 @@ public partial class BuildTool : Node2D
 
     public override void _Draw()
     {
-        var reach = WorldScale.RectOf(new(_player.Tile.X - Reach.X, _player.Tile.Y - Reach.Y));
+        var reach = WorldScale.RectOf(new TilePosition(_player.Tile.X - Reach.X, _player.Tile.Y - Reach.Y));
         reach.Size *= Reach * 2 + Vector2I.One;
         DrawRect(reach, ReachBorderColor, filled: false, width: 2);
 
         if (Hovered is { } tile)
         {
-            var color = IsInReach(tile) ? InReachColor : OutOfReachColor;
+            var color = CanEdit(tile) ? EditableColor : LockedColor;
             DrawRect(WorldScale.RectOf(tile), color, filled: false, width: 2);
         }
     }
@@ -94,6 +97,8 @@ public partial class BuildTool : Node2D
     // A quick click can start and end within one frame, when the button no longer counts as held.
     private static bool IsHeldOrClicked(StringName action) =>
         Input.IsActionPressed(action) || Input.IsActionJustPressed(action);
+
+    private bool CanEdit(TilePosition tile) => IsInReach(tile) && !_base.IsReserved(tile);
 
     private bool IsInReach(TilePosition tile) =>
         Math.Abs(tile.X - _player.Tile.X) <= Reach.X && Math.Abs(tile.Y - _player.Tile.Y) <= Reach.Y;

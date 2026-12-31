@@ -43,6 +43,12 @@ Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `densi
 
 A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 256 by 256 pixel texture, which covers 8 by 8 tiles, as `game/world/textures/<id>.png`. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the texture. Paint it as if fully lit, without outlines. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
 
+## Change the starting base or add a fixture
+
+Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
+
+A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles, and a picture at `game/base/art/<id>.svg`. Draw 32 units per tile, as if fully lit. After Godot imports the picture, set its SVG scale to 4 and turn on mipmaps, so that it stays sharp when zoomed.
+
 ## Change crew needs, skills or task types
 
 Edit `src/Abyssal.Gameplay/Crew/crew.json` and rebuild. The file is checked when it loads, and `dotnet test` reports a mistake such as a skill that requires an unknown skill. List a skill after the skills it requires.

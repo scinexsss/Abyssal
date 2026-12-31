@@ -1,24 +1,27 @@
 using System.Text;
 using Abyssal.Building;
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 using Godot;
 
 namespace Abyssal.Ui;
 
-/// <summary>Lists what is in the tile under the pointer.</summary>
+/// <summary>Names the fixture and lists what is in the tile under the pointer.</summary>
 public partial class TileInspector : PanelContainer
 {
     private Label _label = null!;
+    private ResearchBase _base = null!;
     private TileWorld _world = null!;
     private TilePressure _pressure = null!;
     private BuildTool _buildTool = null!;
     private TilePosition? _shownTile;
     private long _shownRevision = -1;
 
-    public void Setup(TileWorld world, TilePressure pressure, BuildTool buildTool)
+    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool)
     {
         _label = GetNode<Label>("Label");
         _world = world;
+        _base = researchBase;
         _pressure = pressure;
         _buildTool = buildTool;
     }
@@ -45,6 +48,11 @@ public partial class TileInspector : PanelContainer
     {
         var tile = _world[position];
         var text = new StringBuilder();
+        if (_base.FixtureAt(position) is { } fixture)
+        {
+            text.AppendLine(fixture.Definition.Name).AppendLine(fixture.Definition.Description).AppendLine();
+        }
+
         var gasMass = 0f;
         for (var i = 0; i < tile.Count; i++)
         {

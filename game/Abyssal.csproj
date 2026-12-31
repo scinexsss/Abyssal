@@ -4,6 +4,6 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../src/Abyssal.Simulation/Abyssal.Simulation.csproj" />
+    <ProjectReference Include="../src/Abyssal.Gameplay/Abyssal.Gameplay.csproj" />
   </ItemGroup>
 </Project>

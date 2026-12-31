@@ -1,6 +1,6 @@
 # Architecture
 
-These are the design decisions for Abyssal. The project structure exists; the tile world is built, and the other systems listed below are planned.
+These are the design decisions for Abyssal. The project structure exists; the tile world and the starting base are built, and the other systems listed below are planned.
 
 ## The most important rule
 
@@ -37,9 +37,18 @@ Presentation reads simulation state and never owns it.
 - Placing a block pushes out only the liquid and gas that no longer fit. `TryPlace` and `TryDig` return what left the tile. The game currently discards it, so mass is lost there until an inventory and flowing water exist.
 - `BuildTool` limits editing to a fixed number of tiles around the character, whatever the zoom or window size.
 
+## Starting base
+
+- `BaseLayout` reads the plan in `starting_base.json` and builds it over the flattest stretch of seabed, on legs that reach down to the ground. It checks the plan first, for example that every fixture has a floor.
+- Hull and air are ordinary tiles. Machines and furniture are fixtures: `ResearchBase` holds them, and they are not tiles. There are few of them, so each one is a sprite node.
+- `ResearchBase.IsReserved` protects tiles that must not be dug or filled, because a fixture needs them or they belong to the water lock.
+- `WaterLock` never has both hatches open. It moves its air into a tank while it floods, so no air is lost. Its water comes from the open sea, which counts as endless. A closed hatch is not a solid tile, so a future flow simulation must ask the lock whether a hatch is open.
+- `Main` advances the base from Godot's fixed physics step, 60 times a second.
+- The character walks where `TileContents.IsDry` is true and swims elsewhere. An empty tile counts as wet, because water would rush in once it flows.
+
 ## Data files
 
-Materials, map settings and balancing values are JSON files embedded in the assembly that uses them, in its `Data/` folder. `DataFile` reads them and rejects unknown or missing fields. Tuning for a Godot node, such as the character's speed, is an exported property on that node.
+Materials, map settings and balancing values are JSON files embedded in the assembly that uses them, in its `Data/` folder or beside the feature it belongs to. `DataFile` reads them and rejects unknown or missing fields. Tuning for a Godot node, such as the character's speed, is an exported property on that node.
 
 ## Displaying tiles
 

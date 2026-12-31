@@ -7,6 +7,9 @@
 [ext_resource type="PackedScene" path="res://ui/Hud.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://ocean/OceanBackground.tscn" id="6"]
 [ext_resource type="PackedScene" path="res://lighting/Lighting.tscn" id="7"]
+[ext_resource type="Script" path="res://base/BaseView.cs" id="8"]
+[ext_resource type="PackedScene" path="res://base/Hatch.tscn" id="9"]
+[ext_resource type="Script" path="res://base/FixtureControls.cs" id="10"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -28,9 +31,17 @@ collision_enabled = false
 
 [node name="Solid" type="TileMapLayer" parent="World"]
 
+[node name="Base" type="Node2D" parent="."]
+texture_filter = 4
+script = ExtResource("8")
+HatchScene = ExtResource("9")
+
 [node name="Player" parent="." instance=ExtResource("3")]
 
 [node name="Lighting" parent="." instance=ExtResource("7")]
+
+[node name="FixtureControls" type="Node" parent="."]
+script = ExtResource("10")
 
 [node name="BuildTool" type="Node2D" parent="."]
 script = ExtResource("4")

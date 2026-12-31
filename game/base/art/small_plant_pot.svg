@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+<path d="M7.45 21 Q8.4 12.8 6.25 6 Q10.9 13.5 11.05 21 Z" fill="#3f8a4a" stroke="#04080a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><path d="M11.95 21 Q10.9 10.5 15.75 2 Q17.0 11.5 15.55 21 Z" fill="#5fb35a" stroke="#04080a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><path d="M16.45 21 Q16.6 11.6 17.25 4 Q20.6 12.5 20.05 21 Z" fill="#2f7046" stroke="#04080a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/><path d="M20.95 21 Q19.1 13.3 26.75 7 Q26.6 14.0 24.55 21 Z" fill="#3f8a4a" stroke="#04080a" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="5" y="18" width="22" height="11" rx="2" fill="#30393e" stroke="#04080a" stroke-width="1.6" />
+<rect x="8" y="21" width="16" height="1.6" fill="#74838a" opacity="0.5"/>
+<rect x="8" y="25" width="16" height="1.4" fill="#f0a040" opacity="0.8"/>
+<rect x="3" y="16" width="26" height="4" rx="1.5" fill="#4d5a60" stroke="#04080a" stroke-width="1.6" />
+<rect x="7" y="28" width="4" height="3" rx="1" fill="#4d5a60" stroke="#04080a" stroke-width="1.6" />
+<rect x="21" y="28" width="4" height="3" rx="1" fill="#4d5a60" stroke="#04080a" stroke-width="1.6" />
+</svg>

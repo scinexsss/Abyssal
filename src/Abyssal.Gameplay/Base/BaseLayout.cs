@@ -1,0 +1,239 @@
+using System;
+using System.IO;
+using System.Linq;
+using Abyssal.Simulation.Data;
+using Abyssal.Simulation.World;
+
+namespace Abyssal.Gameplay.Base;
+
+/// <summary>
+/// The plan of a base, drawn as rows of characters, and the code that builds it in a world. Positions
+/// count from the top left of the plan. The starting base is in starting_base.json.
+/// </summary>
+public sealed record BaseLayout
+{
+    private const char HullTile = '#';
+    private const char LampTile = '*';
+    private const char AirTile = '.';
+    private const char SeaTile = '~';
+
+    /// <summary>The solid that the walls and legs are made of.</summary>
+    public required string Hull { get; init; }
+
+    /// <summary>The solid that is set into the hull to light the rooms.</summary>
+    public required string Lamp { get; init; }
+
+    /// <summary>What each tile of air holds.</summary>
+    public required AirPart[] Air { get; init; }
+
+    /// <summary>Fewest rows of open water between the base and the ground under it.</summary>
+    public required int GroundClearance { get; init; }
+
+    /// <summary>Fewest columns between the base and the sides of the world.</summary>
+    public required int EdgeMargin { get; init; }
+
+    /// <summary>Columns where a leg goes down to solid ground.</summary>
+    public required int[] LegColumns { get; init; }
+
+    /// <summary>'#' is hull, '*' is a lamp in the hull, '.' is air and '~' is sea.</summary>
+    public required string[] Rows { get; init; }
+
+    public required FixturePlan[] Fixtures { get; init; }
+    public required WaterLockPlan WaterLock { get; init; }
+    public required TilePosition PlayerStart { get; init; }
+
+    private int Width => Rows[0].Length;
+
+    public static BaseLayout Load() => Parse(DataFile.ReadEmbedded(typeof(BaseLayout).Assembly, "starting_base.json"));
+
+    public static BaseLayout Parse(string json) => DataFile.Parse<BaseLayout>(json);
+
+    /// <summary>Builds the base above the flattest stretch of seabed it fits over.</summary>
+    /// <param name="world">The world to build in.</param>
+    /// <param name="ocean">The liquid around the base, which also fills its water lock.</param>
+    /// <param name="catalog">The kinds of fixtures the plan refers to.</param>
+    public ResearchBase Build(TileWorld world, TileMaterial ocean, FixtureCatalog catalog)
+    {
+        Validate(catalog);
+        var origin = FindSite(world);
+        BuildTiles(world, ocean, origin);
+        BuildLegs(world, origin);
+
+        var plan = WaterLock;
+        var waterLock = new WaterLock(
+            world,
+            ocean,
+            plan.Chamber.Offset(origin),
+            plan.InnerHatch.Offset(origin),
+            plan.OuterHatch.Offset(origin),
+            plan.CycleSeconds);
+        return new ResearchBase(
+            new TileArea(0, 0, Width, Rows.Length).Tiles().Where(tile => At(tile) != SeaTile).Select(OnSite).ToArray(),
+            Fixtures.Select(fixture => new Fixture(catalog[fixture.Fixture], fixture.Area(catalog).Offset(origin))).ToArray(),
+            waterLock,
+            OnSite(PlayerStart));
+
+        TilePosition OnSite(TilePosition tile) => new(tile.X + origin.X, tile.Y + origin.Y);
+    }
+
+    private TilePosition FindSite(TileWorld world)
+    {
+        var ground = Enumerable.Range(0, world.Width).Select(x => GroundRow(world, x)).ToArray();
+        TilePosition? best = null;
+        var smallestDrop = int.MaxValue;
+        for (var x = EdgeMargin; x + Width + EdgeMargin <= world.Width; x++)
+        {
+            var under = ground.AsSpan(x, Width);
+            int highest = int.MaxValue, lowest = int.MinValue;
+            foreach (var row in under)
+            {
+                highest = Math.Min(highest, row);
+                lowest = Math.Max(lowest, row);
+            }
+
+            var top = highest - GroundClearance - Rows.Length;
+            if (top >= 0 && lowest - highest < smallestDrop)
+            {
+                smallestDrop = lowest - highest;
+                best = new TilePosition(x, top);
+            }
+        }
+
+        return best ?? throw new InvalidOperationException("The world has no room for the base.");
+    }
+
+    /// <summary>The first row that holds a solid, or the height of the world when there is none.</summary>
+    private static int GroundRow(TileWorld world, int x)
+    {
+        var y = 0;
+        while (y < world.Height && !IsSolid(world, new TilePosition(x, y)))
+        {
+            y++;
+        }
+
+        return y;
+    }
+
+    private static bool IsSolid(TileWorld world, TilePosition tile) =>
+        world[tile].Main(MaterialPhase.Solid, world.Materials) is not null;
+
+    private void BuildTiles(TileWorld world, TileMaterial ocean, TilePosition origin)
+    {
+        var sea = default(TileContents);
+        sea.TryAdd(ocean, ocean.Density);
+        var air = default(TileContents);
+        foreach (var part in Air)
+        {
+            air.TryAdd(world.Materials[part.Material], part.Kilograms);
+        }
+
+        for (var y = 0; y < Rows.Length; y++)
+        {
+            for (var x = 0; x < Width; x++)
+            {
+                var tile = new TilePosition(origin.X + x, origin.Y + y);
+                world[tile] = Rows[y][x] == AirTile ? air : sea;
+                if (IsSolid(Rows[y][x]))
+                {
+                    world.TryPlace(tile, world.Materials[Rows[y][x] == LampTile ? Lamp : Hull], out _);
+                }
+            }
+        }
+    }
+
+    private void BuildLegs(TileWorld world, TilePosition origin)
+    {
+        foreach (var column in LegColumns)
+        {
+            var tile = new TilePosition(origin.X + column, origin.Y + Rows.Length);
+            while (world.Contains(tile) && world.TryPlace(tile, world.Materials[Hull], out _))
+            {
+                tile = tile with { Y = tile.Y + 1 };
+            }
+        }
+    }
+
+    private void Validate(FixtureCatalog catalog)
+    {
+        Require(Rows.Length > 0 && Width > 0, "The plan is empty.");
+        foreach (var row in Rows)
+        {
+            Require(row.Length == Width, "Every row of the plan must have the same length.");
+            Require(row.All(tile => tile is HullTile or LampTile or AirTile or SeaTile), $"The row '{row}' has an unknown character.");
+        }
+
+        Require(LegColumns.All(column => column >= 0 && column < Width), "A leg is outside the plan.");
+        Require(IsAll(new TileArea(PlayerStart.X, PlayerStart.Y, 1, 1), AirTile), "The player must start in air.");
+
+        ValidateLock();
+        for (var i = 0; i < Fixtures.Length; i++)
+        {
+            ValidateFixture(i, catalog);
+        }
+    }
+
+    private void ValidateLock()
+    {
+        Require(WaterLock.CycleSeconds > 0, "The water lock's cycleSeconds must be above 0.");
+        Require(IsAll(WaterLock.Chamber, AirTile), "The water lock's chamber must be all air.");
+        Require(IsAll(WaterLock.InnerHatch, AirTile), "The water lock's inner hatch must be in air.");
+        Require(IsAll(WaterLock.OuterHatch, SeaTile), "The water lock's outer hatch must be in the sea.");
+    }
+
+    private void ValidateFixture(int index, FixtureCatalog catalog)
+    {
+        var name = Fixtures[index].Fixture;
+        var area = Fixtures[index].Area(catalog);
+        Require(IsInside(area) && !area.Tiles().Any(tile => IsSolid(At(tile))), $"The {name} is in a wall.");
+        Require(
+            Fixtures.Skip(index + 1).All(other => !area.Overlaps(other.Area(catalog))),
+            $"The {name} overlaps another fixture.");
+        if (catalog[name].Placement == FixturePlacement.Floor)
+        {
+            var floor = new TileArea(area.X, area.Bottom, area.Width, 1);
+            Require(IsInside(floor) && floor.Tiles().All(tile => IsSolid(At(tile))), $"The {name} has no floor under it.");
+        }
+    }
+
+    private static bool IsSolid(char tile) => tile is HullTile or LampTile;
+
+    private char At(TilePosition tile) => Rows[tile.Y][tile.X];
+
+    private bool IsInside(TileArea area) =>
+        area is { X: >= 0, Y: >= 0, Width: > 0, Height: > 0 } && area.Right <= Width && area.Bottom <= Rows.Length;
+
+    private bool IsAll(TileArea area, char kind) => IsInside(area) && area.Tiles().All(tile => At(tile) == kind);
+
+    private static void Require(bool valid, string message)
+    {
+        if (!valid)
+        {
+            throw new InvalidDataException(message);
+        }
+    }
+
+    public sealed record AirPart
+    {
+        public required string Material { get; init; }
+        public required float Kilograms { get; init; }
+    }
+
+    public sealed record FixturePlan
+    {
+        public required string Fixture { get; init; }
+        public required int X { get; init; }
+        public required int Y { get; init; }
+
+        internal TileArea Area(FixtureCatalog catalog) => new(X, Y, catalog[Fixture].Width, catalog[Fixture].Height);
+    }
+
+    public sealed record WaterLockPlan
+    {
+        public required TileArea Chamber { get; init; }
+        public required TileArea InnerHatch { get; init; }
+        public required TileArea OuterHatch { get; init; }
+
+        /// <summary>Time to flood or drain the chamber.</summary>
+        public required double CycleSeconds { get; init; }
+    }
+}

@@ -7,6 +7,27 @@ This is Zach's vision for the game, recorded on 2026-12-31. It describes intent:
 - The world is seen from the side, as in Oxygen Not Included.
 - The player can only edit what is within the camera view around their character, much like Terraria.
 
+## Story and start
+
+- The game is set on an alien planet that is entirely ocean. The player and crew are its first pioneers, sent to harness the planet's resources.
+- They have no contact with the outside world, because no signal gets through the ocean.
+- A new game starts inside a small research base that is already established. It has:
+
+| Part | Purpose |
+| --- | --- |
+| Organic reactor | Powers the base from organic material that the player harvests, such as fish and plants |
+| 2 medium batteries | Store power |
+| Small oxygen synthesizer | Uses power to take breathable oxygen out of the surrounding water |
+| 2 medium and 2 small plant pots | Sea grass is already growing in them |
+| 3 beds | One for the player and two for the crew |
+| Break room | Comfort stations, such as a couch, where the player and crew sit during breaks |
+| Water lock with diving suits | The way in and out |
+| Oxygen refill station | Stands outside, and refills oxygen while someone is out there |
+
+The machines need regular maintenance. Zach's words could mean the reactor and batteries as well as the synthesizer, and this assumes all of them.
+
+The base, its water lock and its suits are built. The machines, plants, beds, seats and refill station do not do anything yet, and the crew are not on the map.
+
 ## Visual direction
 
 This describes a concept picture that Zach shared as roughly the look they want. Treat it as a direction, not a specification. The picture itself is not in the repository.
@@ -68,9 +89,8 @@ Do not build these from the picture alone. Zach has not asked for them:
 
 - Pausing and changing the game speed, and a day and time cycle
 - A submarine or other vehicle
-- A communications dish and a domed control room
-- Growing plants for food, a medical bay, bunk rooms and gas storage
-- A large reactor-like machine as a power source
+- A communications dish and a domed control room. A dish would not fit the story as it stands, because no signal gets through the ocean.
+- Growing plants for food, a medical bay and gas storage
 - Large sea creatures and hydrothermal vents that affect play, instead of being scenery
 - What each of the six left-hand buttons opens
 

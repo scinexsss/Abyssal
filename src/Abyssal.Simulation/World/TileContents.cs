@@ -74,6 +74,13 @@ public struct TileContents
         MathF.Max(0, 1 - FractionOf(MaterialPhase.Solid, materials) - FractionOf(MaterialPhase.Liquid, materials));
 
     /// <summary>
+    /// Whether someone here stands in gas instead of floating. A tile without gas is not dry even
+    /// when it is empty, because water would rush in.
+    /// </summary>
+    public readonly bool IsDry(MaterialCatalog materials) =>
+        Main(MaterialPhase.Gas, materials) is not null && FractionOf(MaterialPhase.Liquid, materials) < 0.5f;
+
+    /// <summary>
     /// The material of one phase with the most mass, or null if the tile has none of that phase.
     /// </summary>
     public readonly TileMaterial? Main(MaterialPhase phase, MaterialCatalog materials)
