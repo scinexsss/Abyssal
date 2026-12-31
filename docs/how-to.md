@@ -31,11 +31,15 @@ xUnit needs no install. `dotnet test` downloads it.
 
 ## Add a gameplay or visual feature
 
-Put its scene, scripts and assets together in one folder in `game/`, named after the feature. Scripts that extend Godot classes must be `partial`, and the file name must match the class name.
+Put rules that do not need Godot in a folder in `src/Abyssal.Gameplay/`, with tests. Put the feature's scene, scripts and assets together in one folder in `game/`, named after the feature. Scripts that extend Godot classes must be `partial`, and the file name must match the class name.
 
 ## Add balancing values
 
 Keep machine stats, recipes, material properties and skill trees in data files, not in code. Choose the format when the first of these is added, and record it in `architecture.md`.
+
+## Change crew needs, skills or task types
+
+Edit `src/Abyssal.Gameplay/Crew/crew.json` and rebuild. The file is checked when it loads, and `dotnet test` reports a mistake such as a skill that requires an unknown skill. In a skill tree, list a skill after the skills it requires.
 
 ## Add large art files
 
@@ -46,6 +50,6 @@ Decide whether to use Git LFS before committing the first large textures or Blen
 Change every place in the same commit:
 
 - Godot: `Godot.NET.Sdk` in `game/Abyssal.csproj`, `config/features` in `game/project.godot`, and the README and this file
-- .NET: `global.json`, `TargetFramework` in all three `.csproj` files, and the README and this file
+- .NET: `global.json`, `TargetFramework` in every `.csproj` file, and the README and this file
 
 Then run `dotnet test` and open the project in the new editor.

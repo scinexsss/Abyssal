@@ -5,6 +5,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Simulation", "src\A
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Simulation.Tests", "tests\Abyssal.Simulation.Tests\Abyssal.Simulation.Tests.csproj", "{90E6FC58-832C-499C-BA77-7B084E7AC855}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Gameplay", "src\Abyssal.Gameplay\Abyssal.Gameplay.csproj", "{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Abyssal.Gameplay.Tests", "tests\Abyssal.Gameplay.Tests\Abyssal.Gameplay.Tests.csproj", "{C8A4E7F0-2B6D-4F3A-8E19-6D70B35F2C48}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -28,5 +32,15 @@ Global
 		{90E6FC58-832C-499C-BA77-7B084E7AC855}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{90E6FC58-832C-499C-BA77-7B084E7AC855}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
 		{90E6FC58-832C-499C-BA77-7B084E7AC855}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.ExportDebug|Any CPU.Build.0 = Debug|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
+		{3D1F6B52-7C0E-4E0B-9B57-5A2C1E94D7A1}.ExportRelease|Any CPU.Build.0 = Release|Any CPU
+		{C8A4E7F0-2B6D-4F3A-8E19-6D70B35F2C48}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C8A4E7F0-2B6D-4F3A-8E19-6D70B35F2C48}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C8A4E7F0-2B6D-4F3A-8E19-6D70B35F2C48}.ExportDebug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C8A4E7F0-2B6D-4F3A-8E19-6D70B35F2C48}.ExportRelease|Any CPU.ActiveCfg = Release|Any CPU
 	EndGlobalSection
 EndGlobal

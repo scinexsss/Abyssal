@@ -17,9 +17,11 @@ The standard edition of Godot cannot run C#, so use the download labelled .NET.
 
 | Path | Contents |
 | --- | --- |
-| `game/` | Godot project: presentation and gameplay |
+| `game/` | Godot project: presentation and player input |
+| `src/Abyssal.Gameplay/` | Gameplay rules such as crew behavior, in pure C# with no Godot reference |
 | `src/Abyssal.Simulation/` | Simulation and world data, in pure C# with no Godot reference |
 | `tests/Abyssal.Simulation.Tests/` | xUnit tests for the simulation |
+| `tests/Abyssal.Gameplay.Tests/` | xUnit tests for gameplay |
 | `docs/` | Notes for future work |
 
 ## Build, test and run
