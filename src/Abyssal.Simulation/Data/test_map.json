@@ -1,0 +1,29 @@
+{
+  "seed": 1,
+  "widthInChunks": 8,
+  "heightInChunks": 4,
+  "depthAtTopMeters": 200,
+  "temperatureKelvin": 293.15,
+  "ocean": "seawater",
+  "seabedRow": 52,
+  "seabedVariation": 14,
+  "hillWidth": 24,
+  "layers": [
+    { "material": "sand", "thickness": 3 },
+    { "material": "dirt", "thickness": 16 }
+  ],
+  "bedrock": "basalt",
+  "pockets": [
+    {
+      "count": 7, "minRadius": 3, "maxRadius": 7,
+      "contents": [
+        { "material": "oxygen", "kilograms": 1.1 },
+        { "material": "carbon_dioxide", "kilograms": 0.25 }
+      ]
+    },
+    {
+      "count": 5, "minRadius": 2, "maxRadius": 5,
+      "contents": [ { "material": "seawater", "kilograms": 1025 } ]
+    }
+  ]
+}
