@@ -29,7 +29,7 @@ public struct TileContents
         }
     }
 
-    public readonly float MassOf(Material material)
+    public readonly float MassOf(TileMaterial material)
     {
         var part = Find(material.Index);
         return part < 0 ? 0 : _masses[part];
@@ -76,9 +76,9 @@ public struct TileContents
     /// <summary>
     /// The material of one phase with the most mass, or null if the tile has none of that phase.
     /// </summary>
-    public readonly Material? Main(MaterialPhase phase, MaterialCatalog materials)
+    public readonly TileMaterial? Main(MaterialPhase phase, MaterialCatalog materials)
     {
-        Material? main = null;
+        TileMaterial? main = null;
         var mainMass = 0f;
         for (var i = 0; i < _count; i++)
         {
@@ -97,7 +97,7 @@ public struct TileContents
     /// Adds mass, merging it with any of the same material already present. Returns false, and
     /// changes nothing, if the tile already holds <see cref="MaxParts"/> other materials.
     /// </summary>
-    public bool TryAdd(Material material, float kilograms)
+    public bool TryAdd(TileMaterial material, float kilograms)
     {
         if (!float.IsFinite(kilograms) || kilograms <= 0)
         {

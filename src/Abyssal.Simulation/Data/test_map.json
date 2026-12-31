@@ -15,14 +15,14 @@
   "bedrock": "basalt",
   "pockets": [
     {
-      "count": 7, "minRadius": 3, "maxRadius": 7,
+      "count": 7, "minRadius": 3, "maxRadius": 7, "depthRange": 20,
       "contents": [
         { "material": "oxygen", "kilograms": 1.1 },
         { "material": "carbon_dioxide", "kilograms": 0.25 }
       ]
     },
     {
-      "count": 5, "minRadius": 2, "maxRadius": 5,
+      "count": 5, "minRadius": 2, "maxRadius": 5, "depthRange": 40,
       "contents": [ { "material": "seawater", "kilograms": 1025 } ]
     }
   ]
