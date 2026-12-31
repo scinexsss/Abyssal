@@ -29,14 +29,16 @@ internal static class TaskAssigner
             foreach (var task in tasks)
             {
                 var priority = member.Priority(task.TypeId);
-                if (task.Worker is not null || task.OrderedMember is not null || priority == TaskPriority.Disabled)
+                if (task.Worker is not null || task.OrderedMember is not null || priority == TaskPriority.Disabled
+                    || !member.IsQualifiedFor(task))
                 {
                     continue;
                 }
 
                 if (world.PathLength(member.Position, task.Position) is { } distance)
                 {
-                    var score = member.SkillSpeed(task.TypeId) - (distance * distancePenaltyPerTile);
+                    var score = member.SkillSpeed(task.TypeId, world.IsUnderwater(task.Position))
+                        - (distance * distancePenaltyPerTile);
                     candidates.Add(new Candidate(member, task, priority, score));
                 }
             }

@@ -13,6 +13,9 @@ internal sealed class TestWorld : ICrewWorld
 
     public HashSet<int> Walls { get; } = [];
 
+    /// <summary>Columns from this one onwards are in water.</summary>
+    public int WaterStartsAt { get; set; } = int.MaxValue;
+
     public double TotalTaken { get; private set; }
 
     public static TilePosition At(int column) => new(column, 0);
@@ -32,6 +35,8 @@ internal sealed class TestWorld : ICrewWorld
 
     public TilePosition? NextStep(TilePosition from, TilePosition to) =>
         PathLength(from, to) is null ? null : At(from.X + Math.Sign(to.X - from.X));
+
+    public bool IsUnderwater(TilePosition position) => position.X >= WaterStartsAt;
 
     public TilePosition? FindSource(string needId, TilePosition from)
     {

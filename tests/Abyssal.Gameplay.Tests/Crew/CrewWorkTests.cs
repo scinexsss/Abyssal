@@ -15,8 +15,8 @@ public class CrewWorkTests
     [Fact]
     public void CompletesATaskAfterWalkingToIt()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
-        var task = Crew.AddTask("build", At(4), 10);
+        var member = Crew.AddMember("Ada", At(0));
+        var task = Crew.AddTask("install", At(4), 10);
         CrewTask? completed = null;
         Crew.TaskCompleted += finished => completed = finished;
 
@@ -33,58 +33,58 @@ public class CrewWorkTests
     [Fact]
     public void HandlersCanAddFollowUpWorkAndCrew()
     {
-        Crew.AddMember("Ada", "builder", At(0));
+        Crew.AddMember("Ada", At(0));
         Crew.AddTask("dig", At(0), 1);
         Crew.TaskCompleted += _ =>
         {
-            Crew.AddTask("build", At(0), 1000);
-            Crew.AddMember("Ben", "engineer", At(0));
+            Crew.AddTask("install", At(0), 1000);
+            Crew.AddMember("Ben", At(0));
         };
 
         _colony.Run(5);
 
-        Assert.Equal("build", Assert.Single(Crew.Tasks).TypeId);
+        Assert.Equal("install", Assert.Single(Crew.Tasks).TypeId);
         Assert.Equal(2, Crew.Members.Count);
     }
 
     [Fact]
     public void WorkEarnsPointsThatUnlockSkillsInOrder()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
-        Assert.False(member.CanUnlock("digging"));
-        Assert.Throws<InvalidOperationException>(() => member.Unlock("digging"));
+        var member = Crew.AddMember("Ada", At(0));
+        member.Unlock("baseConstruction");
+        Assert.Equal(0, member.SkillPoints);
+        Assert.Throws<InvalidOperationException>(() => member.Unlock("excavation"));
 
         Crew.AddTask("dig", At(0), 1e6);
         _colony.RunUntil(() => member.SkillPoints == 1, 400);
-        Assert.False(member.CanUnlock("heavyLifting"));
+        Assert.False(member.CanUnlock("deepLungs"));
 
-        member.Unlock("digging");
-        Assert.Equal(0, member.SkillPoints);
-        Assert.Equal(1.25, member.SkillSpeed("dig"));
-        Assert.Throws<ArgumentException>(() => member.CanUnlock("maintenance"));
+        member.Unlock("excavation");
+        Assert.Equal(1.25, member.SkillSpeed("dig", underwater: false));
+        Assert.Throws<ArgumentException>(() => member.CanUnlock("juggling"));
     }
 
     [Fact]
     public void TasksGoToTheMemberWhoseSkillsSuitThem()
     {
-        var builder = Crew.AddMember("Ada", "builder", At(0));
-        var engineer = Crew.AddMember("Ben", "engineer", At(0));
-        _colony.Teach(builder, "digging");
-        _colony.Teach(engineer, "maintenance");
+        var digger = Crew.AddMember("Ada", At(0));
+        var mechanic = Crew.AddMember("Ben", At(0));
+        _colony.Teach(digger, "baseConstruction", "excavation");
+        _colony.Teach(mechanic, "stationCare", "repairs");
 
         var repair = Crew.AddTask("repair", At(0), 1000);
         var dig = Crew.AddTask("dig", At(0), 1000);
         _colony.Run(2);
 
-        Assert.Same(engineer, repair.Worker);
-        Assert.Same(builder, dig.Worker);
+        Assert.Same(mechanic, repair.Worker);
+        Assert.Same(digger, dig.Worker);
     }
 
     [Fact]
     public void EquallySuitedMemberWhoIsCloserTakesTheTask()
     {
-        Crew.AddMember("Ada", "builder", At(0));
-        var near = Crew.AddMember("Ben", "builder", At(9));
+        Crew.AddMember("Ada", At(0));
+        var near = Crew.AddMember("Ben", At(9));
 
         var task = Crew.AddTask("dig", At(10), 1000);
         _colony.Run(1);
@@ -95,8 +95,8 @@ public class CrewWorkTests
     [Fact]
     public void PriorityOutranksSkillAndDistance()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
-        _colony.Teach(member, "digging");
+        var member = Crew.AddMember("Ada", At(0));
+        _colony.Teach(member, "baseConstruction", "excavation");
         member.SetPriority("research", TaskPriority.High);
 
         Crew.AddTask("dig", member.Position, 1000);
@@ -109,7 +109,7 @@ public class CrewWorkTests
     [Fact]
     public void DisablingATaskTypeStopsThatWorkAndKeepsItsProgress()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
+        var member = Crew.AddMember("Ada", At(0));
         var task = Crew.AddTask("dig", At(0), 100);
         _colony.Run(50);
 
@@ -123,8 +123,8 @@ public class CrewWorkTests
     [Fact]
     public void OrderOverridesPriorityAndReplacesTheWorker()
     {
-        var ada = Crew.AddMember("Ada", "builder", At(0));
-        var ben = Crew.AddMember("Ben", "engineer", At(20));
+        var ada = Crew.AddMember("Ada", At(0));
+        var ben = Crew.AddMember("Ben", At(20));
         ben.SetPriority("dig", TaskPriority.Disabled);
         var task = Crew.AddTask("dig", At(0), 1000);
         _colony.Run(2);
@@ -144,8 +144,8 @@ public class CrewWorkTests
     public void OrderedMemberReturnsToTheTaskAfterEating()
     {
         _colony.World.Limited["food"] = new() { [3] = 1e6 };
-        var ada = Crew.AddMember("Ada", "builder", At(0));
-        Crew.AddMember("Ben", "builder", At(0));
+        var ada = Crew.AddMember("Ada", At(0));
+        Crew.AddMember("Ben", At(0));
         var task = Crew.AddTask("dig", At(0), 1e6);
         Crew.Order(ada, task);
 
@@ -159,7 +159,7 @@ public class CrewWorkTests
     [Fact]
     public void UnreachableTaskIsIgnoredAndABlockedOneIsReleased()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
+        var member = Crew.AddMember("Ada", At(0));
         var task = Crew.AddTask("dig", At(20), 10);
         _colony.Run(3);
         Assert.Same(member, task.Worker);
@@ -177,7 +177,7 @@ public class CrewWorkTests
     [Fact]
     public void CancelledTaskFreesItsWorkerAndCannotBeUsedAgain()
     {
-        var member = Crew.AddMember("Ada", "builder", At(0));
+        var member = Crew.AddMember("Ada", At(0));
         var task = Crew.AddTask("dig", At(0), 1000);
         _colony.Run(2);
 
@@ -197,7 +197,7 @@ public class CrewWorkTests
             var colony = new Colony();
             for (var i = 0; i < 6; i++)
             {
-                colony.Crew.AddMember($"Crew {i}", i % 2 == 0 ? "builder" : "engineer", At(i));
+                colony.Crew.AddMember($"Crew {i}", At(i));
             }
 
             for (var i = 0; i < 60; i++)
