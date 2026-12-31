@@ -35,7 +35,7 @@ Strong color is saved for things that matter, such as green for plants and red f
 
 ### Lighting
 
-- Light comes from visible sources: ceiling strips, amber hull lamps, screens, machines and vehicle headlights.
+- Light comes from visible sources: ceiling strips, amber hull lamps, screens and machines.
 - Rooms have pools of light that fall off into shadow, and most are warm. A room's purpose can shift its light, such as green-tinted for plants and neutral white for medical.
 - The ocean is dim, with faint shafts of light from above.
 
@@ -67,12 +67,13 @@ The panels are small, dark, slightly transparent and thinly outlined, with light
 Do not build these from the picture alone. Zach has not asked for them:
 
 - Pausing and changing the game speed, and a day and time cycle
-- A submarine or other vehicle
 - A communications dish and a domed control room
 - Growing plants for food, a medical bay, bunk rooms and gas storage
 - A large reactor-like machine as a power source
 - Large sea creatures and hydrothermal vents that affect play, instead of being scenery
 - What each of the six left-hand buttons opens
+
+Zach has ruled out a submarine, so leave it out of the game and its background art.
 
 ## Tiles
 
