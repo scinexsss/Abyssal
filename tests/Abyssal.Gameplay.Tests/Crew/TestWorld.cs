@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using Abyssal.Gameplay.Crew;
+using Abyssal.Simulation.World;
+
+namespace Abyssal.Gameplay.Tests.Crew;
+
+/// <summary>A single corridor, so that distances and walls are easy to reason about.</summary>
+internal sealed class TestWorld : ICrewWorld
+{
+    /// <summary>What is left to take, by need and column. A need that is not listed never runs out.</summary>
+    public Dictionary<string, Dictionary<int, double>> Limited { get; } = [];
+
+    public HashSet<int> Walls { get; } = [];
+
+    public double TotalTaken { get; private set; }
+
+    public static TilePosition At(int column) => new(column, 0);
+
+    public int? PathLength(TilePosition from, TilePosition to)
+    {
+        for (var x = from.X; x != to.X; x += Math.Sign(to.X - from.X))
+        {
+            if (Walls.Contains(x))
+            {
+                return null;
+            }
+        }
+
+        return Walls.Contains(to.X) ? null : Math.Abs(to.X - from.X);
+    }
+
+    public TilePosition? NextStep(TilePosition from, TilePosition to) =>
+        PathLength(from, to) is null ? null : At(from.X + Math.Sign(to.X - from.X));
+
+    public TilePosition? FindSource(string needId, TilePosition from)
+    {
+        if (!Limited.TryGetValue(needId, out var stock))
+        {
+            return from;
+        }
+
+        TilePosition? best = null;
+        foreach (var (column, amount) in stock)
+        {
+            if (amount > 0 && PathLength(from, At(column)) is { } distance
+                && (best is null || distance < PathLength(from, best.Value)))
+            {
+                best = At(column);
+            }
+        }
+
+        return best;
+    }
+
+    public double Take(string needId, TilePosition position, double amount)
+    {
+        if (!Limited.TryGetValue(needId, out var stock))
+        {
+            return amount;
+        }
+
+        var taken = Math.Min(amount, stock.GetValueOrDefault(position.X));
+        stock[position.X] = stock.GetValueOrDefault(position.X) - taken;
+        TotalTaken += taken;
+        return taken;
+    }
+}

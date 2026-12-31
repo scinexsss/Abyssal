@@ -1,0 +1,87 @@
+{
+  "settings": {
+    "decisionIntervalSeconds": 1.0,
+    "moveTilesPerSecond": 2.0,
+    "distancePenaltyPerTile": 0.01,
+    "experiencePerWorkSecond": 1.0,
+    "experiencePerSkillPoint": 300.0,
+    "healthRecoveryPerSecond": 0.1,
+    "stressRecoveryPerSecond": 0.1,
+    "stressBreakStartsAt": 100.0,
+    "stressBreakEndsAt": 50.0,
+    "workSpeedLostAtFullStress": 0.5
+  },
+  "needs": [
+    {
+      "id": "oxygen",
+      "name": "Oxygen",
+      "source": "surroundings",
+      "depletionPerSecond": 1.0,
+      "refillPerSecond": 20.0,
+      "seekBelow": 40.0,
+      "stressfulBelow": 30.0,
+      "stressPerSecond": 0.5,
+      "damagePerSecondWhenEmpty": 2.0
+    },
+    {
+      "id": "water",
+      "name": "Water",
+      "source": "supplies",
+      "depletionPerSecond": 0.1,
+      "refillPerSecond": 10.0,
+      "seekBelow": 40.0,
+      "stressfulBelow": 20.0,
+      "stressPerSecond": 0.1,
+      "damagePerSecondWhenEmpty": 0.2
+    },
+    {
+      "id": "food",
+      "name": "Food",
+      "source": "supplies",
+      "depletionPerSecond": 0.08,
+      "refillPerSecond": 5.0,
+      "seekBelow": 40.0,
+      "stressfulBelow": 20.0,
+      "stressPerSecond": 0.1,
+      "damagePerSecondWhenEmpty": 0.1
+    }
+  ],
+  "taskTypes": [
+    { "id": "dig", "name": "Dig" },
+    { "id": "build", "name": "Build" },
+    { "id": "haul", "name": "Haul" },
+    { "id": "repair", "name": "Repair" },
+    { "id": "operate", "name": "Operate" },
+    { "id": "research", "name": "Research" }
+  ],
+  "skillTrees": [
+    {
+      "id": "builder",
+      "name": "Builder",
+      "skills": [
+        { "id": "digging", "name": "Digging", "cost": 1, "requires": [], "workSpeedBonuses": { "dig": 0.25 } },
+        { "id": "construction", "name": "Construction", "cost": 1, "requires": [], "workSpeedBonuses": { "build": 0.25 } },
+        { "id": "heavyLifting", "name": "Heavy lifting", "cost": 1, "requires": ["digging"], "workSpeedBonuses": { "haul": 0.25 } },
+        { "id": "masterBuilder", "name": "Master builder", "cost": 2, "requires": ["digging", "construction"], "workSpeedBonuses": { "dig": 0.25, "build": 0.5 } }
+      ]
+    },
+    {
+      "id": "engineer",
+      "name": "Engineer",
+      "skills": [
+        { "id": "maintenance", "name": "Maintenance", "cost": 1, "requires": [], "workSpeedBonuses": { "repair": 0.25 } },
+        { "id": "machinery", "name": "Machinery", "cost": 1, "requires": [], "workSpeedBonuses": { "operate": 0.25 } },
+        { "id": "chiefEngineer", "name": "Chief engineer", "cost": 2, "requires": ["maintenance", "machinery"], "workSpeedBonuses": { "repair": 0.5, "operate": 0.5 } }
+      ]
+    },
+    {
+      "id": "scientist",
+      "name": "Scientist",
+      "skills": [
+        { "id": "fieldStudies", "name": "Field studies", "cost": 1, "requires": [], "workSpeedBonuses": { "research": 0.25 } },
+        { "id": "instruments", "name": "Instruments", "cost": 1, "requires": ["fieldStudies"], "workSpeedBonuses": { "operate": 0.25 } },
+        { "id": "leadScientist", "name": "Lead scientist", "cost": 2, "requires": ["fieldStudies"], "workSpeedBonuses": { "research": 0.5 } }
+      ]
+    }
+  ]
+}

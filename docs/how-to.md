@@ -31,7 +31,7 @@ xUnit needs no install. `dotnet test` downloads it.
 
 ## Add a gameplay or visual feature
 
-Put its scene, scripts and assets together in one folder in `game/`, named after the feature. Scripts that extend Godot classes must be `partial`, and the file name must match the class name.
+Put rules that do not need Godot in a folder in `src/Abyssal.Gameplay/`, with tests. Put the feature's scene, scripts and assets together in one folder in `game/`, named after the feature. Scripts that extend Godot classes must be `partial`, and the file name must match the class name.
 
 ## Add balancing values
 
@@ -40,6 +40,10 @@ Keep machine stats, recipes, material properties and skill trees in JSON data fi
 ## Add a material
 
 Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). It gets a stand-in texture from its `color`, and a new solid can be placed with the next number key.
+
+## Change crew needs, skills or task types
+
+Edit `src/Abyssal.Gameplay/Crew/crew.json` and rebuild. The file is checked when it loads, and `dotnet test` reports a mistake such as a skill that requires an unknown skill. In a skill tree, list a skill after the skills it requires.
 
 ## Add large art files
 
@@ -50,6 +54,6 @@ Decide whether to use Git LFS before committing the first large textures or Blen
 Change every place in the same commit:
 
 - Godot: `Godot.NET.Sdk` in `game/Abyssal.csproj`, `config/features` in `game/project.godot`, and the README and this file
-- .NET: `global.json`, `TargetFramework` in all three `.csproj` files, and the README and this file
+- .NET: `global.json`, `TargetFramework` in every `.csproj` file, and the README and this file
 
 Then run `dotnet test` and open the project in the new editor.
