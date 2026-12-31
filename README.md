@@ -2,7 +2,7 @@
 
 A 2D underwater colony simulation, built with Godot 4 and C#.
 
-The repository currently holds an empty project that builds, runs and tests. There is no game content yet.
+The game currently holds a small underwater test map. You can swim around it, inspect what each tile contains, and dig and place tiles. Graphics are stand-ins.
 
 ## Pinned versions
 
@@ -31,7 +31,7 @@ dotnet build
 dotnet test
 ```
 
-To run the game, import `game/project.godot` in Godot and press F5. The window is blank for now.
+To run the game, import `game/project.godot` in Godot and press F5. The controls are listed on screen.
 
 ## Notes
 

@@ -1,0 +1,10 @@
+{
+  "materials": [
+    { "id": "basalt", "name": "Basalt", "phase": "solid", "density": 2900, "placedFraction": 1.0, "color": "#4a4d57" },
+    { "id": "dirt", "name": "Dirt", "phase": "solid", "density": 2650, "placedFraction": 0.72, "color": "#7a5638" },
+    { "id": "sand", "name": "Sand", "phase": "solid", "density": 2600, "placedFraction": 0.6, "color": "#c2a878" },
+    { "id": "seawater", "name": "Seawater", "phase": "liquid", "density": 1025, "color": "#17476b" },
+    { "id": "oxygen", "name": "Oxygen", "phase": "gas", "molarMass": 0.032, "color": "#9fc4d6" },
+    { "id": "carbon_dioxide", "name": "Carbon dioxide", "phase": "gas", "molarMass": 0.044, "color": "#8a8378" }
+  ]
+}

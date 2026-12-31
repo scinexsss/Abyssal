@@ -1,6 +1,6 @@
 # Architecture
 
-These are the design decisions for Abyssal. The project structure exists; the systems listed below are planned and not yet built.
+These are the design decisions for Abyssal. The project structure exists; the tile world is built, and the other systems listed below are planned.
 
 ## The most important rule
 
@@ -28,7 +28,22 @@ World data shares a project with the simulation because every simulation system 
 
 Presentation reads simulation state and never owns it.
 
+## Tile world
+
+- A tile is one cubic meter, drawn at 32 pixels. A chunk is 32 by 32 tiles. Rows count downwards.
+- `TileWorld` owns every tile. Each tile is a `TileContents` value: up to four materials and the mass of each. A chunk holds its tiles in one array.
+- Only mass is stored, because that is what the simulation must conserve. Percentages come from mass and density. Gas has no share of its own and fills whatever solids and liquids leave open.
+- `TilePressure` derives pressure for liquids and gases. It recalculates all liquid when asked after a change (about 7 ms for the 256 by 128 test map in a debug build), which suits a world at rest. The flow simulation should replace it. Until heat exists, gas has one temperature, set in `test_map.json`.
+- Placing a block pushes out only the liquid and gas that no longer fit. `TryPlace` and `TryDig` return what left the tile. The game currently discards it, so mass is lost there until an inventory and flowing water exist.
+- `BuildTool` limits editing to a fixed number of tiles around the character, whatever the zoom or window size.
+
+## Data files
+
+Materials, map settings and balancing values are JSON files embedded in the assembly that uses them, in its `Data/` folder. `DataFile` reads them and rejects unknown or missing fields. Tuning for a Godot node, such as the character's speed, is an exported property on that node.
+
 ## Displaying tiles
+
+- `TileWorldView` has one layer each for gas, liquid and solid. `MaterialTileSet` generates stand-in graphics from each material's color, and will be replaced by drawn textures.
 
 - Use several `TileMapLayer` nodes, one per visual purpose, such as background, walls and pipes.
 - Godot already batches `TileMapLayer` updates at the end of each frame. Avoid calling `update_internals()`, which forces an immediate and expensive update.
@@ -37,7 +52,6 @@ Presentation reads simulation state and never owns it.
 
 ## Not decided yet
 
-- Chunk size, tile size and simulation tick rate
+- Simulation tick rate
 - Save file format
-- Data format for machines, recipes and materials
 - Target platforms. Godot 4 cannot export C# projects to the web, and its Android and iOS support for C# is experimental.
