@@ -1,4 +1,6 @@
 using Abyssal.Building;
+using Abyssal.Lighting;
+using Abyssal.Ocean;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.Ui;
@@ -18,13 +20,16 @@ public partial class Main : Node2D
         var materials = MaterialCatalog.Load();
         var map = TestMap.Load();
         var world = map.Generate(materials);
+        var backWall = new BackWall(world);
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
         var player = GetNode<PlayerCharacter>("Player");
         player.Position = WorldScale.CenterOf(FindStart(world));
         player.LimitCameraTo(world.Width, world.Height);
 
-        GetNode<TileWorldView>("World").Show(world);
+        GetNode<TileWorldView>("World").Show(world, backWall);
+        GetNode<OceanBackground>("Ocean").Setup(player.Position.Y);
+        GetNode<WorldLighting>("Lighting").Setup(world, backWall, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
         buildTool.Setup(world, player);
         GetNode<Hud>("Hud").Setup(world, pressure, buildTool);

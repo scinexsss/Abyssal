@@ -43,12 +43,20 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 
 ## Displaying tiles
 
-- `TileWorldView` has one layer each for gas, liquid and solid. `MaterialTileSet` generates stand-in graphics from each material's color, and will be replaced by drawn textures.
-
+- `TileWorldView` has one layer each for gas, liquid and solid, in front of a layer for the back wall. `BackWall` is the rock seen inside caves. It is scenery worked out from the world's starting state, so digging reveals it and never changes it. Tiles without a back wall show the open ocean.
+- Solids are painted by `solid.gdshader`. The surface texture runs on across tiles, and the outline and rounded corners come from a shared atlas that holds one tile for each combination of eight neighbors. Between two solids, the one listed later in `materials.json` draws the line.
+- Collision stays square. Only the drawing is rounded.
 - Use several `TileMapLayer` nodes, one per visual purpose, such as background, walls and pipes.
 - Godot already batches `TileMapLayer` updates at the end of each frame. Avoid calling `update_internals()`, which forces an immediate and expensive update.
 - Update changed cells only, never the whole map.
 - `TileMapLayer` saves cell coordinates as 16-bit integers (-32768 to 32767). World data, not the tile map, is the source for saved games.
+
+## Light and ocean
+
+- `WorldLighting` lights the tiles in view and a margin around them, then `lighting.gdshader` multiplies everything drawn below the interface by the result. Artwork is therefore painted as if fully lit.
+- `TileLight` spreads the light tile by tile, so lamps need no light nodes and there is no limit on their number. It runs only when a tile, the character or the view changes, and took 2 to 4 ms in a debug build on a cloud machine at normal and lowest zoom. If larger views make that too slow, relight only the changed part.
+- Any material with a `light` color in `materials.json` is a lamp. The character's helmet is the other light, and the ocean lights every tile that has no back wall and no solid.
+- `ocean.gdshader` draws the whole ocean background from the camera position. It is scenery, and its vents have no effect on the simulation.
 
 ## Crew
 
