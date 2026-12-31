@@ -1,4 +1,5 @@
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Player;
 using Abyssal.Simulation.World;
 using Abyssal.World;
 using Godot;
@@ -44,19 +45,13 @@ public partial class PlayerCharacter : CharacterBody2D
     private Node2D _pictures = null!;
     private CanvasItem _suit = null!;
     private CanvasItem _uniform = null!;
+    private CanvasItem _uniformSitting = null!;
     private TileWorld _world = null!;
     private ResearchBase _base = null!;
+    private bool _isSitting;
 
-    /// <summary>Whether the character has a diving suit on.</summary>
-    public bool WearsSuit
-    {
-        get => _suit.Visible;
-        set
-        {
-            _suit.Visible = value;
-            _uniform.Visible = !value;
-        }
-    }
+    /// <summary>The character's condition and belongings.</summary>
+    public PlayerState State { get; private set; } = null!;
 
     public override void _Ready()
     {
@@ -65,17 +60,25 @@ public partial class PlayerCharacter : CharacterBody2D
         _pictures = GetNode<Node2D>("Pictures");
         _suit = GetNode<CanvasItem>("Pictures/Suit");
         _uniform = GetNode<CanvasItem>("Pictures/Uniform");
+        _uniformSitting = GetNode<CanvasItem>("Pictures/UniformSitting");
     }
 
     /// <summary>Puts the character in a world, standing where the base has new players start.</summary>
-    public void Setup(TileWorld world, ResearchBase researchBase)
+    public void Setup(TileWorld world, ResearchBase researchBase, PlayerState state)
     {
         _world = world;
         _base = researchBase;
+        State = state;
+        State.Collapsed += ReturnToStart;
         LimitCameraTo(world.Width, world.Height);
+        ReturnToStart();
+    }
 
-        var start = WorldScale.RectOf(researchBase.PlayerStart);
-        Position = new Vector2(start.GetCenter().X, start.End.Y - _shape.Shape.GetRect().Size.Y / 2);
+    /// <summary>Sits down in the middle of a seat, until the player moves.</summary>
+    public void SitOn(TileArea seat)
+    {
+        _isSitting = true;
+        StandOn(WorldScale.RectOf(seat));
     }
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
@@ -90,6 +93,14 @@ public partial class PlayerCharacter : CharacterBody2D
     public override void _PhysicsProcess(double delta)
     {
         var direction = Input.GetVector("move_left", "move_right", "move_up", "move_down");
+        State.Advance(Tile, delta);
+        _isSitting &= direction == Vector2.Zero;
+        ShowPicture();
+        if (_isSitting)
+        {
+            return;
+        }
+
         if (_world[Tile].IsDry(_world.Materials))
         {
             MoveInAir(direction, (float)delta);
@@ -127,6 +138,25 @@ public partial class PlayerCharacter : CharacterBody2D
         _camera.LimitTop = 0;
         _camera.LimitRight = width * WorldScale.PixelsPerTile;
         _camera.LimitBottom = height * WorldScale.PixelsPerTile;
+    }
+
+    private void ReturnToStart()
+    {
+        _isSitting = false;
+        StandOn(WorldScale.RectOf(_base.PlayerStart));
+    }
+
+    private void StandOn(Rect2 area)
+    {
+        Velocity = Vector2.Zero;
+        Position = new Vector2(area.GetCenter().X, area.End.Y - _shape.Shape.GetRect().Size.Y / 2);
+    }
+
+    private void ShowPicture()
+    {
+        _suit.Visible = State.WearsSuit;
+        _uniform.Visible = !State.WearsSuit && !_isSitting;
+        _uniformSitting.Visible = !State.WearsSuit && _isSitting;
     }
 
     private void Swim(Vector2 direction, float seconds)

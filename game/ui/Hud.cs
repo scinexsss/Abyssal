@@ -1,6 +1,7 @@
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Player;
 using Abyssal.Simulation.World;
 using Godot;
 
@@ -10,10 +11,16 @@ namespace Abyssal.Ui;
 public partial class Hud : CanvasLayer
 {
     public void Setup(
-        TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool, FixtureControls controls)
+        TileWorld world,
+        ResearchBase researchBase,
+        PlayerState player,
+        TilePressure pressure,
+        BuildTool buildTool,
+        FixtureControls controls)
     {
         GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool);
         GetNode<MaterialBar>("MaterialBar").Setup(buildTool);
         GetNode<PromptPanel>("Prompt").Setup(controls);
+        GetNode<StatusPanel>("Status").Setup(researchBase, player);
     }
 }

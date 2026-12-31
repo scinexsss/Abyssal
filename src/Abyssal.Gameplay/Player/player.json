@@ -1,0 +1,6 @@
+{
+  "breathKilogramsPerSecond": 0.05,
+  "leastBreathableKilogramsPerTile": 0.3,
+  "suitOxygenKilograms": 6,
+  "organicMaterialKilograms": 20
+}

@@ -4,10 +4,7 @@ using Godot;
 
 namespace Abyssal.Base;
 
-/// <summary>
-/// Draws the fixtures and hatches of a <see cref="ResearchBase"/>. A fixture's picture is
-/// <c>base/art/&lt;id&gt;.svg</c>, stretched over the tiles it takes up.
-/// </summary>
+/// <summary>Draws the fixtures and hatches of a <see cref="ResearchBase"/>.</summary>
 public partial class BaseView : Node2D
 {
     private WaterLock _waterLock = null!;
@@ -20,7 +17,7 @@ public partial class BaseView : Node2D
     {
         foreach (var fixture in researchBase.Fixtures)
         {
-            AddFixture(fixture);
+            AddChild(new FixtureView(fixture));
         }
 
         _waterLock = researchBase.WaterLock;
@@ -32,19 +29,6 @@ public partial class BaseView : Node2D
     {
         _innerHatch.IsOpen = _waterLock.IsInnerHatchOpen;
         _outerHatch.IsOpen = _waterLock.IsOuterHatchOpen;
-    }
-
-    private void AddFixture(Fixture fixture)
-    {
-        var texture = GD.Load<Texture2D>($"res://base/art/{fixture.Definition.Id}.svg");
-        var area = WorldScale.RectOf(fixture.Area);
-        AddChild(new Sprite2D
-        {
-            Texture = texture,
-            Centered = false,
-            Position = area.Position,
-            Scale = area.Size / texture.GetSize(),
-        });
     }
 
     private HatchView AddHatch(TileArea area)

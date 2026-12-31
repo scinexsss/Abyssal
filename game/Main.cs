@@ -1,6 +1,8 @@
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Player;
 using Abyssal.Lighting;
 using Abyssal.Ocean;
 using Abyssal.Player;
@@ -30,7 +32,10 @@ public partial class Main : Node2D
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
         var player = GetNode<PlayerCharacter>("Player");
-        player.Setup(world, _base);
+        player.Setup(
+            world,
+            _base,
+            new PlayerState(PlayerSettings.Load(), CrewDefinitions.LoadDefault(), world, materials[layout.Oxygen], _base));
 
         GetNode<TileWorldView>("World").Show(world, backWall);
         GetNode<BaseView>("Base").Show(_base);
@@ -40,7 +45,7 @@ public partial class Main : Node2D
         controls.Setup(_base, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
         buildTool.Setup(world, _base, player);
-        GetNode<Hud>("Hud").Setup(world, _base, pressure, buildTool, controls);
+        GetNode<Hud>("Hud").Setup(world, _base, player.State, pressure, buildTool, controls);
     }
 
     public override void _PhysicsProcess(double delta) => _base.Advance(delta);

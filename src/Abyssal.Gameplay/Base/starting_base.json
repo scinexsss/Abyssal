@@ -1,6 +1,7 @@
 {
   "hull": "steel",
   "lamp": "lamp",
+  "oxygen": "oxygen",
   "air": [
     { "material": "oxygen", "kilograms": 1.1 },
     { "material": "carbon_dioxide", "kilograms": 0.25 }

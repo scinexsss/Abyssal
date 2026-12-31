@@ -47,7 +47,9 @@ A solid is drawn in its plain `color` until it has its own art. To add art, save
 
 Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
 
-A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles, and a picture at `game/base/art/<id>.svg`. Draw 32 units per tile, as if fully lit. After Godot imports the picture, set its SVG scale to 4 and turn on mipmaps, so that it stays sharp when zoomed.
+A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a picture at `game/base/art/<id>.svg`. Draw 32 units per tile, as if fully lit. After Godot imports the picture, set its SVG scale to 4 and turn on mipmaps, so that it stays sharp when zoomed. A fixture with a `plantPot` also needs `<id>_plants.svg`, the plants alone, which rise from behind it.
+
+Values for the character, such as how long a suit's oxygen lasts, are in `src/Abyssal.Gameplay/Player/player.json`.
 
 ## Change crew needs, skills or task types
 

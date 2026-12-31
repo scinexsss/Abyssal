@@ -129,6 +129,27 @@ public struct TileContents
         return true;
     }
 
+    /// <summary>A copy with the given mass of one material, whatever it held of it before.</summary>
+    public readonly TileContents With(TileMaterial material, float kilograms)
+    {
+        var copy = default(TileContents);
+        for (var i = 0; i < _count; i++)
+        {
+            if (_materials[i] != material.Index)
+            {
+                copy._materials[copy._count] = _materials[i];
+                copy._masses[copy._count++] = _masses[i];
+            }
+        }
+
+        if (kilograms > 0 && !copy.TryAdd(material, kilograms))
+        {
+            throw new InvalidOperationException($"The tile has no room for {material.Name}.");
+        }
+
+        return copy;
+    }
+
     private readonly int Find(byte materialIndex)
     {
         for (var i = 0; i < _count; i++)

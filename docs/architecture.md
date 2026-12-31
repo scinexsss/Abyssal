@@ -43,6 +43,11 @@ Presentation reads simulation state and never owns it.
 - Hull and air are ordinary tiles. Machines and furniture are fixtures: `ResearchBase` holds them, and they are not tiles. There are few of them, so each one is a sprite node.
 - `ResearchBase.IsReserved` protects tiles that must not be dug or filled, because a fixture needs them or they belong to the water lock.
 - `WaterLock` never has both hatches open. It moves its air into a tank while it floods, so no air is lost. Its water comes from the open sea, which counts as endless. A closed hatch is not a solid tile, so a future flow simulation must ask the lock whether a hatch is open.
+- A `Fixture` is made of parts, such as `Upkeep`, `Reactor`, `Battery`, `OxygenSynthesizer` and `PlantPot`. It gets the parts that its entry in `fixtures.json` lists, so a larger battery or another reactor is only a new entry.
+- `Fixture.State` says whether a machine is off, idle, operating or broken. It is worked out in the simulation, and views only read it.
+- `PowerGrid` is the batteries together: reactors store energy in it and machines draw from it. There are no wires yet.
+- `BaseAir` counts the oxygen of all rooms as one supply, because gas does not flow yet. The tiles hold it, and are updated only after a change of 1%, since every changed tile is drawn and lit again. The gas simulation should replace this class.
+- `PlayerState` holds the character's health, breath, suit tank and organic material. The Godot character only shows it.
 - `Main` advances the base from Godot's fixed physics step, 60 times a second.
 - The character walks where `TileContents.IsDry` is true and swims elsewhere. An empty tile counts as wet, because water would rush in once it flows.
 

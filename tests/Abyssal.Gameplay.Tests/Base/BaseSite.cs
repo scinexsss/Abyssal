@@ -1,3 +1,4 @@
+using System.Linq;
 using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 
@@ -17,6 +18,18 @@ internal sealed class BaseSite
     public TileWorld World { get; }
 
     public ResearchBase Base { get; }
+
+    public Fixture Find(string id) => Base.Fixtures.First(fixture => fixture.Definition.Id == id);
+
+    /// <summary>Advances the base in the steps that the game uses.</summary>
+    public void Run(double seconds)
+    {
+        const int StepsPerSecond = 60;
+        for (var i = 0; i < seconds * StepsPerSecond; i++)
+        {
+            Base.Advance(1.0 / StepsPerSecond);
+        }
+    }
 
     public float MassIn(TileArea area, string material)
     {

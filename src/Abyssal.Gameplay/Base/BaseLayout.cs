@@ -23,6 +23,9 @@ public sealed record BaseLayout
     /// <summary>The solid that is set into the hull to light the rooms.</summary>
     public required string Lamp { get; init; }
 
+    /// <summary>The gas that people breathe.</summary>
+    public required string Oxygen { get; init; }
+
     /// <summary>What each tile of air holds.</summary>
     public required AirPart[] Air { get; init; }
 
@@ -67,10 +70,16 @@ public sealed record BaseLayout
             plan.InnerHatch.Offset(origin),
             plan.OuterHatch.Offset(origin),
             plan.CycleSeconds);
+
+        // The lock looks after its own air. An open hatch belongs to the room beside it.
+        var roomTiles = new TileArea(0, 0, Width, Rows.Length).Tiles()
+            .Where(tile => At(tile) == AirTile && !plan.Chamber.Contains(tile))
+            .Select(OnSite);
         return new ResearchBase(
-            new TileArea(0, 0, Width, Rows.Length).Tiles().Where(tile => At(tile) != SeaTile).Select(OnSite).ToArray(),
+            new TileArea(0, 0, Width, Rows.Length).Tiles().Where(tile => At(tile) != SeaTile).Select(OnSite),
             Fixtures.Select(fixture => new Fixture(catalog[fixture.Fixture], fixture.Area(catalog).Offset(origin))).ToArray(),
             waterLock,
+            new BaseAir(world, world.Materials[Oxygen], roomTiles),
             OnSite(PlayerStart));
 
         TilePosition OnSite(TilePosition tile) => new(tile.X + origin.X, tile.Y + origin.Y);
@@ -165,6 +174,7 @@ public sealed record BaseLayout
         Require(LegColumns.All(column => column >= 0 && column < Width), "A leg is outside the plan.");
         Require(IsAll(new TileArea(PlayerStart.X, PlayerStart.Y, 1, 1), AirTile), "The player must start in air.");
 
+        Require(Air.Any(part => part.Material == Oxygen), "The air must have oxygen in it.");
         ValidateLock();
         for (var i = 0; i < Fixtures.Length; i++)
         {

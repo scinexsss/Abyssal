@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://ui/MaterialBar.cs" id="3"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="4"]
 [ext_resource type="Script" path="res://ui/PromptPanel.cs" id="5"]
+[ext_resource type="Script" path="res://ui/StatusPanel.cs" id="6"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -47,7 +48,7 @@ grow_vertical = 0
 theme = ExtResource("4")
 
 [node name="Label" type="Label" parent="Controls"]
-text = "A D walk   W jump or climb   WASD swim   E use
+text = "A D walk   W jump or climb   WASD swim   E use   Hold R maintain
 Left click dig   Right click place   Number keys material   Wheel zoom"
 
 [node name="Prompt" type="PanelContainer" parent="."]
@@ -66,3 +67,20 @@ theme = ExtResource("4")
 script = ExtResource("5")
 
 [node name="Label" type="Label" parent="Prompt"]
+
+[node name="Status" type="PanelContainer" parent="."]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -16.0
+offset_top = 16.0
+offset_right = -16.0
+grow_horizontal = 0
+mouse_filter = 2
+theme = ExtResource("4")
+script = ExtResource("6")
+
+[node name="Values" type="GridContainer" parent="Status"]
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 2
+columns = 2

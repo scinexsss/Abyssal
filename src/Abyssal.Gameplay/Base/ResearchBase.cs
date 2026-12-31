@@ -4,20 +4,20 @@ using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Base;
 
-/// <summary>One machine or piece of furniture standing in the world.</summary>
-public sealed record Fixture(FixtureDefinition Definition, TileArea Area);
-
 /// <summary>The base as it stands in the world: its structure, its fixtures and its water lock.</summary>
 public sealed class ResearchBase
 {
     private readonly TileArea _lockShell;
+    private readonly HashSet<TilePosition> _structure;
 
     internal ResearchBase(
-        IReadOnlyList<TilePosition> structure, IReadOnlyList<Fixture> fixtures, WaterLock waterLock, TilePosition playerStart)
+        IEnumerable<TilePosition> structure, IReadOnlyList<Fixture> fixtures, WaterLock waterLock, BaseAir air, TilePosition playerStart)
     {
-        Structure = structure;
+        _structure = [.. structure];
         Fixtures = fixtures;
         WaterLock = waterLock;
+        Air = air;
+        Power = new PowerGrid(fixtures.Select(fixture => fixture.Battery).OfType<Battery>());
         PlayerStart = playerStart;
 
         // The chamber with its walls, and the hatches in them. Its contents are managed by the lock.
@@ -25,14 +25,20 @@ public sealed class ResearchBase
     }
 
     /// <summary>Every tile the base takes up: its walls and the air inside, but not its legs.</summary>
-    public IReadOnlyList<TilePosition> Structure { get; }
+    public IReadOnlyCollection<TilePosition> Structure => _structure;
 
     public IReadOnlyList<Fixture> Fixtures { get; }
 
     public WaterLock WaterLock { get; }
 
+    public BaseAir Air { get; }
+
+    public PowerGrid Power { get; }
+
     /// <summary>The floor tile where a new player stands.</summary>
     public TilePosition PlayerStart { get; }
+
+    public bool IsInside(TilePosition tile) => _structure.Contains(tile);
 
     public Fixture? FixtureAt(TilePosition tile) => Fixtures.FirstOrDefault(fixture => fixture.Area.Contains(tile));
 
@@ -49,5 +55,17 @@ public sealed class ResearchBase
         || FixtureAt(tile with { Y = tile.Y - 1 }) is { Definition.Placement: FixturePlacement.Floor };
 
     /// <summary>Advances the base by one fixed simulation step.</summary>
-    public void Advance(double seconds) => WaterLock.Advance(seconds);
+    public void Advance(double seconds)
+    {
+        WaterLock.Advance(seconds);
+        foreach (var fixture in Fixtures)
+        {
+            fixture.Reactor?.Advance(Power, seconds);
+            fixture.OxygenSynthesizer?.Advance(Power, Air, seconds);
+            fixture.PlantPot?.Advance(seconds);
+        }
+
+        Power.Advance(seconds);
+        Air.Advance(seconds);
+    }
 }

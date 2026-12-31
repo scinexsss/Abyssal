@@ -2,7 +2,7 @@
 
 A 2D underwater colony simulation, built with Godot 4 and C#.
 
-You start inside a small research base on the seabed. You can walk around it, put on a diving suit, leave through the water lock, inspect what each tile contains, and dig and place tiles. The machines in the base do not run yet.
+You start inside a small research base on the seabed. You can walk around it, put on a diving suit, leave through the water lock, inspect what each tile contains, and dig and place tiles. Keep the base alive by harvesting sea grass for the reactor and maintaining the machines.
 
 ## Pinned versions
 
