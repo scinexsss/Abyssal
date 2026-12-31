@@ -7,6 +7,73 @@ This is Zach's vision for the game, recorded on 2026-12-31. It describes intent:
 - The world is seen from the side, as in Oxygen Not Included.
 - The player can only edit what is within the camera view around their character, much like Terraria.
 
+## Visual direction
+
+This describes a concept picture that Zach shared as roughly the look they want. Treat it as a direction, not a specification. The picture itself is not in the repository.
+
+**Mood:** a warm, lit, lived-in base inside a dark, cold and enormous ocean. That contrast matters more than any single detail.
+
+### Art style
+
+- Detailed 2D illustration with dark outlines and painted shading, not pixel art
+- Heavy industrial shapes: thick hull plates, beveled corners, exposed pipes, bolts and ladders
+- Realistic proportions. Crew are small, simple figures in dark uniforms, readable by silhouette. A room is a little under twice a crew member's height, which is about 3 tiles.
+
+### Color
+
+Values are approximate, sampled from the picture.
+
+| Use | Color |
+| --- | --- |
+| Open water | Deep teal, `#0a2531` to `#0e313f` |
+| Hull and rock | Near black, `#05090b` to `#11171a` |
+| Room walls | Dark warm brown and gray, `#372c24` to `#363531` |
+| Lamps and hot machinery | Amber and orange, `#e2aa4e` to `#cd761f` |
+| Screens, water tanks and glowing sea life | Cyan, around `#4c949f` |
+
+Strong color is saved for things that matter, such as green for plants and red for medical. Everything else stays muted.
+
+### Lighting
+
+- Light comes from visible sources: ceiling strips, amber hull lamps, screens, machines and vehicle headlights.
+- Rooms have pools of light that fall off into shadow, and most are warm. A room's purpose can shift its light, such as green-tinted for plants and neutral white for medical.
+- The ocean is dim, with faint shafts of light from above.
+
+### Base and rooms
+
+- The base is a cutaway: the outer hull is solid and the front of every room is open to view.
+- Rooms are clearly separated compartments stacked on several decks, joined by a lit central ladder shaft.
+- Each room's purpose is readable at a glance from its furniture and machines.
+- The base stands on thick legs planted in uneven rock, with a glass dome and antennas on top.
+
+### Ocean background
+
+- Several layers of depth: dark rock in front, the base, then fading rock silhouettes and open water
+- Life and landmarks at different distances: schools of fish, a huge whale with glowing spots, coral and glowing hydrothermal vents
+
+### Interface
+
+The panels are small, dark, slightly transparent and thinly outlined, with light gray icons and text. They stay at the edges so that the world fills the screen.
+
+| Position | Contents |
+| --- | --- |
+| Top left | Pause and three speeds, day number and time |
+| Top right | Crew count, oxygen, power, pressure, temperature, water and food |
+| Left | Column of six icon buttons: hammer, floor plan, chair, gear, flask and medical cross |
+| Bottom left | Overlay switches: pressure, oxygen, wires, pipes, heat and vents |
+
+### Suggested by the picture, not confirmed
+
+Do not build these from the picture alone. Zach has not asked for them:
+
+- Pausing and changing the game speed, and a day and time cycle
+- A submarine or other vehicle
+- A communications dish and a domed control room
+- Growing plants for food, a medical bay, bunk rooms and gas storage
+- A large reactor-like machine as a power source
+- Large sea creatures and hydrothermal vents that affect play, instead of being scenery
+- What each of the six left-hand buttons opens
+
 ## Tiles
 
 The tile properties are inspired by Oxygen Not Included.
@@ -48,6 +115,7 @@ Zach will specify which tools, gear and stations are unlocked. Those in `crew.js
 
 - Which contents can share a tile, and does pressure apply to gases as well as liquids?
 - How far does the player's editing range reach, and does it change with zoom or screen size?
+- How far can the camera zoom out? The concept picture shows the whole base, while editing is limited to the view around the character.
 - What can be customized on the player's character, and does the character have the same needs as the crew?
 - What happens when a crew member's needs are not met?
 - How are skill points earned, and is there a limit per crew member? Currently they come from time spent working, up to a limit.
