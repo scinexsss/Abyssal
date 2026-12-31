@@ -22,7 +22,8 @@ public sealed class TilePressure
     private readonly float _pressureAtTop;
     private readonly float _temperature;
     private readonly float[] _liquidPressure;
-    private readonly Queue<TilePosition> _open = [];
+    private readonly LiquidColumn[] _columns;
+    private readonly Queue<int> _open = [];
     private long _solvedRevision = -1;
 
     /// <param name="world">The world to measure.</param>
@@ -34,6 +35,7 @@ public sealed class TilePressure
         _pressureAtTop = pressureAtTop;
         _temperature = temperature;
         _liquidPressure = new float[world.Width * world.Height];
+        _columns = new LiquidColumn[_liquidPressure.Length];
     }
 
     /// <summary>
@@ -80,53 +82,75 @@ public sealed class TilePressure
 
     private void SolveLiquids()
     {
-        Array.Fill(_liquidPressure, float.NaN);
-
-        // Rows are visited from the top, so the first unsolved tile of a body is at its surface.
+        // Each tile is measured once up front, because spreading looks at every tile several times.
         for (var y = 0; y < _world.Height; y++)
         {
             for (var x = 0; x < _world.Width; x++)
             {
                 var position = new TilePosition(x, y);
-                if (float.IsNaN(_liquidPressure[IndexOf(position)]) && TryMeasure(position, out var surface))
-                {
-                    SpreadFrom(position, surface);
-                }
+                _columns[IndexOf(position)] = Measure(_world[position]);
+            }
+        }
+
+        Array.Fill(_liquidPressure, float.NaN);
+
+        // Tiles are visited from the top row down, so the first unsolved tile of a body is at its surface.
+        for (var i = 0; i < _columns.Length; i++)
+        {
+            if (IsUnsolvedLiquid(i))
+            {
+                SpreadFrom(i);
             }
         }
     }
 
-    private void SpreadFrom(TilePosition start, LiquidColumn surface)
+    private void SpreadFrom(int start)
     {
-        _liquidPressure[IndexOf(start)] =
-            PressureAbove(start) + Weight(surface.Density, surface.Height / 2);
+        var width = _world.Width;
+        var surface = _columns[start];
+        _liquidPressure[start] =
+            PressureAbove(new TilePosition(start % width, start / width)) + Weight(surface.Density, surface.Height / 2);
         _open.Enqueue(start);
 
-        while (_open.TryDequeue(out var position))
+        while (_open.TryDequeue(out var tile))
         {
-            TryMeasure(position, out var column);
-            var pressure = _liquidPressure[IndexOf(position)];
-            Visit(position with { X = position.X - 1 });
-            Visit(position with { X = position.X + 1 });
-            Visit(position with { Y = position.Y - 1 });
-            Visit(position with { Y = position.Y + 1 });
-
-            void Visit(TilePosition next)
+            var x = tile % width;
+            if (x > 0)
             {
-                if (!_world.Contains(next)
-                    || !float.IsNaN(_liquidPressure[IndexOf(next)])
-                    || !TryMeasure(next, out var nextColumn))
-                {
-                    return;
-                }
+                Visit(tile, tile - 1, 0);
+            }
 
-                var descent = next.Y - position.Y + (column.Height - nextColumn.Height) / 2;
-                var density = (column.Density + nextColumn.Density) / 2;
-                _liquidPressure[IndexOf(next)] = MathF.Max(0, pressure + Weight(density, descent));
-                _open.Enqueue(next);
+            if (x < width - 1)
+            {
+                Visit(tile, tile + 1, 0);
+            }
+
+            if (tile >= width)
+            {
+                Visit(tile, tile - width, -1);
+            }
+
+            if (tile < _columns.Length - width)
+            {
+                Visit(tile, tile + width, 1);
             }
         }
     }
+
+    private void Visit(int from, int to, int rowsDown)
+    {
+        if (!IsUnsolvedLiquid(to))
+        {
+            return;
+        }
+
+        var descent = rowsDown + (_columns[from].Height - _columns[to].Height) / 2;
+        var density = (_columns[from].Density + _columns[to].Density) / 2;
+        _liquidPressure[to] = MathF.Max(0, _liquidPressure[from] + Weight(density, descent));
+        _open.Enqueue(to);
+    }
+
+    private bool IsUnsolvedLiquid(int tile) => _columns[tile].Height > 0 && float.IsNaN(_liquidPressure[tile]);
 
     /// <summary>Pressure resting on the surface of a body of liquid.</summary>
     private float PressureAbove(TilePosition surface)
@@ -139,30 +163,29 @@ public sealed class TilePressure
         return GasPressure(_world[surface]) ?? GasPressure(_world[surface with { Y = surface.Y - 1 }]) ?? 0;
     }
 
-    private bool TryMeasure(TilePosition position, out LiquidColumn column)
+    /// <summary>Finds the liquid in a tile. The height is 0 if there is none.</summary>
+    private LiquidColumn Measure(in TileContents tile)
     {
-        var tile = _world[position];
-        var materials = _world.Materials;
-        var mass = 0f;
+        float mass = 0, volume = 0, solidVolume = 0;
         for (var i = 0; i < tile.Count; i++)
         {
-            if (materials[tile[i].MaterialIndex].Phase == MaterialPhase.Liquid)
+            var part = tile[i];
+            var material = _world.Materials[part.MaterialIndex];
+            if (material.Phase == MaterialPhase.Liquid)
             {
-                mass += tile[i].Mass;
+                mass += part.Mass;
+                volume += part.Mass / material.Density;
+            }
+            else if (material.Phase == MaterialPhase.Solid)
+            {
+                solidVolume += part.Mass / material.Density;
             }
         }
 
-        if (mass <= 0)
-        {
-            column = default;
-            return false;
-        }
-
         // In a mixed tile the liquid sits between the grains, so it stands higher than its volume alone.
-        var volume = tile.FractionOf(MaterialPhase.Liquid, materials);
-        var space = 1 - tile.FractionOf(MaterialPhase.Solid, materials);
-        column = new LiquidColumn(mass / volume, MathF.Min(1, volume / space));
-        return true;
+        return mass > 0
+            ? new LiquidColumn(mass / volume, MathF.Min(1, volume / (1 - solidVolume)))
+            : default;
     }
 
     /// <summary>Pressure, in kilopascals, from the weight of a depth of liquid in meters.</summary>

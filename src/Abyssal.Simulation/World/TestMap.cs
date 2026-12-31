@@ -132,7 +132,7 @@ public sealed record TestMap
 
             // Leaves a roof of at least one tile at the center and a floor at the bottom of the world.
             var highest = seabed[centerX] + radius + 2;
-            var lowest = Math.Max(highest + 1, world.Height - radius - 1);
+            var lowest = Math.Max(highest + 1, Math.Min(highest + group.DepthRange, world.Height - radius - 1));
             var centerY = random.Next(highest, lowest);
             Carve(world, seabed, new TilePosition(centerX, centerY), radius, contents);
         }
@@ -168,6 +168,10 @@ public sealed record TestMap
         public required int Count { get; init; }
         public required int MinRadius { get; init; }
         public required int MaxRadius { get; init; }
+
+        /// <summary>Most rows between the shallowest place a pocket fits and where it is put.</summary>
+        public required int DepthRange { get; init; }
+
         public required Part[] Contents { get; init; }
     }
 

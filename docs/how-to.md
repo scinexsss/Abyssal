@@ -35,7 +35,11 @@ Put rules that do not need Godot in a folder in `src/Abyssal.Gameplay/`, with te
 
 ## Add balancing values
 
-Keep machine stats, recipes, material properties and skill trees in data files, not in code. Choose the format when the first of these is added, and record it in `architecture.md`.
+Keep machine stats, recipes, material properties and skill trees in JSON data files, not in code. See "Data files" in [architecture.md](architecture.md).
+
+## Add a material
+
+Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). It gets a stand-in texture from its `color`, and a new solid can be placed with the next number key.
 
 ## Change crew needs, skills or task types
 

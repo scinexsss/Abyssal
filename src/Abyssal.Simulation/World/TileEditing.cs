@@ -15,7 +15,7 @@ public static class TileEditing
     /// Places one block of a solid in a tile that has no solid yet. The block pushes out only the
     /// liquid and gas it has no room for, and the gas that stays keeps its pressure.
     /// </summary>
-    public static bool TryPlace(this TileWorld world, TilePosition position, Material solid, out TileContents displaced)
+    public static bool TryPlace(this TileWorld world, TilePosition position, TileMaterial solid, out TileContents displaced)
     {
         if (solid.Phase != MaterialPhase.Solid)
         {

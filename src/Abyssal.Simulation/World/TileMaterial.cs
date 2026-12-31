@@ -11,7 +11,7 @@ public enum MaterialPhase
 /// A substance that tiles can contain. Solids and liquids have a fixed density, so their mass
 /// sets the volume they fill. A gas has a molar mass instead and spreads into the space left over.
 /// </summary>
-public sealed record Material
+public sealed record TileMaterial
 {
     /// <summary>Compact index used in tile storage. Zero means "no material".</summary>
     public required byte Index { get; init; }
