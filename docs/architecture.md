@@ -57,11 +57,13 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 - **World access.** The crew reach the world only through `ICrewWorld`, which finds paths and sources, and removes what is consumed. A need rises by exactly what was removed, so resources are conserved.
 - **Decisions.** Condition, movement and work advance every step. Choices are made at a slower interval set in the data, because they compare every free member with every open task. If path finding makes this expensive, the place to improve is `ICrewWorld.PathLength`, for example with a distance map per member.
 - **Choosing a task.** Low needs come first, then an order from the player, then the member's priorities. Within a priority, the best score wins: skill speed minus a small penalty for distance. All pairs are compared before any are assigned, so a task goes to the member it suits best. A member finishes a task before looking for another.
+- **Skills.** All trees are open to every member, and a skill that requires nothing is a starting point. A skill can raise a statistic or give an ability, which is a tool, suit or station they may use. A hybrid skill belongs to several trees and requires a skill from each. A limit on points per member keeps builds distinct.
+- **Abilities.** A task type can need an ability, and a single task can need another, such as hard rock that needs a pickaxe. Only qualified members take such a task or can be ordered to. Other systems, such as stations, should check `CrewMember.Abilities`.
 - **Interruptions.** Low oxygen interrupts anything. Other needs do not interrupt each other, so that two low needs cannot send someone back and forth.
 - **Results.** The crew only do the work. `TaskCompleted` tells the system that created the task to apply its result.
 - **Randomness.** There is none. Ties are settled by id, so the same colony always makes the same choices.
 
-These rules fill gaps in the design and are easy to change: unmet needs drain health until the member dies, skill points come from time spent working, full stress stops work until it falls, and each member is given one of several skill trees.
+These rules fill gaps in the design and are easy to change: unmet needs drain health until the member dies, skill points come from time spent working, up to a limit per member, and full stress stops work until it falls.
 
 ## Not decided yet
 

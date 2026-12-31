@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json.Serialization;
 using Abyssal.Simulation.Data;
 
 namespace Abyssal.Gameplay.Crew;
@@ -17,10 +18,15 @@ public enum NeedSource
 public sealed record CrewSettings
 {
     public required double DecisionIntervalSeconds { get; init; }
-    public required double MoveTilesPerSecond { get; init; }
+    public required double WalkTilesPerSecond { get; init; }
+    public required double SwimTilesPerSecond { get; init; }
     public required double DistancePenaltyPerTile { get; init; }
     public required double ExperiencePerWorkSecond { get; init; }
     public required double ExperiencePerSkillPoint { get; init; }
+    public required int StartingSkillPoints { get; init; }
+
+    /// <summary>The most points one member can ever have, which is what makes their choices matter.</summary>
+    public required int MaxSkillPoints { get; init; }
     public required double HealthRecoveryPerSecond { get; init; }
     public required double StressRecoveryPerSecond { get; init; }
     public required double StressBreakStartsAt { get; init; }
@@ -41,7 +47,23 @@ public sealed record NeedDefinition
     public required double DamagePerSecondWhenEmpty { get; init; }
 }
 
+/// <summary>Something a skill lets a crew member use, such as a tool, a suit or a station.</summary>
+public sealed record AbilityDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+}
+
 public sealed record TaskTypeDefinition
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+
+    /// <summary>The ability needed for any task of this type, or null when anyone can do it.</summary>
+    public string? RequiredAbility { get; init; }
+}
+
+public sealed record SkillTreeDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
@@ -49,18 +71,27 @@ public sealed record TaskTypeDefinition
 
 public sealed record SkillDefinition
 {
-    public required string Id { get; init; }
-    public required string Name { get; init; }
-    public required int Cost { get; init; }
-    public required IReadOnlyList<string> Requires { get; init; }
-    public required IReadOnlyDictionary<string, double> WorkSpeedBonuses { get; init; }
-}
+    private static readonly IReadOnlyDictionary<string, double> NoBonuses = new Dictionary<string, double>();
 
-public sealed record SkillTreeDefinition
-{
     public required string Id { get; init; }
     public required string Name { get; init; }
-    public required IReadOnlyList<SkillDefinition> Skills { get; init; }
+
+    /// <summary>The trees this skill belongs to. A hybrid skill belongs to more than one.</summary>
+    public required IReadOnlyList<string> Trees { get; init; }
+    public required int Cost { get; init; }
+
+    /// <summary>Skills needed first. A skill that needs none is a starting point.</summary>
+    public required IReadOnlyList<string> Requires { get; init; }
+    public IReadOnlyList<string> Abilities { get; init; } = [];
+    public IReadOnlyDictionary<string, double> WorkSpeedBonuses { get; init; } = NoBonuses;
+
+    /// <summary>Extra work speed that only counts for tasks in water.</summary>
+    public IReadOnlyDictionary<string, double> UnderwaterWorkSpeedBonuses { get; init; } = NoBonuses;
+    public IReadOnlyDictionary<string, double> NeedCapacityBonuses { get; init; } = NoBonuses;
+    public double SwimSpeedBonus { get; init; }
+
+    [JsonIgnore]
+    public bool IsHybrid => Trees.Count > 1;
 }
 
 /// <summary>All crew balancing data. The shipped values are in crew.json.</summary>
@@ -68,8 +99,10 @@ public sealed record CrewDefinitions
 {
     public required CrewSettings Settings { get; init; }
     public required IReadOnlyList<NeedDefinition> Needs { get; init; }
+    public required IReadOnlyList<AbilityDefinition> Abilities { get; init; }
     public required IReadOnlyList<TaskTypeDefinition> TaskTypes { get; init; }
     public required IReadOnlyList<SkillTreeDefinition> SkillTrees { get; init; }
+    public required IReadOnlyList<SkillDefinition> Skills { get; init; }
 
     public static CrewDefinitions LoadDefault() =>
         Parse(DataFile.ReadEmbedded(typeof(CrewDefinitions).Assembly, "crew.json"));
@@ -84,7 +117,11 @@ public sealed record CrewDefinitions
     private void Validate()
     {
         Require(Settings.DecisionIntervalSeconds > 0, "decisionIntervalSeconds must be above 0.");
-        Require(Settings.MoveTilesPerSecond > 0, "moveTilesPerSecond must be above 0.");
+        Require(Settings.WalkTilesPerSecond > 0, "walkTilesPerSecond must be above 0.");
+        Require(Settings.SwimTilesPerSecond > 0, "swimTilesPerSecond must be above 0.");
+        Require(
+            Settings.StartingSkillPoints >= 0 && Settings.StartingSkillPoints <= Settings.MaxSkillPoints,
+            "startingSkillPoints must be between 0 and maxSkillPoints.");
         Require(Settings.DistancePenaltyPerTile >= 0, "distancePenaltyPerTile must not be negative.");
         Require(Settings.ExperiencePerWorkSecond >= 0, "experiencePerWorkSecond must not be negative.");
         Require(Settings.ExperiencePerSkillPoint > 0, "experiencePerSkillPoint must be above 0.");
@@ -114,36 +151,66 @@ public sealed record CrewDefinitions
                 $"Need '{need.Id}' has a negative stress or damage rate.");
         }
 
+        RequireUniqueIds("ability", Abilities.Select(ability => ability.Id));
         RequireUniqueIds("task type", TaskTypes.Select(type => type.Id));
         RequireUniqueIds("skill tree", SkillTrees.Select(tree => tree.Id));
+        RequireUniqueIds("skill", Skills.Select(skill => skill.Id));
+        foreach (var type in TaskTypes)
+        {
+            Require(
+                type.RequiredAbility is null || Skills.Any(skill => skill.Abilities.Contains(type.RequiredAbility)),
+                $"Task type '{type.Id}' requires '{type.RequiredAbility}', which no skill gives.");
+        }
+
+        ValidateSkills();
+    }
+
+    private void ValidateSkills()
+    {
+        var needIds = Needs.Select(need => need.Id).ToHashSet();
+        var abilityIds = Abilities.Select(ability => ability.Id).ToHashSet();
         var taskTypeIds = TaskTypes.Select(type => type.Id).ToHashSet();
+        var treeIds = SkillTrees.Select(tree => tree.Id).ToHashSet();
+
+        // Requiring prerequisites to be listed first also rules out cycles, which could never be unlocked.
+        var listed = new Dictionary<string, SkillDefinition>();
+        foreach (var skill in Skills)
+        {
+            Require(skill.Cost > 0, $"Skill '{skill.Id}' must cost at least 1 point.");
+            Require(skill.SwimSpeedBonus >= 0, $"Skill '{skill.Id}' has a negative swim speed bonus.");
+            Require(
+                skill.Trees.Count > 0 && skill.Trees.All(treeIds.Contains),
+                $"Skill '{skill.Id}' must belong to known skill trees.");
+            Require(
+                skill.Abilities.All(abilityIds.Contains), $"Skill '{skill.Id}' gives an unknown ability.");
+            Require(
+                skill.Requires.All(listed.ContainsKey),
+                $"Skill '{skill.Id}' requires a skill that is not listed before it.");
+            Require(
+                !skill.IsHybrid
+                    || skill.Trees.All(tree => skill.Requires.Any(required => listed[required].Trees.Contains(tree))),
+                $"Hybrid skill '{skill.Id}' must require a skill from each of its trees.");
+            RequireBonuses(skill, skill.WorkSpeedBonuses, taskTypeIds);
+            RequireBonuses(skill, skill.UnderwaterWorkSpeedBonuses, taskTypeIds);
+            RequireBonuses(skill, skill.NeedCapacityBonuses, needIds);
+            listed.Add(skill.Id, skill);
+        }
+
         foreach (var tree in SkillTrees)
         {
-            ValidateTree(tree, taskTypeIds);
+            Require(
+                Skills.Any(skill => skill.Requires.Count == 0 && skill.Trees.Contains(tree.Id)),
+                $"Skill tree '{tree.Id}' has no starting point.");
         }
     }
 
-    private static void ValidateTree(SkillTreeDefinition tree, HashSet<string> taskTypeIds)
+    private static void RequireBonuses(
+        SkillDefinition skill, IReadOnlyDictionary<string, double> bonuses, HashSet<string> knownIds)
     {
-        // Requiring prerequisites to be listed first also rules out cycles, which could never be unlocked.
-        var listed = new HashSet<string>();
-        foreach (var skill in tree.Skills)
+        foreach (var (id, bonus) in bonuses)
         {
-            Require(skill.Cost > 0, $"Skill '{skill.Id}' must cost at least 1 point.");
-            foreach (var required in skill.Requires)
-            {
-                Require(
-                    listed.Contains(required),
-                    $"Skill '{skill.Id}' requires '{required}', which must be listed before it in tree '{tree.Id}'.");
-            }
-
-            foreach (var (taskType, bonus) in skill.WorkSpeedBonuses)
-            {
-                Require(taskTypeIds.Contains(taskType), $"Skill '{skill.Id}' improves unknown task type '{taskType}'.");
-                Require(bonus > 0, $"Skill '{skill.Id}' must have a positive bonus for '{taskType}'.");
-            }
-
-            Require(listed.Add(skill.Id), $"Skill '{skill.Id}' is listed twice in tree '{tree.Id}'.");
+            Require(knownIds.Contains(id), $"Skill '{skill.Id}' improves '{id}', which does not exist.");
+            Require(bonus > 0, $"Skill '{skill.Id}' must have a positive bonus for '{id}'.");
         }
     }
 

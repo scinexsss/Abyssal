@@ -1,10 +1,13 @@
 {
   "settings": {
     "decisionIntervalSeconds": 1.0,
-    "moveTilesPerSecond": 2.0,
+    "walkTilesPerSecond": 2.0,
+    "swimTilesPerSecond": 1.5,
     "distancePenaltyPerTile": 0.01,
     "experiencePerWorkSecond": 1.0,
     "experiencePerSkillPoint": 300.0,
+    "startingSkillPoints": 1,
+    "maxSkillPoints": 12,
     "healthRecoveryPerSecond": 0.1,
     "stressRecoveryPerSecond": 0.1,
     "stressBreakStartsAt": 100.0,
@@ -46,42 +49,55 @@
       "damagePerSecondWhenEmpty": 0.1
     }
   ],
+  "abilities": [
+    { "id": "welder", "name": "Welder" },
+    { "id": "pickaxe", "name": "Pickaxe" },
+    { "id": "advancedWelder", "name": "Advanced welder" },
+    { "id": "heavyDrill", "name": "Heavy drill" },
+    { "id": "divingSuit", "name": "Diving suit" },
+    { "id": "scanner", "name": "Scanner" },
+    { "id": "advancedDivingSuit", "name": "Advanced diving suit" },
+    { "id": "harpoon", "name": "Harpoon" },
+    { "id": "toolkit", "name": "Toolkit" },
+    { "id": "advancedStations", "name": "Advanced stations" },
+    { "id": "underwaterWelder", "name": "Underwater welder" },
+    { "id": "remoteStations", "name": "Remote stations" },
+    { "id": "hullPatcher", "name": "Hull patcher" }
+  ],
   "taskTypes": [
     { "id": "dig", "name": "Dig" },
-    { "id": "build", "name": "Build" },
+    { "id": "build", "name": "Build the base", "requiredAbility": "welder" },
+    { "id": "explore", "name": "Explore", "requiredAbility": "divingSuit" },
+    { "id": "install", "name": "Build inside" },
     { "id": "haul", "name": "Haul" },
     { "id": "repair", "name": "Repair" },
     { "id": "operate", "name": "Operate" },
     { "id": "research", "name": "Research" }
   ],
   "skillTrees": [
-    {
-      "id": "builder",
-      "name": "Builder",
-      "skills": [
-        { "id": "digging", "name": "Digging", "cost": 1, "requires": [], "workSpeedBonuses": { "dig": 0.25 } },
-        { "id": "construction", "name": "Construction", "cost": 1, "requires": [], "workSpeedBonuses": { "build": 0.25 } },
-        { "id": "heavyLifting", "name": "Heavy lifting", "cost": 1, "requires": ["digging"], "workSpeedBonuses": { "haul": 0.25 } },
-        { "id": "masterBuilder", "name": "Master builder", "cost": 2, "requires": ["digging", "construction"], "workSpeedBonuses": { "dig": 0.25, "build": 0.5 } }
-      ]
-    },
-    {
-      "id": "engineer",
-      "name": "Engineer",
-      "skills": [
-        { "id": "maintenance", "name": "Maintenance", "cost": 1, "requires": [], "workSpeedBonuses": { "repair": 0.25 } },
-        { "id": "machinery", "name": "Machinery", "cost": 1, "requires": [], "workSpeedBonuses": { "operate": 0.25 } },
-        { "id": "chiefEngineer", "name": "Chief engineer", "cost": 2, "requires": ["maintenance", "machinery"], "workSpeedBonuses": { "repair": 0.5, "operate": 0.5 } }
-      ]
-    },
-    {
-      "id": "scientist",
-      "name": "Scientist",
-      "skills": [
-        { "id": "fieldStudies", "name": "Field studies", "cost": 1, "requires": [], "workSpeedBonuses": { "research": 0.25 } },
-        { "id": "instruments", "name": "Instruments", "cost": 1, "requires": ["fieldStudies"], "workSpeedBonuses": { "operate": 0.25 } },
-        { "id": "leadScientist", "name": "Lead scientist", "cost": 2, "requires": ["fieldStudies"], "workSpeedBonuses": { "research": 0.5 } }
-      ]
-    }
+    { "id": "engineering", "name": "Engineering" },
+    { "id": "exploration", "name": "Exploration" },
+    { "id": "maintenance", "name": "Maintenance" }
+  ],
+  "skills": [
+    { "id": "baseConstruction", "name": "Base construction", "trees": ["engineering"], "cost": 1, "requires": [], "abilities": ["welder"] },
+    { "id": "excavation", "name": "Excavation", "trees": ["engineering"], "cost": 1, "requires": ["baseConstruction"], "abilities": ["pickaxe"], "workSpeedBonuses": { "dig": 0.25 } },
+    { "id": "structuralWelding", "name": "Structural welding", "trees": ["engineering"], "cost": 2, "requires": ["baseConstruction"], "abilities": ["advancedWelder"], "workSpeedBonuses": { "build": 0.25 } },
+    { "id": "heavyExcavation", "name": "Heavy excavation", "trees": ["engineering"], "cost": 2, "requires": ["excavation"], "abilities": ["heavyDrill"], "workSpeedBonuses": { "dig": 0.5 } },
+    { "id": "reinforcedHulls", "name": "Reinforced hulls", "trees": ["engineering"], "cost": 3, "requires": ["structuralWelding"], "workSpeedBonuses": { "build": 0.5 } },
+    { "id": "diving", "name": "Diving", "trees": ["exploration"], "cost": 1, "requires": [], "abilities": ["divingSuit"], "swimSpeedBonus": 0.1 },
+    { "id": "strongSwimmer", "name": "Strong swimmer", "trees": ["exploration"], "cost": 1, "requires": ["diving"], "swimSpeedBonus": 0.25 },
+    { "id": "deepLungs", "name": "Deep lungs", "trees": ["exploration"], "cost": 1, "requires": ["diving"], "needCapacityBonuses": { "oxygen": 0.25 } },
+    { "id": "sonarScanning", "name": "Sonar scanning", "trees": ["exploration"], "cost": 2, "requires": ["diving"], "abilities": ["scanner"], "workSpeedBonuses": { "explore": 0.5 } },
+    { "id": "advancedDiving", "name": "Advanced diving", "trees": ["exploration"], "cost": 2, "requires": ["deepLungs"], "abilities": ["advancedDivingSuit"], "needCapacityBonuses": { "oxygen": 0.5 } },
+    { "id": "harpooning", "name": "Harpooning", "trees": ["exploration"], "cost": 2, "requires": ["strongSwimmer"], "abilities": ["harpoon"] },
+    { "id": "stationCare", "name": "Station care", "trees": ["maintenance"], "cost": 1, "requires": [], "abilities": ["toolkit"], "workSpeedBonuses": { "repair": 0.1, "operate": 0.1 } },
+    { "id": "interiorFitting", "name": "Interior fitting", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "workSpeedBonuses": { "install": 0.25, "haul": 0.25 } },
+    { "id": "repairs", "name": "Repairs", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "workSpeedBonuses": { "repair": 0.25 } },
+    { "id": "stationOperation", "name": "Station operation", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "abilities": ["advancedStations"], "workSpeedBonuses": { "operate": 0.25, "research": 0.25 } },
+    { "id": "systemsExpert", "name": "Systems expert", "trees": ["maintenance"], "cost": 3, "requires": ["repairs", "stationOperation"], "workSpeedBonuses": { "repair": 0.5, "operate": 0.5, "research": 0.25 } },
+    { "id": "underwaterConstruction", "name": "Underwater construction", "trees": ["engineering", "exploration"], "cost": 2, "requires": ["structuralWelding", "deepLungs"], "abilities": ["underwaterWelder"], "underwaterWorkSpeedBonuses": { "build": 0.75, "dig": 0.5 } },
+    { "id": "fieldTechnician", "name": "Field technician", "trees": ["exploration", "maintenance"], "cost": 2, "requires": ["strongSwimmer", "repairs"], "abilities": ["remoteStations"], "underwaterWorkSpeedBonuses": { "repair": 0.75, "operate": 0.5 } },
+    { "id": "damageControl", "name": "Damage control", "trees": ["engineering", "maintenance"], "cost": 2, "requires": ["structuralWelding", "repairs"], "abilities": ["hullPatcher"], "workSpeedBonuses": { "build": 0.25, "repair": 0.5 } }
   ]
 }

@@ -18,34 +18,39 @@ public enum TaskPriority
 /// <summary>The state of one crew member, and the choices the player makes for them.</summary>
 public sealed class CrewMember
 {
-    /// <summary>Needs, health and stress all run from 0 to this value.</summary>
+    /// <summary>Health, stress and unimproved needs all run from 0 to this value.</summary>
     public const double FullLevel = 100;
 
     private readonly CrewDefinitions _definitions;
     private readonly Dictionary<string, double> _needLevels;
     private readonly Dictionary<string, TaskPriority> _priorities;
+    private readonly Dictionary<string, double> _needCapacities;
     private readonly Dictionary<string, double> _skillSpeeds;
+    private readonly Dictionary<string, double> _underwaterBonuses;
     private readonly HashSet<string> _unlockedSkills = [];
+    private readonly HashSet<string> _abilities = [];
+    private double _swimSpeedFactor = 1;
     private double _experience;
+    private int _pointsEarned;
 
-    internal CrewMember(
-        int id, string name, SkillTreeDefinition skillTree, TilePosition position, CrewDefinitions definitions)
+    internal CrewMember(int id, string name, TilePosition position, CrewDefinitions definitions)
     {
         Id = id;
         Name = name;
-        SkillTree = skillTree;
         Position = position;
         _definitions = definitions;
         _needLevels = definitions.Needs.ToDictionary(need => need.Id, _ => FullLevel);
+        _needCapacities = definitions.Needs.ToDictionary(need => need.Id, _ => FullLevel);
         _priorities = definitions.TaskTypes.ToDictionary(type => type.Id, _ => TaskPriority.Normal);
         _skillSpeeds = definitions.TaskTypes.ToDictionary(type => type.Id, _ => 1.0);
+        _underwaterBonuses = definitions.TaskTypes.ToDictionary(type => type.Id, _ => 0.0);
+        _pointsEarned = definitions.Settings.StartingSkillPoints;
+        SkillPoints = _pointsEarned;
     }
 
     public int Id { get; }
 
     public string Name { get; }
-
-    public SkillTreeDefinition SkillTree { get; }
 
     public TilePosition Position { get; internal set; }
 
@@ -61,6 +66,9 @@ public sealed class CrewMember
     public int SkillPoints { get; private set; }
 
     public IReadOnlySet<string> UnlockedSkills => _unlockedSkills;
+
+    /// <summary>What their skills let them use.</summary>
+    public IReadOnlySet<string> Abilities => _abilities;
 
     public CrewTask? CurrentTask { get; internal set; }
 
@@ -78,6 +86,8 @@ public sealed class CrewMember
     internal double StepProgress { get; set; }
 
     public double NeedLevel(string needId) => _needLevels[needId];
+
+    public double NeedCapacity(string needId) => _needCapacities[needId];
 
     public TaskPriority Priority(string taskTypeId) => _priorities[taskTypeId];
 
@@ -118,21 +128,52 @@ public sealed class CrewMember
         {
             _skillSpeeds[taskType] += bonus;
         }
+
+        foreach (var (taskType, bonus) in skill.UnderwaterWorkSpeedBonuses)
+        {
+            _underwaterBonuses[taskType] += bonus;
+        }
+
+        foreach (var (need, bonus) in skill.NeedCapacityBonuses)
+        {
+            _needCapacities[need] += FullLevel * bonus;
+        }
+
+        _abilities.UnionWith(skill.Abilities);
+        _swimSpeedFactor += skill.SwimSpeedBonus;
     }
 
+    /// <summary>Whether their skills give them everything a task needs.</summary>
+    public bool IsQualifiedFor(CrewTask task)
+    {
+        var typeAbility = _definitions.TaskTypes.First(type => type.Id == task.TypeId).RequiredAbility;
+        return (typeAbility is null || _abilities.Contains(typeAbility))
+            && (task.RequiredAbility is null || _abilities.Contains(task.RequiredAbility));
+    }
+
+    public double MoveSpeed(bool underwater) =>
+        underwater
+            ? _definitions.Settings.SwimTilesPerSecond * _swimSpeedFactor
+            : _definitions.Settings.WalkTilesPerSecond;
+
     /// <summary>How well their skills suit a type of work, where 1 is unskilled.</summary>
-    public double SkillSpeed(string taskTypeId) => _skillSpeeds[taskTypeId];
+    public double SkillSpeed(string taskTypeId, bool underwater) =>
+        _skillSpeeds[taskTypeId] + (underwater ? _underwaterBonuses[taskTypeId] : 0);
 
     /// <summary>Work done per second, after the effect of stress.</summary>
-    public double WorkSpeed(string taskTypeId) =>
-        SkillSpeed(taskTypeId) * (1 - (_definitions.Settings.WorkSpeedLostAtFullStress * Stress / FullLevel));
+    public double WorkSpeed(string taskTypeId, bool underwater) =>
+        SkillSpeed(taskTypeId, underwater) * (1 - (_definitions.Settings.WorkSpeedLostAtFullStress * Stress / FullLevel));
 
     internal void AddExperience(double amount)
     {
+        var settings = _definitions.Settings;
         _experience += amount;
-        var points = (int)(_experience / _definitions.Settings.ExperiencePerSkillPoint);
-        SkillPoints += points;
-        _experience -= points * _definitions.Settings.ExperiencePerSkillPoint;
+        while (_experience >= settings.ExperiencePerSkillPoint && _pointsEarned < settings.MaxSkillPoints)
+        {
+            _experience -= settings.ExperiencePerSkillPoint;
+            _pointsEarned++;
+            SkillPoints++;
+        }
     }
 
     internal void StartRecovery(NeedDefinition need, TilePosition source)
@@ -157,7 +198,7 @@ public sealed class CrewMember
     /// <summary>Refills a need where they stand, taking no more from the world than there is room for.</summary>
     internal void Refill(NeedDefinition need, ICrewWorld world, double seconds)
     {
-        var wanted = Math.Min(need.RefillPerSecond * seconds, FullLevel - _needLevels[need.Id]);
+        var wanted = Math.Min(need.RefillPerSecond * seconds, _needCapacities[need.Id] - _needLevels[need.Id]);
         if (wanted > 0)
         {
             _needLevels[need.Id] += world.Take(need.Id, Position, wanted);
@@ -191,6 +232,6 @@ public sealed class CrewMember
     }
 
     private SkillDefinition FindSkill(string skillId) =>
-        SkillTree.Skills.FirstOrDefault(skill => skill.Id == skillId)
-        ?? throw new ArgumentException($"'{skillId}' is not in the {SkillTree.Name} skill tree.", nameof(skillId));
+        _definitions.Skills.FirstOrDefault(skill => skill.Id == skillId)
+        ?? throw new ArgumentException($"Unknown skill '{skillId}'.", nameof(skillId));
 }

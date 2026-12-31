@@ -11,6 +11,9 @@ public interface ICrewWorld
     /// <summary>The next tile on the way, or null when there is no way through.</summary>
     TilePosition? NextStep(TilePosition from, TilePosition to);
 
+    /// <summary>Whether a tile is filled with water, so that crew swim there and underwater skills count.</summary>
+    bool IsUnderwater(TilePosition position);
+
     /// <summary>The best reachable tile where the need can be refilled, or null when there is none.</summary>
     TilePosition? FindSource(string needId, TilePosition from);
 

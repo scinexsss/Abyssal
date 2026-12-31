@@ -29,20 +29,23 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
     public IReadOnlyCollection<CrewTask> Tasks => _tasks.Values;
 
-    public CrewMember AddMember(string name, string skillTreeId, TilePosition position)
+    public CrewMember AddMember(string name, TilePosition position)
     {
-        var tree = definitions.SkillTrees.FirstOrDefault(candidate => candidate.Id == skillTreeId)
-            ?? throw new ArgumentException($"Unknown skill tree '{skillTreeId}'.", nameof(skillTreeId));
-        var member = new CrewMember(_nextMemberId++, name, tree, position, definitions);
+        var member = new CrewMember(_nextMemberId++, name, position, definitions);
         _members.Add(member);
         return member;
     }
 
-    public CrewTask AddTask(string typeId, TilePosition position, double workSeconds)
+    public CrewTask AddTask(string typeId, TilePosition position, double workSeconds, string? requiredAbility = null)
     {
         if (definitions.TaskTypes.All(type => type.Id != typeId))
         {
             throw new ArgumentException($"Unknown task type '{typeId}'.", nameof(typeId));
+        }
+
+        if (requiredAbility is not null && definitions.Abilities.All(ability => ability.Id != requiredAbility))
+        {
+            throw new ArgumentException($"Unknown ability '{requiredAbility}'.", nameof(requiredAbility));
         }
 
         if (!double.IsFinite(workSeconds) || workSeconds <= 0)
@@ -50,7 +53,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             throw new ArgumentOutOfRangeException(nameof(workSeconds), "A task needs some work to do.");
         }
 
-        var task = new CrewTask(_nextTaskId++, typeId, position, workSeconds);
+        var task = new CrewTask(_nextTaskId++, typeId, position, workSeconds, requiredAbility);
         _tasks.Add(task.Id, task);
         return task;
     }
@@ -71,6 +74,11 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         if (!_members.Contains(member) || !member.IsAlive)
         {
             throw new ArgumentException($"{member.Name} cannot take orders.", nameof(member));
+        }
+
+        if (!member.IsQualifiedFor(task))
+        {
+            throw new ArgumentException($"{member.Name} lacks a skill that task {task.Id} needs.", nameof(member));
         }
 
         if (task.OrderedMember is { } previous)
@@ -216,7 +224,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
         // A source that runs out stops raising the level, so they give up on it and choose again.
         var level = member.NeedLevel(need.Id);
-        if (level >= CrewMember.FullLevel - LevelTolerance || level <= member.LastRecoveryLevel)
+        if (level >= member.NeedCapacity(need.Id) - LevelTolerance || level <= member.LastRecoveryLevel)
         {
             member.StopRecovery();
         }
@@ -239,7 +247,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             return;
         }
 
-        var speed = member.WorkSpeed(task.TypeId);
+        var speed = member.WorkSpeed(task.TypeId, world.IsUnderwater(task.Position));
         var secondsWorked = Math.Min(seconds, task.RemainingWorkSeconds / speed);
         member.AddExperience(secondsWorked * definitions.Settings.ExperiencePerWorkSecond);
         if (secondsWorked < seconds)
@@ -261,7 +269,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             return true;
         }
 
-        member.StepProgress += definitions.Settings.MoveTilesPerSecond * seconds;
+        member.StepProgress += member.MoveSpeed(world.IsUnderwater(member.Position)) * seconds;
         while (member.StepProgress >= 1 && member.Position != target)
         {
             if (world.NextStep(member.Position, target) is not { } next)

@@ -43,7 +43,9 @@ Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `densi
 
 ## Change crew needs, skills or task types
 
-Edit `src/Abyssal.Gameplay/Crew/crew.json` and rebuild. The file is checked when it loads, and `dotnet test` reports a mistake such as a skill that requires an unknown skill. In a skill tree, list a skill after the skills it requires.
+Edit `src/Abyssal.Gameplay/Crew/crew.json` and rebuild. The file is checked when it loads, and `dotnet test` reports a mistake such as a skill that requires an unknown skill. List a skill after the skills it requires.
+
+To let a skill unlock a tool or station, add it to `abilities` and name it in the skill. To make a hybrid skill, list two trees and require a skill from each.
 
 ## Add large art files
 

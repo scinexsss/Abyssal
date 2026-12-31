@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -18,14 +19,34 @@ public class CrewDefinitionsTests
         var definitions = CrewDefinitions.LoadDefault();
 
         Assert.Equal(["oxygen", "water", "food"], definitions.Needs.Select(need => need.Id));
-        Assert.NotEmpty(definitions.SkillTrees);
+        Assert.Equal(
+            ["engineering", "exploration", "maintenance"], definitions.SkillTrees.Select(tree => tree.Id));
+    }
+
+    [Fact]
+    public void EveryPairOfTreesHasAnAffordableHybridSkill()
+    {
+        var definitions = CrewDefinitions.LoadDefault();
+        var trees = definitions.SkillTrees.Select(tree => tree.Id).ToArray();
+
+        foreach (var (first, second) in trees.SelectMany((a, i) => trees.Skip(i + 1).Select(b => (a, b))))
+        {
+            Assert.Contains(definitions.Skills, skill =>
+                skill.Trees.Contains(first) && skill.Trees.Contains(second)
+                && WithPrerequisites(skill).Sum(needed => needed.Cost) <= definitions.Settings.MaxSkillPoints);
+        }
+
+        HashSet<SkillDefinition> WithPrerequisites(SkillDefinition skill) =>
+            [skill, .. skill.Requires.SelectMany(id => WithPrerequisites(definitions.Skills.Single(other => other.Id == id)))];
     }
 
     [Theory]
-    [InlineData("\"requires\": [\"digging\"]", "\"requires\": [\"masterBuilder\"]")]
-    [InlineData("{ \"haul\": 0.25 }", "{ \"juggle\": 0.25 }")]
+    [InlineData("\"requires\": [\"excavation\"]", "\"requires\": [\"reinforcedHulls\"]")]
+    [InlineData("{ \"explore\": 0.5 }", "{ \"juggle\": 0.5 }")]
     [InlineData("\"id\": \"water\"", "\"id\": \"oxygen\"")]
     [InlineData("\"stressBreakEndsAt\": 50.0", "\"stressBreakEndsAt\": 100.0")]
+    [InlineData("[\"structuralWelding\", \"deepLungs\"]", "[\"structuralWelding\"]")]
+    [InlineData("\"requiredAbility\": \"welder\"", "\"requiredAbility\": \"wand\"")]
     [InlineData("\"decisionIntervalSeconds\": 1.0", "\"decisionIntervalSeconds\": 0")]
     public void RejectsInconsistentData(string original, string replacement)
     {
@@ -37,7 +58,7 @@ public class CrewDefinitionsTests
     [Fact]
     public void RejectsMissingValues()
     {
-        var incomplete = Shipped.Replace("\"moveTilesPerSecond\": 2.0,", "");
+        var incomplete = Shipped.Replace("\"walkTilesPerSecond\": 2.0,", "");
 
         Assert.Throws<JsonException>(() => CrewDefinitions.Parse(incomplete));
     }

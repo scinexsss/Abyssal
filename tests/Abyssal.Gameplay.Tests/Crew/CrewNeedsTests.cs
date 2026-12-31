@@ -12,7 +12,7 @@ public class CrewNeedsTests
     public void SuppliedCrewStayHealthyForDays()
     {
         var colony = new Colony();
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
 
         colony.Run(6000);
 
@@ -25,8 +25,8 @@ public class CrewNeedsTests
     {
         var colony = new Colony();
         colony.World.Limited["food"] = new() { [5] = 1000 };
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
-        var task = colony.Crew.AddTask("build", At(0), 100000);
+        var member = colony.Crew.AddMember("Ada", At(0));
+        var task = colony.Crew.AddTask("install", At(0), 100000);
 
         colony.RunUntil(() => member.RecoveringNeed?.Id == "food", 1000);
         Assert.Null(member.CurrentTask);
@@ -45,7 +45,7 @@ public class CrewNeedsTests
         var colony = new Colony();
         var stock = new Dictionary<int, double> { [0] = 50 };
         colony.World.Limited["food"] = stock;
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
         const double Seconds = 1000;
 
         colony.Run(Seconds);
@@ -62,7 +62,7 @@ public class CrewNeedsTests
     {
         var colony = new Colony();
         colony.World.Limited["oxygen"] = new() { [10] = 1e9 };
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
         colony.Crew.AddTask("dig", At(0), 100000);
 
         colony.RunUntil(() => member.Position == At(10), 100);
@@ -78,7 +78,7 @@ public class CrewNeedsTests
         var colony = new Colony();
         colony.World.Limited["food"] = new() { [300] = 1000 };
         colony.World.Limited["oxygen"] = new() { [0] = 1e9 };
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
 
         colony.RunUntil(() => member.RecoveringNeed?.Id == "food", 1000);
         colony.RunUntil(() => member.RecoveringNeed?.Id == "oxygen", 100);
@@ -92,7 +92,7 @@ public class CrewNeedsTests
     {
         var colony = new Colony();
         colony.World.Limited["food"] = new() { [1] = 5, [8] = 1000 };
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
 
         colony.RunUntil(() => member.Position == At(8), 1000);
         colony.RunUntil(() => member.RecoveringNeed is null, 60);
@@ -105,7 +105,7 @@ public class CrewNeedsTests
     {
         var colony = new Colony();
         colony.World.Limited["oxygen"] = [];
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
         var task = colony.Crew.AddTask("dig", At(0), 100000);
         colony.Crew.Order(member, task);
         var deaths = 0;
@@ -130,12 +130,12 @@ public class CrewNeedsTests
         });
         var stock = new Dictionary<int, double>();
         colony.World.Limited["food"] = stock;
-        var member = colony.Crew.AddMember("Ada", "builder", At(0));
+        var member = colony.Crew.AddMember("Ada", At(0));
         colony.Crew.AddTask("dig", At(0), 1e6);
 
         colony.RunUntil(() => member.Stress > 50, 3000);
         Assert.NotNull(member.CurrentTask);
-        Assert.True(member.WorkSpeed("dig") < member.SkillSpeed("dig"));
+        Assert.True(member.WorkSpeed("dig", underwater: false) < member.SkillSpeed("dig", underwater: false));
 
         colony.RunUntil(() => member.IsOnStressBreak, 3000);
         colony.Run(2);
