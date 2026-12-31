@@ -1,0 +1,17 @@
+# Godot
+.godot/
+*.tmp
+*.translation
+export_credentials.cfg
+
+# .NET
+bin/
+obj/
+TestResults/
+
+# Exported builds
+/build/
+
+# Per-user editor state
+.vs/
+*.user

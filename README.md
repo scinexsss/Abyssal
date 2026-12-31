@@ -1,1 +1,39 @@
 # Abyssal
+
+A 2D underwater colony simulation, built with Godot 4 and C#.
+
+The repository currently holds an empty project that builds, runs and tests. There is no game content yet.
+
+## Pinned versions
+
+| Tool | Version | Pinned in |
+| --- | --- | --- |
+| Godot, .NET edition | 4.8 | `game/Abyssal.csproj`, `game/project.godot` |
+| .NET SDK | 10.0 | `global.json` |
+
+The standard edition of Godot cannot run C#, so use the download labelled .NET.
+
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `game/` | Godot project: presentation and gameplay |
+| `src/Abyssal.Simulation/` | Simulation and world data, in pure C# with no Godot reference |
+| `tests/Abyssal.Simulation.Tests/` | xUnit tests for the simulation |
+| `docs/` | Notes for future work |
+
+## Build, test and run
+
+From the repository root:
+
+```sh
+dotnet build
+dotnet test
+```
+
+To run the game, import `game/project.godot` in Godot and press F5. The window is blank for now.
+
+## Notes
+
+- [Architecture](docs/architecture.md): the layers and the rules between them
+- [How to](docs/how-to.md): set up a computer and add things to the project
