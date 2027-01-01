@@ -95,11 +95,12 @@ def coral():
 
 
 def main():
-    for draw in (rocks_large, rocks_small, kelp_tall, kelp_short, coral):
+    for draw in (rocks_large, rocks_small, coral, kelp_tall, kelp_short):
         studio.reset(samples=40)
         width, height = draw()
         color, relief, _ = studio.render(0, 0, width, height)
-        studio.save("ocean/scenery", draw.__name__, studio.outlined(color), relief)
+        folder = "wildlife/species" if draw in (kelp_tall, kelp_short) else "ocean/scenery"
+        studio.save(folder, draw.__name__, studio.outlined(color), relief)
 
 
 if __name__ == "__main__":

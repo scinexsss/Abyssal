@@ -48,8 +48,16 @@ Presentation reads simulation state and never owns it.
 - `PowerGrid` is the batteries together: reactors store energy in it and machines draw from it. There are no wires yet.
 - `BaseAir` counts the oxygen of all rooms as one supply, because gas does not flow yet. The tiles hold it, and are updated only after a change of 1%, since every changed tile is drawn and lit again. The gas simulation should replace this class.
 - `PlayerState` holds the character's health, breath, suit tank and organic material. The Godot character only shows it.
-- `Main` advances the base from Godot's fixed physics step, 60 times a second.
+- `Main` advances the base and the wildlife from Godot's fixed physics step, 60 times a second.
 - The character walks where `TileContents.IsDry` is true and swims elsewhere. An empty tile counts as wet, because water would rush in once it flows.
+
+## Wildlife
+
+- `OceanLife` holds the fish and wild plants of the world. `wildlife.json` lists the species, and its seed makes every run place and move them the same way.
+- Fish are points that steer toward a goal, not physics bodies, and check the tile in front of them before they move. Open water for them is any wet tile outside the base.
+- Wild and potted plants share the class `Plant`, which only knows how to grow and be cut.
+- Plants and fish look for lost ground or water only when `TileWorld.Revision` has changed.
+- `WildlifeView` shows `wildlife/species/<id>.tscn` for each species. `WildlifeControls` offers what is in reach when `FixtureControls` has nothing to offer.
 
 ## Data files
 
@@ -63,7 +71,7 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 - `HullView` also draws the panels behind rooms, the shadows of solids on them, and trim such as braces and lamps, which is in front of characters. `HullTileSet` describes the sheets and must match the scripts in `art/blender` that render them.
 - Collision stays square and with the solid layer. Only the drawing is shaped.
 - A changed tile redraws itself and its eight neighbors. On a cloud machine, a debug build took 0.1 ms for an edit and 100 ms for the whole map at the start.
-- `SeabedScenery` scatters plants and rocks that are pictures only. It listens to `TileWorldView.TilesChanged` to remove what loses its ground.
+- `SeabedScenery` scatters coral and rocks that are pictures only, between the wild plants. It listens to `TileWorldView.TilesChanged` to remove what loses its ground.
 - Use several `TileMapLayer` nodes, one per visual purpose, such as background, walls and pipes.
 - Godot already batches `TileMapLayer` updates at the end of each frame. Avoid calling `update_internals()`, which forces an immediate and expensive update.
 - Update changed cells only, never the whole map.

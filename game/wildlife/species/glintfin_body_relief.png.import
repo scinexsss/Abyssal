@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bf8vltqvseigr"
-path="res://.godot/imported/kelp_tall_relief.png-d1d21daec435421f42b1cecdb8b59688.ctex"
+uid="uid://c88n8vm3fyckc"
+path="res://.godot/imported/glintfin_body_relief.png-6baab6cd43cfd18b9974ac1b835637e5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ocean/scenery/kelp_tall_relief.png"
-dest_files=["res://.godot/imported/kelp_tall_relief.png-d1d21daec435421f42b1cecdb8b59688.ctex"]
+source_file="res://wildlife/species/glintfin_body_relief.png"
+dest_files=["res://.godot/imported/glintfin_body_relief.png-6baab6cd43cfd18b9974ac1b835637e5.ctex"]
 
 [params]
 
