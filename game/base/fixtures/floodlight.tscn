@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://lighting/lit.tres" id="1"]
+[ext_resource type="Texture2D" path="res://base/fixtures/floodlight.png" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/floodlight_relief.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/floodlight_glow.png" id="4"]
+[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="5"]
+[ext_resource type="Shader" path="res://lighting/beam.gdshader" id="6"]
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("2")
+normal_texture = ExtResource("3")
+
+[sub_resource type="ShaderMaterial" id="Beam"]
+shader = ExtResource("6")
+
+[node name="Floodlight" type="Node2D"]
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("1")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -256)
+
+[node name="Glow" type="Sprite2D" parent="." groups=["needs_power"]]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4")
+centered = false
+offset = Vector2(0, -256)
+
+[node name="Light" type="Node2D" parent="." groups=["needs_power"]]
+position = Vector2(28, -42.5)
+rotation = 0.349
+script = ExtResource("5")
+Color = Color(1, 0.86, 0.66, 1)
+Brightness = 1.6
+BeamLength = 16.0
+BeamWidth = 38.0
+
+[node name="Beam" type="ColorRect" parent="Light"]
+z_index = 2
+material = SubResource("Beam")
+offset_top = -180.0
+offset_right = 480.0
+offset_bottom = 180.0
+mouse_filter = 2

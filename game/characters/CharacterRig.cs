@@ -38,6 +38,7 @@ public partial class CharacterRig : Node2D
     private AnimationPlayer _animation = null!;
     private Node2D _lean = null!;
     private Node2D _suitLights = null!;
+    private CpuParticles2D _bubbles = null!;
     private Sprite2D[] _parts = [];
     private CharacterPose _pose;
     private bool? _wearsSuit;
@@ -48,6 +49,7 @@ public partial class CharacterRig : Node2D
         _animation = GetNode<AnimationPlayer>("Animation");
         _lean = GetNode<Node2D>("Lean");
         _suitLights = GetNode<Node2D>("%SuitLights");
+        _bubbles = GetNode<CpuParticles2D>("%Bubbles");
         _parts = Array.ConvertAll([.. FindChildren("Picture*", nameof(Sprite2D))], part => (Sprite2D)part);
         _animation.Play(nameof(CharacterPose.Stand));
         WearSuit(false);
@@ -90,6 +92,7 @@ public partial class CharacterRig : Node2D
         }
 
         _animation.SpeedScale = pace;
+        _bubbles.Emitting = pose == CharacterPose.Swim;
         if (pose != CharacterPose.Swim)
         {
             _targetLean = 0;

@@ -18,7 +18,7 @@ FREE_STANDING, FLAT_LAMP, PLAIN = 10, 12, 1
 
 def ground(name):
     """A cut of the surface, enlarged a little so that its pattern still reads at this size."""
-    return Image.open(WORLD / "textures" / f"{name}.png").convert("RGBA").crop((0, 0, 72, 72)).resize((SIZE, SIZE), Image.LANCZOS)
+    return Image.open(WORLD / "textures" / f"{name}.png").convert("RGBA").crop((0, 0, 150, 150)).resize((SIZE, SIZE), Image.LANCZOS)
 
 
 def block(has_lamp):

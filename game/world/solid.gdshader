@@ -13,13 +13,19 @@ const float PIXELS_PER_TILE = 32.0;
 const float DISTANCE_RANGE = 16.0;
 
 uniform sampler2D surface : source_color, filter_linear_mipmap, repeat_enable;
-uniform float surface_size = 256.0;
+uniform sampler2D relief : filter_linear_mipmap, repeat_enable, hint_normal;
+uniform float surface_size = 512.0;
 // How far, in pixels, the outline wanders into the tile. Zero gives straight edges.
 uniform float roughness = 0.0;
-uniform float ink_width = 2.6;
+uniform float ink_width = 1.5;
+// How much of the line is left between two solids.
+uniform float seam_strength = 0.6;
 uniform vec3 ink_color : source_color = vec3(0.012, 0.02, 0.026);
-uniform float rim_width = 2.4;
-uniform float rim_strength = 0.55;
+uniform float rim_width = 1.8;
+uniform float rim_strength = 0.35;
+// Pale silt that settles on ledges.
+uniform vec3 silt_color : source_color = vec3(0.50, 0.49, 0.43);
+uniform float silt_depth = 6.0;
 
 varying vec2 world_position;
 varying vec4 tint;
@@ -60,13 +66,21 @@ void fragment() {
 	float depth = outline - wander;
 
 	vec3 color = texture(surface, world_position / surface_size).rgb;
+	// Slow changes in tone across many tiles hide that the surface repeats.
+	color *= 0.80 + 0.40 * noise(world_position / 210.0) * (0.6 + 0.8 * noise(world_position / 67.0));
 	float faces_up = clamp((outline_below - outline) * 0.6, 0.0, 1.0);
+	float filled = step(FIRST_FILLED_ROW, cell.y);
+	float silt = silt_depth * (0.35 + 1.0 * noise(vec2(world_position.x / 14.0, world_position.y / 40.0)));
+	float settled = (1.0 - filled) * faces_up * (1.0 - smoothstep(silt - 1.5, silt + 1.5, depth));
+	color = mix(color, silt_color * (0.85 + 0.3 * noise(world_position / 3.0)), 0.75 * settled);
 	float rim = smoothstep(ink_width, ink_width + 0.8, depth)
 		* (1.0 - smoothstep(ink_width + rim_width * 0.5, ink_width + rim_width, depth));
 	color *= 1.0 + rim_strength * rim * faces_up;
-	color = mix(ink_color, color, smoothstep(ink_width - 0.8, ink_width + 0.4, depth));
+	float line = 1.0 - smoothstep(ink_width - 0.8, ink_width + 0.6, depth);
+	color = mix(color, ink_color, line * mix(1.0, seam_strength, filled));
 
-	float filled = step(FIRST_FILLED_ROW, cell.y);
+	vec2 facing = texture(relief, world_position / surface_size).xy * 2.0 - 1.0;
+	facing.y = -facing.y;
 	COLOR = vec4(color, max(filled, smoothstep(-0.4, 0.6, depth))) * tint;
-	COLOR.rgb *= light_on(world_position, vec2(0.0));
+	COLOR.rgb *= light_on(world_position, facing);
 }

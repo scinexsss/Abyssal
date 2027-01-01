@@ -20,17 +20,18 @@ public class StartingBaseTests
     [InlineData("couch", 1)]
     [InlineData("suit_locker", 1)]
     [InlineData("oxygen_refill_station", 1)]
+    [InlineData("observation_window", 2)]
     public void HasEverythingTheGameStartsWith(string fixture, int count) =>
         Assert.Equal(count, _site.Base.Fixtures.Count(placed => placed.Definition.Id == fixture));
 
     [Fact]
-    public void OnlyTheRefillStationAndOneLockPanelAreOutside()
+    public void OnlyTheRefillStationTheFloodlightsAndOneLockPanelAreOutside()
     {
         var outside = _site.Base.Fixtures
             .Where(fixture => !fixture.Area.Tiles().All(IsDry))
             .Select(fixture => fixture.Definition.Id);
 
-        Assert.Equal(["lock_panel", "oxygen_refill_station"], outside.Order());
+        Assert.Equal(["floodlight", "floodlight", "lock_panel", "oxygen_refill_station"], outside.Order());
     }
 
     [Fact]

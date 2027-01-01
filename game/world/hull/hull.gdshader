@@ -10,6 +10,8 @@ uniform float grime_size = 384.0;
 uniform float grime_strength = 0.8;
 // Whether the texture's specular slot holds what glows. HullTileSet puts it there.
 uniform bool has_glow = false;
+// Set by HullView, for lamps that run low.
+uniform vec3 glow_tint : source_color = vec3(1.0);
 
 varying vec2 world_position;
 
@@ -23,6 +25,6 @@ void fragment() {
 	COLOR.rgb *= mix(vec3(1.0), wear, grime_strength) * light_on(world_position, vec2(relief.x, -relief.y));
 	if (has_glow) {
 		vec4 glow = texture(SPECULAR_SHININESS_TEXTURE, UV);
-		COLOR.rgb = mix(COLOR.rgb, glow.rgb, glow.a);
+		COLOR.rgb = mix(COLOR.rgb, glow.rgb * glow_tint, glow.a);
 	}
 }

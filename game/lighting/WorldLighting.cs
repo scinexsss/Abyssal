@@ -36,10 +36,17 @@ public partial class WorldLighting : ColorRect
     // What the current light was worked out from. Nothing is recalculated until one of these changes.
     private Rect2I _litArea;
     private long _litRevision;
-    private (Vector2 Position, Vector4 Light)[] _litPoints = [];
+    private (Transform2D Place, Vector4 Light)[] _litPoints = [];
+    private Color _litLampTint;
 
     /// <summary>Brightness of light-giving materials, where 1 shows artwork as it was drawn.</summary>
     [Export] public float MaterialBrightness { get; set; } = 1.9f;
+
+    /// <summary>Share of the ocean's light that comes in through a window.</summary>
+    [Export] public float WindowLight { get; set; } = 0.6f;
+
+    /// <summary>Multiplies the light of light-giving materials.</summary>
+    public Color LampTint { get; set; } = Colors.White;
 
     /// <summary>Starts lighting a world and every light point that is in the scene by now.</summary>
     public void Setup(TileWorld world, BackWall backWall)
@@ -47,7 +54,7 @@ public partial class WorldLighting : ColorRect
         _world = world;
         _backWall = backWall;
         _points = GetTree().GetNodesInGroup(LightPoint.Group).Cast<LightPoint>().ToArray();
-        _litPoints = new (Vector2, Vector4)[_points.Length];
+        _litPoints = new (Transform2D, Vector4)[_points.Length];
         _lightOf = world.Materials.All
             .Select(material => material.Light is { } light
                 ? ToLight(Godot.Color.FromHtml(light)) * MaterialBrightness
@@ -57,9 +64,10 @@ public partial class WorldLighting : ColorRect
 
     public override void _Process(double delta)
     {
-        var area = FindArea();
+        var area = WorldScale.TilesInView(this, Margin);
         var pointsChanged = UpdatePoints();
-        if (_light is not null && area == _litArea && _world.Revision == _litRevision && !pointsChanged)
+        if (_light is not null && area == _litArea && _world.Revision == _litRevision && LampTint == _litLampTint
+            && !pointsChanged)
         {
             return;
         }
@@ -71,6 +79,7 @@ public partial class WorldLighting : ColorRect
 
         _litArea = area;
         _litRevision = _world.Revision;
+        _litLampTint = LampTint;
         Position = area.Position * WorldScale.PixelsPerTile;
         Relight(_light!, area.Position);
         RenderingServer.GlobalShaderParameterSet(AreaParameter, new Godot.Vector4(Position.X, Position.Y, Size.X, Size.Y));
@@ -84,23 +93,12 @@ public partial class WorldLighting : ColorRect
         {
             var point = _points[i];
             var light = point.IsVisibleInTree() ? ToLight(point.Color) * point.Brightness : Vector4.Zero;
-            var current = (point.GlobalPosition, light);
+            var current = (point.GlobalTransform, light);
             changed |= current != _litPoints[i];
             _litPoints[i] = current;
         }
 
         return changed;
-    }
-
-    /// <summary>The tiles in view and a margin around them.</summary>
-    private Rect2I FindArea()
-    {
-        var view = GetViewport().GetCanvasTransform().AffineInverse() * GetViewportRect();
-        var first = WorldScale.TileAt(view.Position);
-
-        // The size depends only on the zoom, so that moving does not allocate a new texture.
-        var size = (Vector2I)(view.Size / WorldScale.PixelsPerTile).Ceil() + Vector2I.One * (2 * Margin + 1);
-        return new Rect2I(first.X - Margin, first.Y - Margin, size);
     }
 
     private void Resize(Vector2I size)
@@ -114,6 +112,7 @@ public partial class WorldLighting : ColorRect
 
     private void Relight(TileLight light, Vector2I origin)
     {
+        var lampTint = ToLight(LampTint);
         for (var y = 0; y < light.Height; y++)
         {
             for (var x = 0; x < light.Width; x++)
@@ -123,16 +122,31 @@ public partial class WorldLighting : ColorRect
                     Math.Clamp(origin.X + x, 0, _world.Width - 1),
                     Math.Clamp(origin.Y + y, 0, _world.Height - 1));
                 var solid = _world.SolidAt(position);
-                var own = solid is not null ? _lightOf[solid.Index - 1]
+                var own = solid is not null ? _lightOf[solid.Index - 1] * lampTint
                     : _backWall[position] is null ? Vector4.UnitW
+                    : _backWall.IsWindow(position) ? Vector4.UnitW * WindowLight
                     : Vector4.Zero;
                 light.Set(x, y, solid is not null, own);
             }
         }
 
-        foreach (var (position, color) in _litPoints)
+        for (var i = 0; i < _points.Length; i++)
         {
-            AddPoint(light, position / WorldScale.PixelsPerTile - origin, color);
+            var (place, color) = _litPoints[i];
+            var position = place.Origin / WorldScale.PixelsPerTile - origin;
+            if (color == Vector4.Zero)
+            {
+                continue;
+            }
+
+            if (_points[i] is { BeamLength: > 0 } beam)
+            {
+                light.Beam(new(position.X, position.Y), place.Rotation, Mathf.DegToRad(beam.BeamWidth), beam.BeamLength, color);
+            }
+            else
+            {
+                AddPoint(light, position, color);
+            }
         }
 
         light.Spread();

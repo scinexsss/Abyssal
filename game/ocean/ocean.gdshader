@@ -20,6 +20,8 @@ uniform float shaft_strength = 0.2;
 // The water in front of everything, which keeps even the nearest rock from turning black.
 uniform vec3 haze_color : source_color = vec3(0.055, 0.227, 0.286);
 uniform float haze_strength = 0.28;
+// Paints detail on the rock of the nearer layers.
+uniform sampler2D rock_surface : source_color, filter_linear_mipmap, repeat_enable;
 
 const int ROCK_LAYERS = 3;
 
@@ -98,6 +100,8 @@ float specks(vec2 point, float size) {
 
 void fragment() {
 	vec2 from_center = (UV - 0.5) * view_size;
+	// Slow currents bend what is seen through them, by no more than a pixel or two.
+	from_center += 1.6 * (vec2(noise(from_center / 70.0 + TIME * 0.25), noise(from_center / 70.0 - TIME * 0.2 + 9.0)) - 0.5);
 	vec3 color = water(UV, view_center);
 
 	for (int i = 0; i < ROCK_LAYERS; i++) {
@@ -111,11 +115,15 @@ void fragment() {
 		color = add_vents(color, point, layer, 0.35 + 0.65 * nearness);
 
 		float inside = point.y + ridge(point.x, layer);
+		// Far above the rock the exponentials below would grow without limit.
+		float into = max(inside, 0.0);
 		vec3 rock = mix(deep_color * 1.05, rock_color, nearness * 0.85);
-		// Broken streaks suggest a rough surface, and a paler crest separates each layer.
-		float streaks = noise(vec2(point.x / 8.0 + point.y / 26.0, point.y / 34.0 + layer * 5.0));
-		rock *= 0.82 + 0.36 * step(0.55, streaks);
-		rock += shallow_color * 0.16 * (1.0 - smoothstep(0.0, 9.0, inside));
+		// Nearer rock shows more of its surface. Tall faces stretch it downward.
+		vec3 surface = texture(rock_surface, vec2(point.x + point.y * 0.25, point.y * 0.45) / (520.0 + 160.0 * layer)).rgb;
+		rock *= mix(1.0, dot(surface, vec3(0.9)) * 2.2, 0.30 + 0.60 * nearness);
+		// Light from above catches the crest and fades down the face. Deep down the murk takes over.
+		rock += shallow_color * (0.10 * exp(-into / 7.0) + 0.13 * exp(-into / 90.0) * nearness);
+		rock = mix(rock, water(UV, view_center) * 0.72, (1.0 - nearness) * 0.45 + 0.25 * smoothstep(60.0, 420.0, inside));
 		color = mix(color, rock, smoothstep(-0.8, 0.8, inside));
 	}
 

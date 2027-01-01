@@ -35,6 +35,9 @@ public sealed record FixtureDefinition
     public FixtureUse Use { get; init; }
     public bool Climbable { get; init; }
 
+    /// <summary>Whether it is glass set into the back wall, so that the ocean shows through it.</summary>
+    public bool Window { get; init; }
+
     // What makes it more than furniture. Each part is worked by the class of the same name.
     public UpkeepDefinition? Upkeep { get; init; }
     public ReactorDefinition? Reactor { get; init; }

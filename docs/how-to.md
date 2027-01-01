@@ -41,13 +41,13 @@ Keep machine stats, recipes, material properties and skill trees in JSON data fi
 
 Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). A new solid can be placed with the next number key. Add `light`, a color, to make a material glow.
 
-A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 256 by 256 pixel texture, which covers 8 by 8 tiles, as `game/world/textures/<id>.png`. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the texture. Paint it as if fully lit, without outlines. Materials marked `structural` need no texture, because they are drawn from hull pieces. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
+A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 1024 by 1024 pixel texture, which covers 16 by 16 tiles, as `game/world/textures/<id>.png`, and its normal map as `<id>_relief.png`. Turn on mipmaps for both in Godot's import settings. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the textures. Paint it as if fully lit, without outlines. Materials marked `structural` need no texture, because they are drawn from hull pieces. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
 
 ## Change the starting base or add a fixture
 
 Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
 
-A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Copy `small_plant_pot.tscn` for something that grows.
+A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Copy `small_plant_pot.tscn` for something that grows. Add `window` to let the ocean show through the back wall behind it. Put screens and lamps that go dark with the base's power in the node group `needs_power`, unless the machine's own state already controls them.
 
 A new fish or wild plant needs an entry in `src/Abyssal.Gameplay/Wildlife/wildlife.json` and a scene at `game/wildlife/species/<id>.tscn`. Copy `mudback.tscn` or `kelp_tall.tscn`.
 
@@ -63,12 +63,13 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 
 | Art | State |
 | --- | --- |
-| Hull, floors, walls, lamps, ladder, hatches, furniture, machines and plant pots | First finished set |
+| Hull, floors, walls, lamps, windows, ladder, hatches, furniture, floodlights, machines and plant pots | First finished set |
 | Seabed plants, coral and rocks | First finished set |
 | Fish that can be caught | First version, to be improved |
+| Distant ocean with fish and jellyfish, rock, dirt and sand | First finished set |
 | Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
 | Interface panels, icons and font | First finished set |
-| Distant ocean, rock, dirt and sand | First version, to be improved |
+| Large sea life | Missing, to be made by an artist |
 
 ## Change who the crew are, or when they work on the base
 
