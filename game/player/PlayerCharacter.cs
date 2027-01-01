@@ -11,7 +11,7 @@ namespace Abyssal.Player;
 /// The player's character. It walks, jumps and climbs ladders in air, swims in every direction in
 /// water, and the camera follows it.
 /// </summary>
-public partial class PlayerCharacter : CharacterBody2D
+public partial class PlayerCharacter : CharacterBody2D, IPerson
 {
     /// <summary>Top speed in water, in meters per second.</summary>
     [Export] public float SwimSpeed { get; set; } = 7;
@@ -72,6 +72,8 @@ public partial class PlayerCharacter : CharacterBody2D
         _isSitting = true;
         StandOn(WorldScale.RectOf(seat));
     }
+
+    public bool WearsSuit => State.WearsSuit;
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
 

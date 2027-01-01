@@ -41,6 +41,10 @@ public sealed record NeedDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+
+    /// <summary>What someone who refills it is doing, as shown to the player.</summary>
+    public required string Activity { get; init; }
+
     public required NeedSource Source { get; init; }
     public required double DepletionPerSecond { get; init; }
     public required double RefillPerSecond { get; init; }

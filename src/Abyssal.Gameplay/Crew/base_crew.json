@@ -6,6 +6,7 @@
   "chores": {
     "maintainBelow": 0.7,
     "refuelBelow": 0.75,
+    "gatherWithin": 35,
     "harvestSeconds": 4,
     "refuelSeconds": 3
   }

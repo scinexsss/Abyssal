@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://ui/PromptPanel.cs" id="5"]
 [ext_resource type="Script" path="res://ui/StatusPanel.cs" id="6"]
 [ext_resource type="PackedScene" path="res://ui/StatRow.tscn" id="7"]
+[ext_resource type="Script" path="res://ui/CrewPanel.cs" id="15"]
+[ext_resource type="PackedScene" path="res://ui/CrewEntry.tscn" id="16"]
 [ext_resource type="Texture2D" path="res://ui/icons/base_oxygen.svg" id="8"]
 [ext_resource type="Texture2D" path="res://ui/icons/power.svg" id="9"]
 [ext_resource type="Texture2D" path="res://ui/icons/condition.svg" id="10"]
@@ -97,7 +99,7 @@ script = ExtResource("5")
 
 [node name="Label" type="Label" parent="Prompt"]
 
-[node name="Status" type="PanelContainer" parent="."]
+[node name="Side" type="VBoxContainer" parent="."]
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
@@ -106,51 +108,65 @@ offset_top = 16.0
 offset_right = -16.0
 grow_horizontal = 0
 mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Status" type="PanelContainer" parent="Side"]
+mouse_filter = 2
 texture_filter = 4
 theme = ExtResource("4")
 script = ExtResource("6")
 
-[node name="Rows" type="VBoxContainer" parent="Status"]
+[node name="Rows" type="VBoxContainer" parent="Side/Status"]
 custom_minimum_size = Vector2(250, 0)
 theme_override_constants/separation = 1
 
-[node name="Base" type="Label" parent="Status/Rows"]
+[node name="Base" type="Label" parent="Side/Status/Rows"]
 theme_type_variation = &"Title"
 text = "Research base"
 
-[node name="BaseOxygen" parent="Status/Rows" instance=ExtResource("7")]
+[node name="BaseOxygen" parent="Side/Status/Rows" instance=ExtResource("7")]
 Icon = ExtResource("8")
 Caption = "Oxygen"
 
-[node name="StoredPower" parent="Status/Rows" instance=ExtResource("7")]
+[node name="StoredPower" parent="Side/Status/Rows" instance=ExtResource("7")]
 Tint = Color(0.9, 0.68, 0.36, 1)
 Icon = ExtResource("9")
 Caption = "Stored power"
 
-[node name="WorstMachine" parent="Status/Rows" instance=ExtResource("7")]
+[node name="WorstMachine" parent="Side/Status/Rows" instance=ExtResource("7")]
 Tint = Color(0.66, 0.72, 0.72, 1)
 Icon = ExtResource("10")
 Caption = "Worst machine"
 
-[node name="You" type="Label" parent="Status/Rows"]
+[node name="You" type="Label" parent="Side/Status/Rows"]
 theme_type_variation = &"Title"
 text = "You"
 
-[node name="Health" parent="Status/Rows" instance=ExtResource("7")]
+[node name="Health" parent="Side/Status/Rows" instance=ExtResource("7")]
 Tint = Color(0.8, 0.45, 0.4, 1)
 Icon = ExtResource("11")
 Caption = "Health"
 
-[node name="Breath" parent="Status/Rows" instance=ExtResource("7")]
+[node name="Breath" parent="Side/Status/Rows" instance=ExtResource("7")]
 Icon = ExtResource("12")
 Caption = "Breath"
 
-[node name="SuitOxygen" parent="Status/Rows" instance=ExtResource("7")]
+[node name="SuitOxygen" parent="Side/Status/Rows" instance=ExtResource("7")]
 Icon = ExtResource("13")
 Caption = "Suit oxygen"
 
-[node name="OrganicMaterial" parent="Status/Rows" instance=ExtResource("7")]
+[node name="OrganicMaterial" parent="Side/Status/Rows" instance=ExtResource("7")]
 Tint = Color(0.5, 0.72, 0.48, 1)
 Icon = ExtResource("14")
 Caption = "Organic material"
 HasBar = false
+
+[node name="Crew" type="PanelContainer" parent="Side"]
+mouse_filter = 2
+texture_filter = 4
+theme = ExtResource("4")
+script = ExtResource("15")
+EntryScene = ExtResource("16")
+
+[node name="Rows" type="VBoxContainer" parent="Side/Crew"]
+theme_override_constants/separation = 6

@@ -1,6 +1,7 @@
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Crew;
 using Abyssal.Gameplay.Player;
 using Abyssal.Simulation.World;
 using Godot;
@@ -14,6 +15,7 @@ public partial class Hud : CanvasLayer
         TileWorld world,
         ResearchBase researchBase,
         PlayerState player,
+        CrewSystem crew,
         TilePressure pressure,
         BuildTool buildTool,
         FixtureControls controls)
@@ -21,6 +23,7 @@ public partial class Hud : CanvasLayer
         GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool);
         GetNode<MaterialBar>("MaterialBar").Setup(buildTool);
         GetNode<PromptPanel>("Prompt").Setup(controls);
-        GetNode<StatusPanel>("Status").Setup(researchBase, player);
+        GetNode<StatusPanel>("Side/Status").Setup(researchBase, player);
+        GetNode<CrewPanel>("Side/Crew").Setup(crew);
     }
 }

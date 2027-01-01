@@ -13,6 +13,8 @@
 [ext_resource type="PackedScene" path="res://world/HullView.tscn" id="11"]
 [ext_resource type="Material" path="res://lighting/lit.tres" id="12"]
 [ext_resource type="Script" path="res://ocean/SeabedScenery.cs" id="13"]
+[ext_resource type="Script" path="res://crew/CrewView.cs" id="14"]
+[ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="15"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -46,6 +48,10 @@ script = ExtResource("13")
 texture_filter = 4
 script = ExtResource("8")
 HatchScene = ExtResource("9")
+
+[node name="Crew" type="Node2D" parent="."]
+script = ExtResource("14")
+MemberScene = ExtResource("15")
 
 [node name="Player" parent="." instance=ExtResource("3")]
 

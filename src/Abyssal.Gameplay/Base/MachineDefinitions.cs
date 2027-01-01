@@ -47,18 +47,6 @@ public sealed record OxygenSynthesizerDefinition
         Definition.Require(KilogramsPerSecond > 0 && Kilowatts > 0, id, "oxygenSynthesizer");
 }
 
-public sealed record PlantPotDefinition
-{
-    public required double SecondsToGrow { get; init; }
-    public required double HarvestKilograms { get; init; }
-
-    /// <summary>Growth when the game starts, from 0 to 1.</summary>
-    public required double StartingGrowth { get; init; }
-
-    internal void Validate(string id) => Definition.Require(
-        SecondsToGrow > 0 && HarvestKilograms > 0 && StartingGrowth is >= 0 and <= 1, id, "plantPot");
-}
-
 public sealed record SuitRefillDefinition
 {
     public required double KilogramsPerSecond { get; init; }

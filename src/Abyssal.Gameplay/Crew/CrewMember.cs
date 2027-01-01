@@ -119,7 +119,7 @@ public sealed class CrewMember : IPerson
     internal double LastRecoveryLevel { get; set; }
 
     public bool Overlaps(TileArea area) =>
-        area.Contains(Position) || (NextPosition is { } next && area.Contains(next));
+        IsBodyIn(area, Position) || (NextPosition is { } next && IsBodyIn(area, next));
 
     public double NeedLevel(string needId) => _needLevels[needId];
 
@@ -266,6 +266,10 @@ public sealed class CrewMember : IPerson
     /// <summary>Sets how full a need is when a game starts.</summary>
     internal void SetNeedLevel(string needId, double level) =>
         _needLevels[needId] = Math.Clamp(level, 0, _needCapacities[needId]);
+
+    /// <summary>People are two tiles tall, and their position is where their feet are.</summary>
+    private static bool IsBodyIn(TileArea area, TilePosition feet) =>
+        area.Contains(feet) || area.Contains(feet with { Y = feet.Y - 1 });
 
     private bool IsAt(TilePosition position) => NextPosition is null && Position == position;
 

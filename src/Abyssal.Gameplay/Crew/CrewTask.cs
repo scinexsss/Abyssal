@@ -5,10 +5,11 @@ namespace Abyssal.Gameplay.Crew;
 /// <summary>One job in the colony. Partly finished work is kept when a crew member leaves it.</summary>
 public sealed class CrewTask
 {
-    internal CrewTask(int id, string typeId, TilePosition position, double workSeconds)
+    internal CrewTask(int id, string typeId, string description, TilePosition position, double workSeconds)
     {
         Id = id;
         TypeId = typeId;
+        Description = description;
         Position = position;
         RemainingWorkSeconds = workSeconds;
     }
@@ -16,6 +17,9 @@ public sealed class CrewTask
     public int Id { get; }
 
     public string TypeId { get; }
+
+    /// <summary>What someone who does this is doing, as shown to the player.</summary>
+    public string Description { get; }
 
     public TilePosition Position { get; }
 

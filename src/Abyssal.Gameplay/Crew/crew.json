@@ -19,6 +19,7 @@
     {
       "id": "oxygen",
       "name": "Oxygen",
+      "activity": "Catching breath",
       "source": "surroundings",
       "depletionPerSecond": 1.0,
       "refillPerSecond": 20.0,
@@ -30,6 +31,7 @@
     {
       "id": "water",
       "name": "Water",
+      "activity": "Drinking",
       "source": "supplies",
       "depletionPerSecond": 0.1,
       "refillPerSecond": 10.0,
@@ -41,6 +43,7 @@
     {
       "id": "food",
       "name": "Food",
+      "activity": "Eating",
       "source": "supplies",
       "depletionPerSecond": 0.08,
       "refillPerSecond": 5.0,
@@ -52,6 +55,7 @@
     {
       "id": "rest",
       "name": "Rest",
+      "activity": "Sleeping",
       "source": "supplies",
       "depletionPerSecond": 0.08,
       "refillPerSecond": 1.2,
@@ -63,6 +67,7 @@
     {
       "id": "comfort",
       "name": "Comfort",
+      "activity": "Taking a break",
       "source": "supplies",
       "depletionPerSecond": 0.1,
       "refillPerSecond": 2.0,

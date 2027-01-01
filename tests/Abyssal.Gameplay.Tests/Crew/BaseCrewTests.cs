@@ -4,6 +4,7 @@ using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
 using Abyssal.Gameplay.Player;
 using Abyssal.Gameplay.Tests.Base;
+using Abyssal.Gameplay.Wildlife;
 using Abyssal.Simulation.World;
 using Xunit;
 
@@ -15,15 +16,17 @@ public class BaseCrewTests
     private const double Step = 1.0 / 60;
 
     private readonly BaseSite _site = new();
+    private readonly OceanLife _ocean;
     private readonly LockOperator _lock;
     private readonly BaseCrew _crew;
 
     public BaseCrewTests()
     {
+        _ocean = new OceanLife(WildlifeDefinitions.Load(), _site.World, _site.Base);
         _lock = new LockOperator(_site.Base.WaterLock);
         _crew = new BaseCrew(
             BaseCrewPlan.Load(), CrewDefinitions.LoadDefault(), PlayerSettings.Load(),
-            _site.World, _site.Base, _site.Breathing, _lock);
+            _site.World, _site.Base, _ocean, _site.Breathing, _lock);
     }
 
     private CrewMember Mara => _crew.System.Members[0];
@@ -76,12 +79,22 @@ public class BaseCrewTests
     public void TheyHarvestPotsForTheReactor()
     {
         var reactor = _site.Find("organic_reactor").Reactor!;
-        RunUntil(() => _crew.System.Members.Any(member => member.OrganicMaterialKilograms > 0), 600);
+        RunUntil(() => Mara.OrganicMaterialKilograms > 0, 600);
         var fuel = reactor.FuelKilograms;
 
         RunUntil(() => reactor.FuelKilograms > fuel, 60);
 
-        Assert.Contains(_crew.System.Members, member => member.OrganicMaterialKilograms == 0);
+        Assert.Equal(0, Mara.OrganicMaterialKilograms);
+    }
+
+    [Fact]
+    public void TheDiverGathersWildPlantsWhenThePotsAreNotGrown()
+    {
+        RunUntil(() => Tomas.OrganicMaterialKilograms > 0, 120);
+
+        Assert.Contains(_ocean.Plants, wild => !wild.Plant.IsGrown);
+        RunUntil(() => Tomas.OrganicMaterialKilograms == 0, 240);
+        Assert.InRange(_site.Find("organic_reactor").Reactor!.FuelKilograms, 25, 40);
     }
 
     [Fact]
@@ -177,6 +190,7 @@ public class BaseCrewTests
     private void Advance()
     {
         _site.Base.Advance(Step);
+        _ocean.Advance(default, isSwimming: false, Step);
         _crew.Advance(Step);
     }
 

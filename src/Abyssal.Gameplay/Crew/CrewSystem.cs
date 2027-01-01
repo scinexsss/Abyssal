@@ -36,6 +36,8 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
     /// <summary>Raised once when a crew member dies. They stay in <see cref="Members"/>.</summary>
     public event Action<CrewMember>? MemberDied;
 
+    public CrewDefinitions Definitions => definitions;
+
     public IReadOnlyList<CrewMember> Members => _members;
 
     public IReadOnlyCollection<CrewTask> Tasks => _tasks.Values;
@@ -55,12 +57,11 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         TilePosition position,
         double workSeconds,
         string? requiredAbility = null,
-        CrewMember? onlyFor = null)
+        CrewMember? onlyFor = null,
+        string? description = null)
     {
-        if (definitions.TaskTypes.All(type => type.Id != typeId))
-        {
-            throw new ArgumentException($"Unknown task type '{typeId}'.", nameof(typeId));
-        }
+        var type = definitions.TaskTypes.FirstOrDefault(type => type.Id == typeId)
+            ?? throw new ArgumentException($"Unknown task type '{typeId}'.", nameof(typeId));
 
         if (requiredAbility is not null && definitions.Abilities.All(ability => ability.Id != requiredAbility))
         {
@@ -72,7 +73,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             throw new ArgumentOutOfRangeException(nameof(workSeconds), "A task needs some work to do.");
         }
 
-        var task = new CrewTask(_nextTaskId++, typeId, position, workSeconds)
+        var task = new CrewTask(_nextTaskId++, typeId, description ?? type.Name, position, workSeconds)
         {
             RequiredAbility = requiredAbility,
             OnlyFor = onlyFor,

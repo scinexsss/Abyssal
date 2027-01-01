@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Player;
+using Abyssal.Gameplay.Wildlife;
 using Abyssal.Simulation.Data;
 using Abyssal.Simulation.World;
 
@@ -41,6 +42,7 @@ public sealed class BaseCrew
     /// <param name="settings">How much a person breathes and what a suit holds.</param>
     /// <param name="world">The world the base stands in.</param>
     /// <param name="researchBase">Where they live.</param>
+    /// <param name="oceanLife">The wild plants they can gather.</param>
     /// <param name="breathing">Where people get their oxygen.</param>
     /// <param name="lockOperator">Shares the water lock with the player.</param>
     public BaseCrew(
@@ -49,6 +51,7 @@ public sealed class BaseCrew
         PlayerSettings settings,
         TileWorld world,
         ResearchBase researchBase,
+        OceanLife oceanLife,
         Breathing breathing,
         LockOperator lockOperator)
     {
@@ -66,7 +69,7 @@ public sealed class BaseCrew
             AddMember(plan.Members[i], BaseCrewWorld.PlaceAt(beds[i]), settings.SuitOxygenKilograms);
         }
 
-        _chores = new CrewChores(plan.Chores, System, researchBase);
+        _chores = new CrewChores(plan.Chores, System, _world, researchBase, oceanLife);
     }
 
     public CrewSystem System { get; }
