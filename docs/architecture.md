@@ -74,7 +74,8 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 - `WorldLighting` lights the tiles in view and a margin around them, and hands the result to all shaders as a small texture. Every shader that draws something in the world includes `light.gdshaderinc` and applies the light itself, so artwork is painted as if fully lit. Anything drawn without such a shader, such as a screen, glows.
 - Surfaces with a relief texture catch light from the direction in which it gets brighter. Use `lit.tres` for ordinary sprites and `swaying.tres` for plants.
 - `TileLight` spreads the light tile by tile, so lamps need no light nodes and there is no limit on their number. It runs only when a tile, the character or the view changes, and took 2 to 4 ms in a debug build on a cloud machine at normal and lowest zoom. If larger views make that too slow, relight only the changed part.
-- Any material with a `light` color in `materials.json` is a lamp. A `LightPoint` node is a light that can move or switch off, such as a helmet lamp or a machine's screen. The ocean lights every tile that has no back wall and no solid.
+- Any material with a `light` color in `materials.json` is a lamp. A `LightPoint` node is a light that can move or switch off, such as a helmet lamp or a machine's screen, and with a `BeamLength` it is a beam, such as a floodlight. The ocean lights every tile that has no back wall and no solid, and comes in through windows.
+- `PowerLights` turns the lamps to dim red while the base has no power, and hides every node in the group `needs_power`. It only changes what is seen: lamps use no power.
 - `ocean.gdshader` draws the whole ocean background from the camera position. It is scenery, and its vents have no effect on the simulation.
 - `SeaLife` draws the distant fish and jellyfish, each kind in one batch. They are scenery too, far behind the world. Animals that the player can reach belong to the gameplay layer.
 

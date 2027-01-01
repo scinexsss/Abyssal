@@ -13,6 +13,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from PIL import Image, ImageDraw
+
 import studio
 from studio import ball, bolt, box, cylinder, loft, prism, tube
 
@@ -530,10 +532,85 @@ def oxygen_refill_station():
     shoot("oxygen_refill_station", 0, 0, 1, 2)
 
 
+def observation_window():
+    """Thick glass in a bolted pressure frame. The ocean behind shows through. Three tiles wide and two high."""
+    def rim(inset, near, far, surface, cut, hole):
+        """A frame with cut corners, built from its eight sides so that the middle stays open."""
+        def corners(d, c):
+            x0, z0, x1, z1 = d, d, 3 - d, 2 - d
+            return [(x0 + c, z0), (x1 - c, z0), (x1, z0 + c), (x1, z1 - c), (x1 - c, z1), (x0 + c, z1), (x0, z1 - c), (x0, z0 + c)]
+        outer, inner = corners(inset, cut), corners(hole, max(cut, 0.26) * 0.8)
+        for i in range(8):
+            j = (i + 1) % 8
+            prism([outer[i], outer[j], inner[j], inner[i]], near, far, surface, 0.01)
+
+    # The wall is open behind the whole fixture, so a plate fills the corners around the frame.
+    rim(0, 0.05, 0.30, "panel", 0.001, 0.12)
+    rim(0.04, -0.16, 0.30, "hull", 0.26, 0.20)
+    rim(0.16, -0.10, 0.34, "steel", 0.22, 0.27)
+    for x in (1.0, 2.0):
+        box(x - 0.055, 0.22, x + 0.055, 1.78, -0.12, 0.30, "hull", 0.015)
+        for z in (0.30, 1.70):
+            bolt(x, z, -0.13, 0.022)
+    for i in range(7):
+        for z in (0.12, 1.88):
+            bolt(0.42 + i * 0.36, z, -0.165, 0.022)
+    for z in (0.55, 1.0, 1.45):
+        for x in (0.12, 2.88):
+            bolt(x, z, -0.165, 0.022)
+    color, relief, _ = studio.render(0, 0, 3, 2)
+
+    # The glass tints what is behind it a little and catches the lamps in two slanted streaks.
+    meter = studio.PIXELS_PER_METER
+    glass = Image.new("RGBA", color.size, (30, 74, 84, 34))
+    streaks = Image.new("RGBA", color.size)
+    for x, wide in ((0.45, 0.16), (0.70, 0.05), (1.55, 0.22), (2.45, 0.10)):
+        ImageDraw.Draw(streaks).polygon(
+            [(px * meter, py * meter) for px, py in ((x, 0), (x + wide, 0), (x + wide - 0.7, 2), (x - 0.7, 2))],
+            (196, 220, 222, 20))
+    glass.alpha_composite(streaks)
+    outside = Image.new("L", color.size)
+    ImageDraw.Draw(outside).rectangle((0.2 * meter, 0.2 * meter, 2.8 * meter, 1.8 * meter), 255)
+    pane = Image.composite(glass, Image.new("RGBA", color.size), outside)
+    pane.alpha_composite(studio.outlined(color))
+    studio.save(FOLDER, "observation_window", pane, relief)
+
+
+def floodlight():
+    """A lamp on a short mast that lights the seabed to its right. One tile wide and two high."""
+    box(0.22, 0.0, 0.78, 0.09, -0.30, 0.30, "dark", 0.015)
+    for x in (0.30, 0.70):
+        bolt(x, 0.05, -0.30)
+    cylinder(0.50, 0.66, 0.055, 1.16, surface="hull")
+    for z in (0.16, 0.86):
+        cylinder(0.50, z, 0.082, 0.07, surface="steel")
+    tube([(0.58, 0.12), (0.62, 0.40), (0.60, 0.98), (0.50, 1.20)], 0.018, -0.07, "rubber")
+    box(0.40, 1.16, 0.60, 1.30, -0.12, 0.12, "steel", 0.015)
+
+    # The head points to the right and 20 degrees down.
+    turn = math.radians(-20)
+
+    def at(x, z):
+        return 0.50 + x * math.cos(turn) - z * math.sin(turn), 1.46 + x * math.sin(turn) + z * math.cos(turn)
+
+    def part(points, near, far, surface, bevel=0.012):
+        prism([at(x, z) for x, z in points], near, far, surface, bevel)
+
+    part([(-0.24, -0.10), (0.10, -0.19), (0.30, -0.19), (0.30, 0.19), (0.10, 0.19), (-0.24, 0.10)], -0.20, 0.20, "amber", 0.02)
+    for i in range(4):
+        x = -0.22 + i * 0.065
+        part([(x, -0.17), (x + 0.025, -0.17), (x + 0.025, 0.17), (x, 0.17)], -0.215, 0.20, "hull", 0.005)
+    part([(0.28, -0.215), (0.35, -0.215), (0.35, 0.215), (0.28, 0.215)], -0.225, 0.22, "steel", 0.01)
+    part([(0.34, -0.17), (0.385, -0.13), (0.385, 0.13), (0.34, 0.17)], -0.19, 0.19, "warm", 0.008)
+    part([(0.12, 0.215), (0.42, 0.25), (0.42, 0.275), (0.12, 0.245)], -0.22, 0.20, "dark", 0.006)
+    part([(-0.04, -0.30), (0.04, -0.30), (0.04, 0.03), (-0.04, 0.03)], -0.25, -0.21, "steel", 0.008)
+    shoot("floodlight", 0, 0, 1, 2)
+
+
 FIXTURES = (
     bed, ladder, oxygen_synthesizer, oxygen_synthesizer_rotor, hatch, hatch_frame, organic_reactor, organic_reactor_rotor,
     medium_battery, medium_plant_pot, medium_plant_pot_plants, small_plant_pot, small_plant_pot_plants, couch, armchair,
-    coffee_table, suit_locker, lock_panel, oxygen_refill_station)
+    coffee_table, suit_locker, lock_panel, oxygen_refill_station, observation_window, floodlight)
 
 
 def main(names):

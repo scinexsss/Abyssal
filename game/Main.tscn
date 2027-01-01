@@ -15,6 +15,7 @@
 [ext_resource type="Script" path="res://ocean/SeabedScenery.cs" id="13"]
 [ext_resource type="Script" path="res://overlays/OverlayView.cs" id="14"]
 [ext_resource type="Shader" path="res://overlays/overlay.gdshader" id="15"]
+[ext_resource type="Script" path="res://base/PowerLights.cs" id="16"]
 
 [sub_resource type="ShaderMaterial" id="Overlay"]
 shader = ExtResource("15")
@@ -55,6 +56,9 @@ HatchScene = ExtResource("9")
 [node name="Player" parent="." instance=ExtResource("3")]
 
 [node name="Lighting" parent="." instance=ExtResource("7")]
+
+[node name="PowerLights" type="Node" parent="."]
+script = ExtResource("16")
 
 [node name="Overlay" type="ColorRect" parent="."]
 visible = false

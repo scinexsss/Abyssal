@@ -19,13 +19,13 @@ texture = SubResource("Body")
 centered = false
 offset = Vector2(0, -256)
 
-[node name="Glow" type="Sprite2D" parent="."]
+[node name="Glow" type="Sprite2D" parent="." groups=["needs_power"]]
 scale = Vector2(0.25, 0.25)
 texture = ExtResource("4")
 centered = false
 offset = Vector2(0, -256)
 
-[node name="Light" type="Node2D" parent="."]
+[node name="Light" type="Node2D" parent="." groups=["needs_power"]]
 position = Vector2(16, -54.4)
 script = ExtResource("5")
 Color = Color(1, 0.8, 0.55, 1)

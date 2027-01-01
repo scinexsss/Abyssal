@@ -1,3 +1,4 @@
+using System.Linq;
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
@@ -30,6 +31,7 @@ public partial class Main : Node2D
         var layout = BaseLayout.Load();
         _base = layout.Build(world, materials[map.Ocean], FixtureCatalog.Load());
         backWall.Cover(_base.Structure, materials[layout.Hull]);
+        backWall.Glaze(_base.Fixtures.Where(fixture => fixture.Definition.Window).SelectMany(fixture => fixture.Area.Tiles()));
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
         var player = GetNode<PlayerCharacter>("Player");
@@ -43,7 +45,9 @@ public partial class Main : Node2D
         GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view);
         GetNode<BaseView>("Base").Show(_base);
         GetNode<OceanBackground>("Ocean").Setup(player.Position.Y);
-        GetNode<WorldLighting>("Lighting").Setup(world, backWall);
+        var lighting = GetNode<WorldLighting>("Lighting");
+        lighting.Setup(world, backWall);
+        GetNode<PowerLights>("PowerLights").Setup(_base.Power, lighting, view.Hull);
         var controls = GetNode<FixtureControls>("FixtureControls");
         controls.Setup(_base, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
