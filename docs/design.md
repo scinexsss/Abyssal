@@ -33,7 +33,7 @@ All of it works, except that the player cannot use a bed yet.
 The planet has more gravity than Earth. Even in water people sink, but slowly and with a floaty feel, so in the first diving suits everyone walks the sea floor. Later the player gets advanced suits and propulsion devices, and swims with those.
 
 - Outside, people are about half as fast as inside. They jump, or climb ledges, up to two tiles high. A ladder leads from the deck down to the ground. These numbers are first guesses.
-- The base's legs close off the ground below it, so the far side can only be reached by digging or building a way.
+- People can walk under the base, between its supports.
 
 ### The crew at the start
 
@@ -121,7 +121,8 @@ Strong color is saved for things that matter, such as green for plants and red f
 - The base is a cutaway: the outer hull is solid and the front of every room is open to view.
 - Rooms are clearly separated compartments stacked on several decks, joined by a lit central ladder shaft.
 - Each room's purpose is readable at a glance from its furniture and machines.
-- The base stands on thick legs planted in uneven rock, with a glass dome and antennas on top.
+- Hulls are thick and navy, with rounded outer corners and clamps at intervals. Rooms have pale frames with cut corners and dark, recessed wall panels. Everything is drawn as flat plates with dark lines, in muted colors with amber and cyan accents.
+- The base stands on columns with cast footings that are sunk into the seabed and follow its slopes, with cross braces between them.
 
 ### Ocean background
 

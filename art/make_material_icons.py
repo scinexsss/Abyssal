@@ -11,9 +11,12 @@ UI = Path(__file__).resolve().parents[1] / "game" / "ui" / "materials"
 WORLD = UI.parents[1] / "world"
 SIZE = 128
 
-# Layout of the hull sheet, as in art/blender/structure.py: quarters of 64 pixels in cells of 96.
-CELL, MARGIN, QUARTER, VARIANTS = 96, 16, 64, 4
-FREE_STANDING, FLAT_LAMP, PLAIN = 10, 12, 1
+# Layout of the hull sheet, as in art/drawing/structure.py: quarters of 64 pixels in cells of 96.
+CELL, MARGIN, QUARTER, VARIANTS = 96, 16, 64, 8
+FREE_STANDING, PLAIN = 10, 3
+
+# Layout of the trim sheet: cells of 160 around a quarter, with the lamps in the second row.
+TRIM_CELL, TRIM_REACH = 160, 48
 
 
 def ground(name):
@@ -24,20 +27,17 @@ def ground(name):
 def block(has_lamp):
     """A single tile of structure with nothing around it."""
     sheet = Image.open(WORLD / "hull" / "pieces.png").convert("RGBA")
-    glow = Image.open(WORLD / "hull" / "pieces_glow.png").convert("RGBA")
     icon = Image.new("RGBA", (SIZE, SIZE))
-
-    def add(source, column, corner, variant):
-        x, y = column * CELL + MARGIN, (corner * VARIANTS + variant) * CELL + MARGIN
-        piece = source.crop((x, y, x + QUARTER, y + QUARTER))
+    for corner in range(4):
+        x, y = FREE_STANDING * CELL + MARGIN, (corner * VARIANTS + PLAIN) * CELL + MARGIN
+        piece = sheet.crop((x, y, x + QUARTER, y + QUARTER))
         icon.alpha_composite(piece, (corner % 2 * QUARTER, corner // 2 * QUARTER))
 
-    for corner in range(4):
-        add(sheet, FREE_STANDING, corner, PLAIN)
-    if has_lamp:
+    for name in ("trim", "trim_glow") if has_lamp else ():
+        trim = Image.open(WORLD / "hull" / f"{name}.png").convert("RGBA")
         for corner in (2, 3):
-            add(sheet, FLAT_LAMP, corner, 0)
-            add(glow, FLAT_LAMP, corner, 0)
+            x, y = corner * TRIM_CELL + TRIM_REACH, TRIM_CELL + TRIM_REACH
+            icon.alpha_composite(trim.crop((x, y, x + QUARTER, y + QUARTER)), (corner % 2 * QUARTER, QUARTER))
     return icon
 
 

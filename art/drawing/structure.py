@@ -5,7 +5,7 @@ walls, because those are level ones turned over the diagonal. HullTileSet.cs rea
 must agree on the layout.
 """
 
-from kit import INK, Drawing, chamfered, circle, line, polygon, rect, rgba, thick, write
+from kit import INK, Drawing, chamfered, line, polygon, rect, write
 
 TILE, QUARTER, MARGIN = 128, 64, 16
 CELL = QUARTER + 2 * MARGIN
@@ -40,6 +40,8 @@ def core(drawing):
 
 def room_edge(drawing, end=TILE):
     """The pale frame around a room, with the dark seal that holds it."""
+    drawing.shape(rect(-MARGIN, GROOVE, end, TILE), "navy_dark", 2, ink=0,
+                  slope=((0, GROOVE), (0, 64), 1.2, 2.0), fade=((0, GROOVE), (0, 60), "navy"))
     drawing.shape(rect(-MARGIN, 0, end, GROOVE), "graphite", 0.6, ink=0)
     drawing.shape(rect(-MARGIN, 0, end, RIM), "ceramic", 3, ink=4, slope=((0, 0), (0, RIM), 3.4, 2.6))
     drawing.ink(line((-MARGIN, 1), (end, 1)), INK)
@@ -47,7 +49,8 @@ def room_edge(drawing, end=TILE):
 
 def sea_edge(drawing, end=TILE):
     """The outside of the hull: an armor band, and a shell that curves away behind it."""
-    drawing.shape(rect(-MARGIN, BAND, end, TILE), "navy", 2, ink=0, slope=((0, BAND), (0, 64), 1.3, 2.0))
+    drawing.shape(rect(-MARGIN, BAND, end, TILE), "navy_dark", 2, ink=0,
+                  slope=((0, BAND), (0, 64), 1.0, 2.0), fade=((0, BAND), (0, 60), "navy"))
     drawing.shape(rect(-MARGIN, 0, end, BAND), "navy_light", 3, ink=4, slope=((0, 0), (0, BAND), 2.2, 3.2))
     drawing.ink(line((-MARGIN, 1), (end, 1)), INK + 2)
 
@@ -193,7 +196,8 @@ def ring(near, far):
 def room_corner(drawing):
     """The cut corner of a room. It reaches over the hull around it, to turn its frame."""
     reach = CORNER_CUT - GROOVE * 0.414
-    drawing.shape(polygon((reach, -GROOVE), (-GROOVE, reach), (-GROOVE, -GROOVE)), "navy", 2, ink=0)
+    drawing.shape(polygon((reach, -GROOVE), (-GROOVE, reach), (-GROOVE, -GROOVE)), "navy_dark", 2, ink=0,
+                  fade=((12, 12), (-22, -22), "navy"))
     drawing.clip(polygon((-60, -60), (QUARTER, -60), (QUARTER, QUARTER), (-60, QUARTER)))
     drawing.shape(ring(RIM, GROOVE), "graphite", 0.6, ink=0)
     drawing.shape(ring(0, RIM), "ceramic", 3, ink=4)

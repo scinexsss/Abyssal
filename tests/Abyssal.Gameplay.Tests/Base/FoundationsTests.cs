@@ -12,7 +12,7 @@ public class FoundationsTests
     private const int GroundRow = 18;
 
     private static readonly FoundationSettings Settings =
-        new(Spacing: 10, EndInset: 2, Reach: 20, Embedment: 2, FootingDepth: 3, BraceSpan: 3);
+        new(Spacing: 10, FootingWidth: 3, EndInset: 2, Reach: 20, Embedment: 2, FootingDepth: 3, BraceSpan: 3);
 
     private readonly TileWorld _world = new(2, 2, MaterialCatalog.Load());
     private readonly Foundations _foundations;
@@ -120,6 +120,17 @@ public class FoundationsTests
         Update();
 
         Assert.Empty(_foundations.Supports);
+    }
+
+    [Fact]
+    public void SupportsDoNotCrowdEachOther()
+    {
+        Place(8, HullRow - 4, "steel");
+        Dig(8, HullRow);
+        Update();
+
+        var columns = _foundations.Supports.Select(support => support.Top.X).Order().ToArray();
+        Assert.All(columns.Zip(columns.Skip(1)), pair => Assert.True(pair.Second - pair.First >= Settings.FootingWidth));
     }
 
     [Fact]

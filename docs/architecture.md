@@ -39,7 +39,7 @@ Presentation reads simulation state and never owns it.
 
 ## Starting base
 
-- `BaseLayout` reads the plan in `starting_base.json` and builds it over the flattest stretch of seabed, on legs that reach down to the ground. It checks the plan first, for example that every fixture has a floor.
+- `BaseLayout` reads the plan in `starting_base.json` and builds it over the flattest stretch of seabed, without touching the ground. It checks the plan first, for example that every fixture has a floor.
 - Hull and air are ordinary tiles. Machines and furniture are fixtures: `ResearchBase` holds them, and they are not tiles. There are few of them, so each one is a sprite node.
 - `ResearchBase.IsReserved` protects tiles that must not be dug or filled, because a fixture needs them or they belong to the water lock.
 - `WaterLock` never has both hatches open. It moves its air into a tank while it floods, so no air is lost. Its water comes from the open sea, which counts as endless. A closed hatch is not a solid tile, so a future flow simulation must ask the lock whether a hatch is open.
@@ -68,10 +68,13 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 - `TileWorldView` has one layer each for gas, liquid and solid, in front of a layer for the back wall. `BackWall` is the rock seen inside caves. It is scenery worked out from the world's starting state, so digging reveals it and never changes it. Tiles without a back wall show the open ocean.
 - Solids are painted by `solid.gdshader`. The surface texture runs on across tiles, and the outline and rounded corners come from a shared atlas that holds one tile for each combination of eight neighbors. Between two solids, the one listed later in `materials.json` draws the line. Each surface has a relief texture that shapes the light on it.
 - Materials marked `structural` are drawn by `HullView` instead, a quarter of a tile at a time. Each quarter picks its piece by what is beside it, above or below it and past its corner: more structure, a room or the sea. Quarters need 11 shapes, where whole tiles would need one for each combination of eight neighbors. An open tile with a structural back wall is a room, and everything else that is not structure is the sea.
-- `HullView` also draws the panels behind rooms, the shadows of solids on them, and trim such as braces and lamps, which is in front of characters. `HullTileSet` describes the sheets and must match the scripts in `art/blender` that render them.
+- `HullView` also draws the panels behind rooms, the shadows of solids on them, and trim such as the cut corners of rooms, lamps and hull clamps, which is in front of characters. Two outer faces that meet become one large curve. `HullTileSet` describes the sheets and must match the scripts in `art/drawing` that draw them.
+- `Foundations` works out where structure needs supports and what ground is under each. It keeps a set of undersides and updates it from the changed tiles, so an edit costs 0.2 ms in a debug build, whatever the size of the world. Supports stand in fixed columns, so building on does not move them. They are not tiles: they block nobody and carry no load. A support without firm ground in reach has no `GroundRow`; `FoundationView.MarkUngrounded` shows those in red. Distances are in `foundations.json`.
+- `FoundationView` draws the supports behind the solids, which hide the buried part until someone digs there.
+- `SedimentView` lays sediment over the steps of the seabed, as it was when the world began. The ground stays made of tiles. Where someone digs or builds, the sediment is gone for good, so worked ground keeps its square edges.
 - Collision stays square and with the solid layer. Only the drawing is shaped.
 - A changed tile redraws itself and its eight neighbors. On a cloud machine, a debug build took 0.1 ms for an edit and 100 ms for the whole map at the start.
-- `SeabedScenery` scatters coral and rocks that are pictures only, between the wild plants. It listens to `TileWorldView.TilesChanged` to remove what loses its ground.
+- `SeabedScenery` stands on that sediment and scatters coral and rocks that are pictures only, between the wild plants. It listens to `TileWorldView.TilesChanged` to remove what loses its ground.
 - Use several `TileMapLayer` nodes, one per visual purpose, such as background, walls and pipes.
 - Godot already batches `TileMapLayer` updates at the end of each frame. Avoid calling `update_internals()`, which forces an immediate and expensive update.
 - Update changed cells only, never the whole map.

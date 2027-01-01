@@ -41,7 +41,7 @@ public sealed class Foundations
         _isRoom = isRoom;
     }
 
-    /// <summary>Every support, by row and then by column. Some may have no ground to stand on.</summary>
+    /// <summary>Every support, from the lowest structure up. Some may have no ground to stand on.</summary>
     public IReadOnlyList<Support> Supports => _supports;
 
     /// <summary>Neighbors that are braced against each other.</summary>
@@ -61,7 +61,7 @@ public sealed class Foundations
 
         _supports.Clear();
         _braces.Clear();
-        var tops = _undersides.Where(IsAboveGround).OrderBy(tile => tile.Y).ThenBy(tile => tile.X).ToArray();
+        var tops = _undersides.Where(IsAboveGround).OrderByDescending(tile => tile.Y).ThenBy(tile => tile.X).ToArray();
         for (var start = 0; start < tops.Length;)
         {
             var end = start + 1;
@@ -119,7 +119,14 @@ public sealed class Foundations
             }
         }
 
-        void AddSupport(int x) => _supports.Add(SupportUnder(new(x, first.Y)));
+        // Lower structure comes first, so what is above it shares its supports instead of crowding them.
+        void AddSupport(int x)
+        {
+            if (!_supports.Exists(other => Math.Abs(other.Top.X - x) < _settings.FootingWidth))
+            {
+                _supports.Add(SupportUnder(new(x, first.Y)));
+            }
+        }
     }
 
     private Support SupportUnder(TilePosition top)

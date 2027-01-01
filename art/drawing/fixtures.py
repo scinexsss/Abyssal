@@ -220,11 +220,11 @@ def organic_reactor():
     fire = new(4, 3)
     inside = chamfered(162, 197, 296, 263, 19)
     fire.light(inside, "#E8862B", core=None, halo=14)
-    fire._canvases["glow"].save()
-    fire._canvases["glow"].clipPath(inside, doAntiAlias=True)
+    fire.save()
+    fire.clip(inside)
     for x, width, color in ((174, 26, "#FFC55E"), (212, 34, "#FFE3A0"), (258, 26, "#FFC55E")):
         fire.light(rect(x, 206, x + width, 254, 8), color, core="#FFF4D2", halo=7, blur=6)
-    fire._canvases["glow"].restore()
+    fire.restore()
     write_light(fire, "organic_reactor_fire")
     rotor("organic_reactor_rotor", 96, 31)
 

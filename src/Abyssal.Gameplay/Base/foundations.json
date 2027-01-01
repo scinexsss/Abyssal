@@ -1,5 +1,6 @@
 {
   "spacing": 8,
+  "footingWidth": 3,
   "endInset": 2,
   "reach": 24,
   "embedment": 2,
