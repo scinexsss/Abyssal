@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://base/PlantPotArt.cs" id="1"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/small_plant_pot_plants.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/small_plant_pot_plants_relief.png" id="4"]
+[ext_resource type="Material" path="res://lighting/swaying.tres" id="5"]
+[ext_resource type="Texture2D" path="res://base/fixtures/small_plant_pot.png" id="6"]
+[ext_resource type="Texture2D" path="res://base/fixtures/small_plant_pot_relief.png" id="7"]
+
+[sub_resource type="CanvasTexture" id="Plants"]
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("6")
+normal_texture = ExtResource("7")
+
+[node name="SmallPlantPot" type="Node2D" node_paths=PackedStringArray("Plants")]
+script = ExtResource("1")
+Plants = NodePath("Plants")
+
+[node name="Plants" type="Sprite2D" parent="."]
+material = ExtResource("5")
+position = Vector2(0, -12)
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Plants")
+centered = false
+offset = Vector2(0, -80)
+region_enabled = true
+region_rect = Rect2(0, 0, 128, 80)
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -128)

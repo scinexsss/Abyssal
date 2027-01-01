@@ -1,14 +1,79 @@
 [gd_resource type="Theme" format=3]
 
+[ext_resource type="FontFile" path="res://ui/fonts/BarlowSemiCondensed-Medium.ttf" id="1"]
+[ext_resource type="FontFile" path="res://ui/fonts/BarlowSemiCondensed-SemiBold.ttf" id="2"]
+
 [sub_resource type="StyleBoxFlat" id="Panel"]
-content_margin_left = 12.0
-content_margin_top = 8.0
-content_margin_right = 12.0
-content_margin_bottom = 8.0
-bg_color = Color(0.05, 0.065, 0.085, 0.92)
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.03, 0.043, 0.05, 0.9)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5, 0.56, 0.55, 0.28)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="Slot"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.07, 0.09, 0.1, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.5, 0.56, 0.55, 0.28)
+
+[sub_resource type="StyleBoxFlat" id="SelectedSlot"]
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
+bg_color = Color(0.16, 0.12, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.93, 0.66, 0.31, 1)
+
+[sub_resource type="StyleBoxFlat" id="Track"]
+bg_color = Color(0.13, 0.17, 0.18, 1)
+
+[sub_resource type="StyleBoxFlat" id="Fill"]
+bg_color = Color(1, 1, 1, 1)
 
 [resource]
-default_font_size = 15
-HBoxContainer/constants/separation = 8
-Label/colors/font_color = Color(0.88, 0.91, 0.92, 1)
+default_font = ExtResource("1")
+default_font_size = 16
+HBoxContainer/constants/separation = 6
+VBoxContainer/constants/separation = 4
+Label/colors/font_color = Color(0.86, 0.89, 0.88, 1)
+Caption/base_type = &"Label"
+Caption/colors/font_color = Color(0.58, 0.64, 0.64, 1)
+Caption/font_sizes/font_size = 14
+Title/base_type = &"Label"
+Title/colors/font_color = Color(0.93, 0.72, 0.42, 1)
+Title/fonts/font = ExtResource("2")
+Title/font_sizes/font_size = 17
 PanelContainer/styles/panel = SubResource("Panel")
+Slot/base_type = &"PanelContainer"
+Slot/styles/panel = SubResource("Slot")
+SelectedSlot/base_type = &"PanelContainer"
+SelectedSlot/styles/panel = SubResource("SelectedSlot")
+SlotKey/base_type = &"Label"
+SlotKey/colors/font_color = Color(0.95, 0.96, 0.95, 1)
+SlotKey/colors/font_outline_color = Color(0.02, 0.03, 0.035, 0.95)
+SlotKey/constants/outline_size = 5
+SlotKey/fonts/font = ExtResource("2")
+SlotKey/font_sizes/font_size = 13
+ProgressBar/styles/background = SubResource("Track")
+ProgressBar/styles/fill = SubResource("Fill")
+RichTextLabel/colors/default_color = Color(0.58, 0.64, 0.64, 1)
+RichTextLabel/font_sizes/normal_font_size = 14

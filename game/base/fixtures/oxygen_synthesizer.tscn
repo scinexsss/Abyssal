@@ -1,67 +1,56 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://base/MachineArt.cs" id="1"]
-[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer.png" id="2"]
-[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_relief.png" id="3"]
-[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_glow.png" id="4"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_relief.png" id="4"]
 [ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_rotor.png" id="5"]
 [ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_rotor_relief.png" id="6"]
-[ext_resource type="Material" path="res://lighting/lit.tres" id="7"]
-[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="8"]
+[ext_resource type="Texture2D" path="res://base/fixtures/oxygen_synthesizer_glow.png" id="7"]
+[ext_resource type="Texture2D" path="res://base/fixtures/indicator.tres" id="8"]
+[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="9"]
 
 [sub_resource type="CanvasTexture" id="Body"]
-diffuse_texture = ExtResource("2")
-normal_texture = ExtResource("3")
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
 
 [sub_resource type="CanvasTexture" id="Rotor"]
 diffuse_texture = ExtResource("5")
 normal_texture = ExtResource("6")
 
-[sub_resource type="Gradient" id="Lamp"]
-offsets = PackedFloat32Array(0, 0.32, 0.42, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.28, 1, 1, 1, 0)
-
-[sub_resource type="GradientTexture2D" id="Indicator"]
-gradient = SubResource("Lamp")
-width = 32
-height = 32
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[node name="OxygenSynthesizer" type="Node2D" node_paths=PackedStringArray("Rotor", "Glow", "Light", "Indicator")]
+[node name="OxygenSynthesizer" type="Node2D" node_paths=PackedStringArray("Rotor", "Glow", "Indicator", "Light")]
 script = ExtResource("1")
 Rotor = NodePath("Rotor")
 Glow = NodePath("Glow")
-Light = NodePath("Light")
 Indicator = NodePath("Indicator")
+Light = NodePath("Light")
 
 [node name="Body" type="Sprite2D" parent="."]
-material = ExtResource("7")
+material = ExtResource("2")
 scale = Vector2(0.25, 0.25)
 texture = SubResource("Body")
 centered = false
 offset = Vector2(0, -256)
 
 [node name="Rotor" type="Sprite2D" parent="."]
-material = ExtResource("7")
+material = ExtResource("2")
 position = Vector2(45.44, -17.28)
 scale = Vector2(0.25, 0.25)
 texture = SubResource("Rotor")
 
 [node name="Glow" type="Sprite2D" parent="."]
 scale = Vector2(0.25, 0.25)
-texture = ExtResource("4")
+texture = ExtResource("7")
 centered = false
 offset = Vector2(0, -256)
 
 [node name="Indicator" type="Sprite2D" parent="."]
 position = Vector2(50.72, -42.56)
 scale = Vector2(0.25, 0.25)
-texture = SubResource("Indicator")
+texture = ExtResource("8")
 
 [node name="Light" type="Node2D" parent="."]
-position = Vector2(30, -36)
-script = ExtResource("8")
-Color = Color(0.42, 0.85, 0.9, 1)
+position = Vector2(41.6, -38.4)
+script = ExtResource("9")
+Color = Color(0.35, 0.8, 0.85, 1)
 Brightness = 0.35

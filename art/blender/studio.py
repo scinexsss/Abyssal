@@ -92,7 +92,9 @@ SURFACES = {
 }
 
 GLOWS = {
-    "cyan": (0.12, 0.62, 0.68),
+    "cyan": (0.07, 0.40, 0.44),
+    "screen": (0.008, 0.055, 0.065),
+    "fire": (0.85, 0.20, 0.03),
     "green": (0.10, 0.80, 0.28),
     "warm": (1.00, 0.62, 0.27),
 }
@@ -312,7 +314,16 @@ def render(x0, z0, x1, z1, scale=1.0):
     relief = _shoot_relief(scene)
     glow = _shoot_glow(scene)
     bpy.data.objects.remove(holder)
+    if glow:
+        color = _dark(color, glow)
     return color, relief, glow
+
+
+def _dark(color, glow):
+    """Darkens what glows, because the game lays the glow over it only while it is on."""
+    pixels = np.asarray(color).astype(float)
+    pixels[..., :3] *= 1 - 0.88 * np.asarray(glow.split()[3])[..., None] / 255
+    return Image.fromarray(pixels.round().astype(np.uint8))
 
 
 def _shoot(scene):
@@ -372,6 +383,17 @@ def _shoot_glow(scene):
         sun.hide_render = False
     strength.default_value = before
     return image
+
+
+def cut(image, x0, z0, x1, z1):
+    """Moves a rectangle, in meters from the lower left, out of an image that stands on the origin.
+    Returns the image without it and a picture of the same size with only it."""
+    area = (round(x0 * PIXELS_PER_METER), image.height - round(z1 * PIXELS_PER_METER),
+            round(x1 * PIXELS_PER_METER), image.height - round(z0 * PIXELS_PER_METER))
+    rest, part = image.copy(), Image.new(image.mode, image.size)
+    part.paste(image.crop(area), area)
+    rest.paste(Image.new(image.mode, (area[2] - area[0], area[3] - area[1])), area)
+    return rest, part
 
 
 def outlined(image, width=2):

@@ -6,6 +6,14 @@
 [ext_resource type="Theme" path="res://ui/theme.tres" id="4"]
 [ext_resource type="Script" path="res://ui/PromptPanel.cs" id="5"]
 [ext_resource type="Script" path="res://ui/StatusPanel.cs" id="6"]
+[ext_resource type="PackedScene" path="res://ui/StatRow.tscn" id="7"]
+[ext_resource type="Texture2D" path="res://ui/icons/base_oxygen.svg" id="8"]
+[ext_resource type="Texture2D" path="res://ui/icons/power.svg" id="9"]
+[ext_resource type="Texture2D" path="res://ui/icons/condition.svg" id="10"]
+[ext_resource type="Texture2D" path="res://ui/icons/health.svg" id="11"]
+[ext_resource type="Texture2D" path="res://ui/icons/breath.svg" id="12"]
+[ext_resource type="Texture2D" path="res://ui/icons/suit_oxygen.svg" id="13"]
+[ext_resource type="Texture2D" path="res://ui/icons/organic_material.svg" id="14"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -14,10 +22,19 @@ script = ExtResource("1")
 offset_left = 16.0
 offset_top = 16.0
 mouse_filter = 2
+texture_filter = 4
 theme = ExtResource("4")
 script = ExtResource("2")
 
-[node name="Label" type="Label" parent="TileInspector"]
+[node name="Rows" type="VBoxContainer" parent="TileInspector"]
+
+[node name="Name" type="Label" parent="TileInspector/Rows"]
+theme_type_variation = &"Title"
+
+[node name="Description" type="Label" parent="TileInspector/Rows"]
+theme_type_variation = &"Caption"
+
+[node name="Contents" type="Label" parent="TileInspector/Rows"]
 
 [node name="MaterialBar" type="PanelContainer" parent="."]
 anchors_preset = 2
@@ -27,11 +44,17 @@ offset_left = 16.0
 offset_top = -16.0
 offset_bottom = -16.0
 grow_vertical = 0
+texture_filter = 4
 theme = ExtResource("4")
 script = ExtResource("3")
 
-[node name="Items" type="HBoxContainer" parent="MaterialBar"]
-theme_override_constants/separation = 24
+[node name="Rows" type="VBoxContainer" parent="MaterialBar"]
+theme_override_constants/separation = 6
+
+[node name="Name" type="Label" parent="MaterialBar/Rows"]
+theme_type_variation = &"Title"
+
+[node name="Items" type="HBoxContainer" parent="MaterialBar/Rows"]
 
 [node name="Controls" type="PanelContainer" parent="."]
 anchors_preset = 3
@@ -45,11 +68,16 @@ offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
+texture_filter = 4
 theme = ExtResource("4")
 
-[node name="Label" type="Label" parent="Controls"]
-text = "A D walk   W jump or climb   WASD swim   E use   Hold R maintain
-Left click dig   Right click place   Number keys material   Wheel zoom"
+[node name="Text" type="RichTextLabel" parent="Controls"]
+mouse_filter = 2
+bbcode_enabled = true
+text = "[color=#dcb27a]A D[/color] walk    [color=#dcb27a]W[/color] jump or climb    [color=#dcb27a]W A S D[/color] swim    [color=#dcb27a]E[/color] use    [color=#dcb27a]Hold R[/color] maintain
+[color=#dcb27a]Left click[/color] dig    [color=#dcb27a]Right click[/color] place    [color=#dcb27a]1 to 5[/color] material    [color=#dcb27a]Wheel[/color] zoom"
+fit_content = true
+autowrap_mode = 0
 
 [node name="Prompt" type="PanelContainer" parent="."]
 visible = false
@@ -63,6 +91,7 @@ offset_bottom = -96.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
+texture_filter = 4
 theme = ExtResource("4")
 script = ExtResource("5")
 
@@ -77,10 +106,51 @@ offset_top = 16.0
 offset_right = -16.0
 grow_horizontal = 0
 mouse_filter = 2
+texture_filter = 4
 theme = ExtResource("4")
 script = ExtResource("6")
 
-[node name="Values" type="GridContainer" parent="Status"]
-theme_override_constants/h_separation = 20
-theme_override_constants/v_separation = 2
-columns = 2
+[node name="Rows" type="VBoxContainer" parent="Status"]
+custom_minimum_size = Vector2(250, 0)
+theme_override_constants/separation = 1
+
+[node name="Base" type="Label" parent="Status/Rows"]
+theme_type_variation = &"Title"
+text = "Research base"
+
+[node name="BaseOxygen" parent="Status/Rows" instance=ExtResource("7")]
+Icon = ExtResource("8")
+Caption = "Oxygen"
+
+[node name="StoredPower" parent="Status/Rows" instance=ExtResource("7")]
+Tint = Color(0.9, 0.68, 0.36, 1)
+Icon = ExtResource("9")
+Caption = "Stored power"
+
+[node name="WorstMachine" parent="Status/Rows" instance=ExtResource("7")]
+Tint = Color(0.66, 0.72, 0.72, 1)
+Icon = ExtResource("10")
+Caption = "Worst machine"
+
+[node name="You" type="Label" parent="Status/Rows"]
+theme_type_variation = &"Title"
+text = "You"
+
+[node name="Health" parent="Status/Rows" instance=ExtResource("7")]
+Tint = Color(0.8, 0.45, 0.4, 1)
+Icon = ExtResource("11")
+Caption = "Health"
+
+[node name="Breath" parent="Status/Rows" instance=ExtResource("7")]
+Icon = ExtResource("12")
+Caption = "Breath"
+
+[node name="SuitOxygen" parent="Status/Rows" instance=ExtResource("7")]
+Icon = ExtResource("13")
+Caption = "Suit oxygen"
+
+[node name="OrganicMaterial" parent="Status/Rows" instance=ExtResource("7")]
+Tint = Color(0.5, 0.72, 0.48, 1)
+Icon = ExtResource("14")
+Caption = "Organic material"
+HasBar = false

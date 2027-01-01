@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Abyssal.Building;
+using Abyssal.Simulation.World;
 using Godot;
 
 namespace Abyssal.Ui;
@@ -6,36 +8,60 @@ namespace Abyssal.Ui;
 /// <summary>Shows the solids that can be placed, the number key of each, and which one is selected.</summary>
 public partial class MaterialBar : PanelContainer
 {
-    private static readonly Color UnselectedTint = new(1, 1, 1, 0.45f);
+    private const int IconSize = 40;
 
-    private Container _items = null!;
+    private static readonly StringName SlotStyle = "Slot";
+    private static readonly StringName SelectedSlotStyle = "SelectedSlot";
+
+    private readonly List<PanelContainer> _slots = [];
+    private Label _name = null!;
+    private IReadOnlyList<TileMaterial> _materials = [];
 
     public void Setup(BuildTool buildTool)
     {
-        _items = GetNode<Container>("Items");
-        for (var i = 0; i < buildTool.Placeable.Count; i++)
+        _name = GetNode<Label>("Rows/Name");
+        _materials = buildTool.Placeable;
+        var items = GetNode<Container>("Rows/Items");
+        for (var i = 0; i < _materials.Count; i++)
         {
-            var material = buildTool.Placeable[i];
-            var item = new HBoxContainer();
-            item.AddChild(new ColorRect
+            var slot = new PanelContainer();
+            slot.AddChild(CreateIcon(_materials[i]));
+            slot.AddChild(new Label
             {
-                Color = Color.FromHtml(material.Color),
-                CustomMinimumSize = new Vector2(20, 20),
-                SizeFlagsVertical = SizeFlags.ShrinkCenter,
+                Text = $"{i + 1}",
+                ThemeTypeVariation = "SlotKey",
+                SizeFlagsHorizontal = SizeFlags.ShrinkBegin,
+                SizeFlagsVertical = SizeFlags.ShrinkBegin,
             });
-            item.AddChild(new Label { Text = $"{i + 1}  {material.Name}" });
-            _items.AddChild(item);
+            items.AddChild(slot);
+            _slots.Add(slot);
         }
 
         buildTool.SelectionChanged += Highlight;
         Highlight(0);
     }
 
+    /// <summary>The material's picture, or its plain color while it has none.</summary>
+    private static Control CreateIcon(TileMaterial material)
+    {
+        var path = $"res://ui/materials/{material.Id}.png";
+        var size = new Vector2(IconSize, IconSize);
+        return ResourceLoader.Exists(path)
+            ? new TextureRect
+            {
+                Texture = GD.Load<Texture2D>(path),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize,
+                CustomMinimumSize = size,
+            }
+            : new ColorRect { Color = Color.FromHtml(material.Color), CustomMinimumSize = size };
+    }
+
     private void Highlight(int selected)
     {
-        for (var i = 0; i < _items.GetChildCount(); i++)
+        _name.Text = _materials[selected].Name;
+        for (var i = 0; i < _slots.Count; i++)
         {
-            _items.GetChild<Control>(i).Modulate = i == selected ? Colors.White : UnselectedTint;
+            _slots[i].ThemeTypeVariation = i == selected ? SelectedSlotStyle : SlotStyle;
         }
     }
 }

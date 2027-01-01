@@ -47,7 +47,7 @@ A solid is drawn in its plain `color` until it has its own art. To add art, save
 
 Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
 
-A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Until it has one, it needs a placeholder picture at `game/base/art/<id>.svg`, 32 units per tile.
+A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Copy `small_plant_pot.tscn` for something that grows.
 
 Values for the character, such as how long a suit's oxygen lasts, are in `src/Abyssal.Gameplay/Player/player.json`.
 
@@ -57,13 +57,15 @@ Sprites have 128 pixels per tile and are painted as if fully lit. Each is up to 
 
 The scripts in `art/blender` model and render the current ones. Install their packages with `pip install bpy pillow numpy`, for the Python version that `bpy` asks for, then run for example `python art/blender/fixtures.py bed`. `studio.py` holds the shared materials, light and camera. Painting over a picture works too, as long as its size and joints stay the same. A later run of the script replaces the painting.
 
+The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pictures of the solids come from `art/make_material_icons.py`, and a solid without one shows its plain color. The font is Barlow Semi Condensed, under the license beside it.
+
 | Art | State |
 | --- | --- |
-| Hull, floors, walls, lamps, ladder, hatch, bed, oxygen synthesizer | First finished set |
+| Hull, floors, walls, lamps, ladder, hatches, furniture, machines and plant pots | First finished set |
 | Seabed plants, coral and rocks | First finished set |
 | Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
-| Everything in `game/base/art` | Placeholder |
-| Interface | Placeholder |
+| Interface panels, icons and font | First finished set |
+| Distant ocean, rock, dirt and sand | First version, to be improved |
 
 ## Change crew needs, skills or task types
 

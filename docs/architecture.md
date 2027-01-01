@@ -80,7 +80,7 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 ## Characters and machines
 
 - `CharacterRig` draws a person from jointed parts, and any outfit with the same parts works with every movement. It only shows what it is told, so crew members can use it as the player does.
-- `FixtureView` shows `base/fixtures/<id>.tscn` when it exists. A machine's scene uses `MachineArt`, which turns its `MachineState` into moving parts, screens and an indicator lamp.
+- `BaseView` shows `base/fixtures/<id>.tscn` for each fixture. A scene whose root is a `FixtureArt` is told what the fixture does: `MachineArt` turns a machine's state into moving parts, flames, screens and an indicator lamp, and `PlantPotArt` grows the plants.
 
 ## Crew
 
