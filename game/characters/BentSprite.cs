@@ -13,7 +13,10 @@ namespace Abyssal.Characters;
 /// </remarks>
 public partial class BentSprite : Node2D
 {
-    private const int RowsPerBend = 16;
+    private const int RowsPerBend = 24;
+
+    // A row only two corners wide would tear the edges of the picture into steps where it bends.
+    private const int Columns = 6;
 
     private Vector2[] _rest = [];
     private float[] _turns = [];
@@ -80,8 +83,12 @@ public partial class BentSprite : Node2D
         for (var row = 0; row < _rows.Length; row++)
         {
             var bent = TransformOf(_rows[row]);
-            _points[2 * row] = bent * new Vector2(Area.Position.X, _rows[row]);
-            _points[2 * row + 1] = bent * new Vector2(Area.End.X, _rows[row]);
+            var start = bent * new Vector2(Area.Position.X, _rows[row]);
+            var step = bent.X * (Area.Size.X / Columns);
+            for (var column = 0; column <= Columns; column++)
+            {
+                _points[(Columns + 1) * row + column] = start + step * column;
+            }
         }
 
         RenderingServer.CanvasItemAddTriangleArray(
@@ -121,21 +128,23 @@ public partial class BentSprite : Node2D
         }
 
         _rows = [.. rows];
-        _points = new Vector2[2 * _rows.Length];
-        _places = new Vector2[2 * _rows.Length];
-        _colors = new Color[2 * _rows.Length];
-        _triangles = new int[6 * (_rows.Length - 1)];
+        var corners = (Columns + 1) * _rows.Length;
+        _points = new Vector2[corners];
+        _places = new Vector2[corners];
+        _colors = new Color[corners];
+        _triangles = new int[6 * Columns * (_rows.Length - 1)];
         System.Array.Fill(_colors, Colors.White);
-        for (var row = 0; row < _rows.Length; row++)
+        var next = 0;
+        for (var corner = 0; corner < corners; corner++)
         {
-            var down = (_rows[row] - Area.Position.Y) / Area.Size.Y;
-            _places[2 * row] = new Vector2(0, down);
-            _places[2 * row + 1] = new Vector2(1, down);
-            if (row > 0)
+            var (row, column) = (corner / (Columns + 1), corner % (Columns + 1));
+            _places[corner] = new Vector2((float)column / Columns, (_rows[row] - Area.Position.Y) / Area.Size.Y);
+            if (row > 0 && column > 0)
             {
-                var corner = 2 * row;
-                int[] pair = [corner - 2, corner - 1, corner, corner - 1, corner + 1, corner];
-                pair.CopyTo(_triangles, 6 * (row - 1));
+                var above = corner - Columns - 1;
+                int[] pair = [above - 1, above, corner - 1, above, corner, corner - 1];
+                pair.CopyTo(_triangles, next);
+                next += pair.Length;
             }
         }
     }

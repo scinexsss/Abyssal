@@ -21,9 +21,6 @@ public partial class CrewMemberView : Node2D
     /// <summary>Speed, in meters per second, at which the rig's climbing looks right.</summary>
     [Export] public float AnimatedClimbSpeed { get; set; } = 4;
 
-    /// <summary>Speed, in meters per second, that looks like swimming with full strength.</summary>
-    [Export] public float FullSwimSpeed { get; set; } = 2.5f;
-
     /// <summary>Level of rest, from 0 to 100, below which a member looks worn out.</summary>
     [Export] public double TiredBelow { get; set; } = 35;
 
@@ -91,10 +88,6 @@ public partial class CrewMemberView : Node2D
         else if (_member.IsWorking)
         {
             _rig.Show(CharacterPose.Work);
-        }
-        else if (!_world[_member.Position].IsDry(_world.Materials))
-        {
-            _rig.Swim(velocity / FullSwimSpeed);
         }
         else if (velocity == Vector2.Zero)
         {

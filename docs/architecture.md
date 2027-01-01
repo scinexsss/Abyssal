@@ -96,7 +96,9 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 
 ## Characters and machines
 
-- `CharacterRig` stacks the layers of a `CharacterLook`: skin, clothes, equipment, head, face and hair. All of them share one canvas and one set of joints, so everyone can wear every outfit and use every movement. The diving suit is one more outfit, with the person's own head inside the helmet. The rig only shows what it is told, so crew members can use it as the player does.
+- `CharacterRig` is one person, for the player and the crew alike. It only shows what it is told, and passes that on to the `CharacterFigure` in use: one in uniform and one in the diving suit. They are separate scenes because the suit is much bulkier, so its joints are elsewhere and every pose moves more heavily. Both have the same animations, so callers never need to know which one is shown.
+- `CharacterRig.Walk` takes the speed along the ground and chooses the step that fits it, so that feet do not slide. Each figure knows the speeds at which its walk and run were animated.
+- `CharacterFigure` stacks the layers of a `CharacterLook`: lower arms, uniform, head, face and hair. Everyone shares the same joints, so each layer can come from someone else. In the suit, the person's own head shows inside the helmet.
 - `BentSprite` bends a whole limb or torso, drawn in one piece, around its joints. Jointed sprites would show a seam at every elbow and knee. It does this itself because `Skeleton2D` blends bone positions, which pinches a limb that bends this far. `lit_bent.gdshader` lights the result.
 - `CharacterFace` shows one picture for each expression, and blinks by itself. The player's and crew's views choose the expression from real state, such as breath, rest and stress.
 - `BaseView` shows `base/fixtures/<id>.tscn` for each fixture. A scene whose root is a `FixtureArt` is told what the fixture does: `MachineArt` turns a machine's state into moving parts, flames, screens and an indicator lamp, and `PlantPotArt` grows the plants.

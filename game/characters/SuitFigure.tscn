@@ -1332,191 +1332,6 @@ tracks/14/keys = {
 "values": [-0.2269, -0.5061, -0.7854, -0.5061]
 }
 
-[sub_resource type="Animation" id="Swim"]
-resource_name = "Swim"
-length = 1.7
-loop_mode = 1
-tracks/0/type = "value"
-tracks/0/imported = false
-tracks/0/enabled = true
-tracks/0/path = NodePath("Lean/Body:rotation")
-tracks/0/interp = 1
-tracks/0/loop_wrap = true
-tracks/0/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.0000]
-}
-tracks/1/type = "value"
-tracks/1/imported = false
-tracks/1/enabled = true
-tracks/1/path = NodePath("Lean/Body:position")
-tracks/1/interp = 1
-tracks/1/loop_wrap = true
-tracks/1/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0, 0)]
-}
-tracks/2/type = "value"
-tracks/2/imported = false
-tracks/2/enabled = true
-tracks/2/path = NodePath("Lean/Body/Chest:rotation")
-tracks/2/interp = 1
-tracks/2/loop_wrap = true
-tracks/2/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [-0.0698]
-}
-tracks/3/type = "value"
-tracks/3/imported = false
-tracks/3/enabled = true
-tracks/3/path = NodePath("Lean/Body/Chest:position")
-tracks/3/interp = 1
-tracks/3/loop_wrap = true
-tracks/3/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [Vector2(0, -5.172)]
-}
-tracks/4/type = "value"
-tracks/4/imported = false
-tracks/4/enabled = true
-tracks/4/path = NodePath("Lean/Body/Chest/Head:rotation")
-tracks/4/interp = 1
-tracks/4/loop_wrap = true
-tracks/4/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [-0.2443]
-}
-tracks/5/type = "value"
-tracks/5/imported = false
-tracks/5/enabled = true
-tracks/5/path = NodePath("Lean/Body/NearLeg:rotation")
-tracks/5/interp = 2
-tracks/5/loop_wrap = true
-tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-0.3665, -0.6458, -0.3665, -0.0873, -0.3665, -0.6458, -0.3665, -0.0873]
-}
-tracks/6/type = "value"
-tracks/6/imported = false
-tracks/6/enabled = true
-tracks/6/path = NodePath("Lean/Body/NearLeg/Lower:rotation")
-tracks/6/interp = 2
-tracks/6/loop_wrap = true
-tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.6807, 0.4887, 0.2967, 0.4887, 0.6807, 0.4887, 0.2967, 0.4887]
-}
-tracks/7/type = "value"
-tracks/7/imported = false
-tracks/7/enabled = true
-tracks/7/path = NodePath("Lean/Body/NearLeg/Lower/Foot:rotation")
-tracks/7/interp = 1
-tracks/7/loop_wrap = true
-tracks/7/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.5934]
-}
-tracks/8/type = "value"
-tracks/8/imported = false
-tracks/8/enabled = true
-tracks/8/path = NodePath("Lean/Body/FarLeg:rotation")
-tracks/8/interp = 2
-tracks/8/loop_wrap = true
-tracks/8/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-0.0349, 0.2443, -0.0349, -0.3142, -0.0349, 0.2443, -0.0349, -0.3142]
-}
-tracks/9/type = "value"
-tracks/9/imported = false
-tracks/9/enabled = true
-tracks/9/path = NodePath("Lean/Body/FarLeg/Lower:rotation")
-tracks/9/interp = 2
-tracks/9/loop_wrap = true
-tracks/9/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [0.0175, 0.2094, 0.4014, 0.2094, 0.0175, 0.2094, 0.4014, 0.2094]
-}
-tracks/10/type = "value"
-tracks/10/imported = false
-tracks/10/enabled = true
-tracks/10/path = NodePath("Lean/Body/FarLeg/Lower/Foot:rotation")
-tracks/10/interp = 1
-tracks/10/loop_wrap = true
-tracks/10/keys = {
-"times": PackedFloat32Array(0),
-"transitions": PackedFloat32Array(1),
-"update": 0,
-"values": [0.5934]
-}
-tracks/11/type = "value"
-tracks/11/imported = false
-tracks/11/enabled = true
-tracks/11/path = NodePath("Lean/Body/Chest/NearArm:rotation")
-tracks/11/interp = 2
-tracks/11/loop_wrap = true
-tracks/11/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-1.4486, -1.2441, -0.7505, -0.2568, -0.0524, -0.2568, -0.7505, -1.2441]
-}
-tracks/12/type = "value"
-tracks/12/imported = false
-tracks/12/enabled = true
-tracks/12/path = NodePath("Lean/Body/Chest/NearArm/Lower:rotation")
-tracks/12/interp = 2
-tracks/12/loop_wrap = true
-tracks/12/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-0.0349, 0.1626, 0.2443, 0.1626, -0.0349, -0.2324, -0.3142, -0.2324]
-}
-tracks/13/type = "value"
-tracks/13/imported = false
-tracks/13/enabled = true
-tracks/13/path = NodePath("Lean/Body/Chest/FarArm:rotation")
-tracks/13/interp = 2
-tracks/13/loop_wrap = true
-tracks/13/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-1.7279, -1.5234, -1.0297, -0.5361, -0.3316, -0.5361, -1.0297, -1.5234]
-}
-tracks/14/type = "value"
-tracks/14/imported = false
-tracks/14/enabled = true
-tracks/14/path = NodePath("Lean/Body/Chest/FarArm/Lower:rotation")
-tracks/14/interp = 2
-tracks/14/loop_wrap = true
-tracks/14/keys = {
-"times": PackedFloat32Array(0, 0.212, 0.425, 0.637, 0.85, 1.062, 1.275, 1.488),
-"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
-"update": 0,
-"values": [-0.4712, -0.2491, -0.1571, -0.2491, -0.4712, -0.6934, -0.7854, -0.6934]
-}
-
 [sub_resource type="Animation" id="Sit"]
 resource_name = "Sit"
 length = 4
@@ -2267,7 +2082,6 @@ _data = {
 &"Sleep": SubResource("Sleep"),
 &"Slump": SubResource("Slump"),
 &"Stand": SubResource("Stand"),
-&"Swim": SubResource("Swim"),
 &"Trudge": SubResource("Trudge"),
 &"Walk": SubResource("Walk"),
 &"Work": SubResource("Work")
@@ -2410,7 +2224,7 @@ centered = false
 position = Vector2(168, 21)
 script = ExtResource("10")
 Color = Color(1, 0.86, 0.68, 1)
-Brightness = 0.75
+Brightness = 0.4
 
 [node name="Torso" type="Node2D" parent="Lean" node_paths=PackedStringArray("Joints")]
 use_parent_material = true

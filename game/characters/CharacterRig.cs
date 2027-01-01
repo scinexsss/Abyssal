@@ -16,7 +16,6 @@ public enum CharacterPose
     Trudge,
     Fall,
     Climb,
-    Swim,
     Sit,
     Sleep,
     Work,
@@ -32,9 +31,6 @@ public enum CharacterPose
 /// </summary>
 public partial class CharacterRig : Node2D
 {
-    // How far the body tips toward where it swims.
-    private static readonly float SwimLean = Mathf.DegToRad(66);
-
     private CharacterFigure _inUniform = null!;
     private CharacterFigure _inSuit = null!;
     private CharacterFigure _shown = null!;
@@ -102,11 +98,7 @@ public partial class CharacterRig : Node2D
 
     /// <param name="pose">The movement to show. Use <see cref="Walk"/> to move along the ground.</param>
     /// <param name="pace">Speed of the movement, where 1 is as animated and 0 holds still.</param>
-    public void Show(CharacterPose pose, float pace = 1)
-    {
-        _shown.TargetLean = 0;
-        _shown.Show(pose, pace);
-    }
+    public void Show(CharacterPose pose, float pace = 1) => _shown.Show(pose, pace);
 
     /// <summary>Shows walking or running, with steps that fit the speed.</summary>
     /// <param name="speed">Speed along the ground in meters per second.</param>
@@ -116,14 +108,5 @@ public partial class CharacterRig : Node2D
         var runs = speed > (_shown.WalkSpeed + _shown.RunSpeed) / 2;
         var pose = isTired ? CharacterPose.Trudge : runs ? CharacterPose.Run : CharacterPose.Walk;
         Show(pose, speed / (runs ? _shown.RunSpeed : _shown.WalkSpeed));
-    }
-
-    /// <summary>Shows swimming in a direction, where the length is the share of full speed.</summary>
-    public void Swim(Vector2 direction)
-    {
-        _shown.Show(CharacterPose.Swim, 0.35f + 0.9f * direction.Length());
-
-        // Upright when treading water or rising, and flat or head down when moving along or down.
-        _shown.TargetLean = SwimLean * (Mathf.Abs(direction.X) + 1.6f * Mathf.Max(0, direction.Y));
     }
 }

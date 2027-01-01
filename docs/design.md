@@ -75,18 +75,26 @@ This describes a concept picture that Zach shared as roughly the look they want.
 
 ### People
 
-People are drawn in a mature, semi-stylized illustration style. An earlier cartoon version was rejected as childish and visibly built from shapes. Zach asked for:
+The crew are professional industrial astronauts at the bottom of a hostile ocean. Zach supplied a reference picture on 2027-01-01 that is the quality target, and the current art is cut from it. It replaces all earlier directions. Zach asked for:
 
-- About 4.5 to 5 heads tall, with a visible neck, small eyes, natural posture and anatomical contours
-- Restrained faces, without exaggerated expressions
-- Believable, worn clothing with folds and practical equipment, in muted industrial colors with few accents
-- Silhouettes that hold together: no visible joints, no stacked shapes, and directional shading in place of gradients and bevels
-- Separate layers for hair, face, clothing, equipment and body, so that looks can be combined
-- Diving suits that read as industrial deep-sea equipment, at the same proportions as the people in them
-- Figures that stay readable at the normal camera distance
-- A finish that matches current high-end 2D games: sharp detail, fine colored lines in place of black outlines, calm fabric, clear shapes of light and shade, and a cool light along the edges
+- A semi-realistic, stylized look: two or three shading tones, subtle outlines, simple folds and muted industrial colors
+- Slightly large heads, hands and boots, and large, clear shapes, so that people read at the normal camera distance
+- The same colony uniform for everyone: a navy jumpsuit with reinforced shoulders, gray reflective strips, orange shoulder accents, the colony insignia, a belt with pouches, cargo pockets and dark work boots
+- People who differ by hair, beard, skin, face, build and the details of their uniform, such as gloves, knee pads and a radio
+- Later: glasses, name tags, department insignia, sleeve variations, more equipment and uniforms to unlock
+- A diving suit between a spacesuit and an atmospheric diving suit: much bulkier than the uniform, with a round helmet and visible face, work light, heavy collar, plated joints, a life-support backpack and weighted boots. Not a wetsuit, and not combat armor.
+- Outside, slow and heavy movement with a floaty feel. Inside, light and quick movement.
 
-What people show follows their real state in the simulation, such as rest and stress. Who they are is a first version. The player wears a field jacket with a bag and a radio. Mara, who looks after the machines, wears overalls and a tool belt, and has tied-up hair. Tomas, the diver, is broad and bearded, in a work shirt with a radio.
+| Material | Color |
+| --- | --- |
+| Uniform | Navy, `#252E43` |
+| Secondary fabric | Slate blue, `#39465E` |
+| Plating | Industrial gray, `#666A73` |
+| Helmet | Muted metallic gray, `#8C8984` |
+| Gloves and boots | Charcoal, `#25282E` |
+| Safety markings | Orange, `#D17B32`, used sparingly |
+
+What people show follows their real state in the simulation, such as rest and stress.
 
 ### Color
 

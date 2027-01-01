@@ -17,10 +17,8 @@ namespace Abyssal.Characters;
 public partial class CharacterFigure : Node2D
 {
     private const double BlendSeconds = 0.22;
-    private const float LeanSpeed = 4;
 
     private AnimationPlayer _animation = null!;
-    private Node2D _lean = null!;
     private Sprite2D _skull = null!;
     private CharacterFace _face = null!;
     private Sprite2D _hair = null!;
@@ -38,22 +36,18 @@ public partial class CharacterFigure : Node2D
     /// <summary>The folder in <c>characters/outfits</c> to show, or nothing to show the person's own outfit.</summary>
     [Export] public string FixedOutfit { get; set; } = "";
 
-    /// <summary>How far the body tips forward, in radians.</summary>
-    public float TargetLean { get; set; }
-
     /// <summary>Whether the figure is under water, where its steps stir up the ground.</summary>
     public bool IsSubmerged { get; set; }
 
     public override void _Ready()
     {
         _animation = GetNode<AnimationPlayer>("Animation");
-        _lean = GetNode<Node2D>("Lean");
         _skull = GetNode<Sprite2D>("%Skull");
         _face = GetNode<CharacterFace>("%Face");
         _hair = GetNode<Sprite2D>("%Hair");
         _bubbles = GetNodeOrNull<CpuParticles2D>("%Bubbles");
         _sediment = GetNodeOrNull<CpuParticles2D>("%Sediment");
-        _layers = [.. _lean.GetChildren().OfType<BentSprite>()];
+        _layers = [.. GetNode("Lean").GetChildren().OfType<BentSprite>()];
         _animation.Play(nameof(CharacterPose.Stand));
     }
 
@@ -90,7 +84,6 @@ public partial class CharacterFigure : Node2D
 
     public override void _Process(double delta)
     {
-        _lean.Rotation = Mathf.Lerp(_lean.Rotation, TargetLean, 1 - Mathf.Exp(-LeanSpeed * (float)delta));
         if (_bubbles is not null && _sediment is not null)
         {
             _bubbles.Emitting = IsSubmerged && Visible;
