@@ -67,7 +67,7 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 | Seabed plants, coral and rocks | First finished set |
 | Fish that can be caught | First version, to be improved |
 | Distant ocean with fish and jellyfish, rock, dirt and sand | First finished set |
-| The player, Mara, Tomas and the diving suit | First version of the new look, for Zach to review |
+| The player, Mara, Tomas and the diving suit | First version of the illustrated look, for Zach to review |
 | Interface panels, icons and font | First finished set |
 | Large sea life | Missing, to be made by an artist |
 
@@ -77,7 +77,14 @@ Edit `src/Abyssal.Gameplay/Crew/base_crew.json` and rebuild. It holds each membe
 
 ## Add a person
 
-Model their parts in `art/blender/characters.py`, as functions named `<person>_<part>`, and add their colors to `PEOPLE`. Running the script with their name writes `game/characters/<person>/`, with one picture for each part and `face.png` with all eyes, brows and mouths. Then set that name as the `Person` of a `CharacterRig`. `CrewView` lists the looks of the crew in order.
+1. Add them to `PEOPLE` in `art/blender/characters.py`: the shape of their body, their skin, hair and eyes. For new clothes, add an entry to `OUTFITS` as well, with the clothes, their colors and a function that builds the equipment.
+2. Run the script with those names, such as `python art/blender/characters.py mara overalls`. It writes the layers to `game/characters/people/<person>/` and `game/characters/outfits/<outfit>/`.
+3. Add a `look.tres` to the person's folder. It names the body, hair, outfit and gear, and each can come from someone else.
+4. Use the folder's name as the `Person` of a `CharacterRig`. `CrewView` lists the looks of the crew in order.
+
+The base bodies, clothes and hair are from the MakeHuman project, which released them into the public domain (CC0). The script downloads them once, about 100 MB, into `art/.cache`, which is not in version control. `human.py` shapes, dresses and poses them, and `illustrate.py` draws them with flat color, one light and ink.
+
+An artist can replace any layer. Each is a picture of the same canvas, with the limbs hanging straight and the joints at the places listed in `characters.py`.
 
 ## Change crew needs, skills or task types
 

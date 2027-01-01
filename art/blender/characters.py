@@ -1,538 +1,671 @@
-"""Renders the body parts and faces of everyone in the colony, and the diving suit they share.
+"""Draws everyone in the colony, their clothes and the diving suit, as layers for the character rig.
 
-Name one or more people, or "suit", to render only those:
+Name one or more people or outfits to draw only those:
 
-    python art/blender/characters.py mara suit
+    python art/blender/characters.py mara diving_suit
 
-Characters are about three heads tall and face right, turned a little toward the viewer so that both
-eyes show. Each part is modeled with the joint it turns on at the origin, and rendered on the canvas
-listed in PARTS. CharacterRig.tscn places the parts by the same numbers, so everyone can use every
-movement. A part can be painted over as long as its joint stays where it is.
+People are four and three quarter heads tall and stand turned toward the right, with their limbs hanging
+straight down. Every layer is a picture of the same canvas, CANVAS, so layers lie exactly on top of each
+other, and every body has its joints at the places in JOINTS. That lets everyone wear every outfit and
+use every movement. CharacterRig.tscn has its joints at the same places. A layer can be painted over or
+replaced by one from an artist as long as it keeps to them.
 """
 
 import math
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from PIL import Image, ImageDraw, ImageFilter
+import bpy
+import numpy as np
+from mathutils.bvhtree import BVHTree
+from PIL import Image, ImageDraw
 
+import illustrate
 import studio
-from studio import Matrix, ball, bolt, box, cylinder, loft, prism, tube
+from human import SEGMENTS, Human, assets
+from illustrate import step
+from studio import Matrix, Vector, box, cylinder, loft
 
-# Canvas of each part in meters: left, bottom, right, top.
-HEAD = (-0.5, -0.25, 0.5, 0.75)
-PARTS = {
-    "head": HEAD,
-    "torso": (-0.5, -0.25, 0.5, 0.75),
-    "upper_arm": (-0.25, -0.375, 0.25, 0.125),
-    "lower_arm": (-0.25, -0.4375, 0.25, 0.1875),
-    "upper_leg": (-0.25, -0.375, 0.25, 0.125),
-    "lower_leg": (-0.25, -0.375, 0.4375, 0.125),
+# Left, bottom, right and top in meters, from the ground between the feet.
+CANVAS = (-0.5, -0.0625, 0.5, 1.9375)
+# The part of the canvas with the face, drawn once for each expression.
+FACE = (-0.125, 1.3125, 0.25, 1.6875)
+FACE_COLUMNS = 4
+
+# How far people turn from the viewer toward the right.
+TURN = math.radians(42)
+
+# Joints of the left side in meters, for someone who faces the viewer.
+JOINTS = {
+    "hip": (0.088, 0, 0.82), "knee": (0.094, -0.012, 0.44), "ankle": (0.098, 0.01, 0.085),
+    "shoulder": (0.152, 0, 1.258), "elbow": (0.184, 0.012, 1.01), "wrist": (0.190, -0.02, 0.785),
+    "fingertip": (0.182, -0.05, 0.6), "neck": (0, 0, 1.33), "head": (0, -0.02, 1.392),
 }
 
-# How far heads turn from the viewer toward the right.
-TURN = math.radians(38)
-
-
-def turned(model, angle=TURN):
-    """Models something that faces the viewer, then turns it to the right about the vertical axis."""
-    before = set(studio.bpy.data.objects)
-    model()
-    studio.bpy.context.view_layer.update()
-    for thing in set(studio.bpy.data.objects) - before:
-        thing.matrix_world = Matrix.Rotation(angle, 4, "Z") @ thing.matrix_world
-
-
-def across(x, depth):
-    """Where a point of a turned model ends up from left to right."""
-    return x * math.cos(TURN) - depth * math.sin(TURN)
-
-
-# --- Shared pieces -------------------------------------------------------------------------------
-
-
-def skull(skin, jaw=0.17, cheek=0.215, brow=0.205, chin=0.0):
-    """A head with a neck and ears. Wider jaws and longer chins make different people."""
-    loft([(-0.10, 0, 0.075, 0.075), (0.0, 0, 0.078, 0.078), (0.08, 0, 0.08, 0.08)], skin)
-    loft([(0.0 - chin, 0, jaw * 0.55, 0.11), (0.035 - chin * 0.6, 0, jaw * 0.92, 0.160), (0.12, 0, cheek, 0.190),
-          (0.22, 0, cheek * 0.99, 0.198), (0.32, 0, brow, 0.196), (0.41, 0, brow * 0.84, 0.168), (0.46, 0, brow * 0.45, 0.09)], skin)
-    for side in (-1, 1):
-        ball(side * (cheek + 0.005), 0.20, 0.052, 0.0, skin, (0.55, 0.8, 1.15))
-
-
-def glove(surface, size=1.0, cuff=None):
-    """A big hand with a thumb and three fingers, half closed."""
-    if cuff:
-        loft([(-0.190, 0, 0.066 * size, 0.07), (-0.165, 0, 0.078 * size, 0.08), (-0.120, 0, 0.082 * size, 0.082), (-0.105, 0, 0.066 * size, 0.07)], cuff)
-    ball(0.005, -0.235, 0.074 * size, 0, surface, (0.95, 0.8, 1.0))
-    for i, depth in enumerate((-0.05, 0.0, 0.05)):
-        ball(0.030, -0.290 - 0.006 * (i == 1), 0.034 * size, depth * size, surface, (0.95, 0.85, 1.35), -0.5)
-    ball(0.072 * size, -0.228, 0.030 * size, -0.035, surface, (0.9, 0.9, 1.5), 0.5)
-
-
-def boot(surface, size=1.0, sole="rubber"):
-    """A chunky boot with a thick sole. The ground is 0.30 below the knee."""
-    loft([(-0.27, -0.005, 0.098 * size, 0.10), (-0.20, -0.008, 0.098 * size, 0.10), (-0.10, -0.006, 0.100 * size, 0.10), (-0.075, -0.006, 0.104 * size, 0.105)], surface)
-    loft([(-0.275, 0.055, 0.150 * size, 0.105), (-0.245, 0.055, 0.156 * size, 0.11), (-0.195, 0.048, 0.130 * size, 0.10), (-0.155, 0.02, 0.085 * size, 0.08)], surface)
-    box(-0.108 * size, -0.300, 0.222 * size, -0.262, -0.115, 0.10, sole, 0.014)
-    for z in (-0.185, -0.145):
-        tube([(0.03, z), (0.098, z - 0.012)], 0.009, -0.095, "cloth_cream")
-
-
-def sleeve(surface, size=1.0):
-    loft([(-0.215, 0, 0.066 * size, 0.07), (-0.12, 0, 0.080 * size, 0.08), (-0.03, 0, 0.088 * size, 0.088), (0.03, 0, 0.076 * size, 0.076),
-          (0.065, 0, 0.036, 0.036)], surface)
-
-
-def forearm(surface, size=1.0):
-    loft([(-0.160, 0, 0.060 * size, 0.062), (-0.08, 0, 0.070 * size, 0.07), (0.0, 0, 0.070 * size, 0.07), (0.045, 0, 0.042, 0.045)], surface)
-
-
-def thigh(surface, size=1.0):
-    loft([(-0.27, 0, 0.088 * size, 0.09), (-0.15, 0, 0.102 * size, 0.10), (-0.03, 0, 0.118 * size, 0.115), (0.05, 0, 0.106 * size, 0.10), (0.09, 0, 0.05, 0.05)], surface)
-
-
-def shin(surface, size=1.0):
-    loft([(-0.13, 0, 0.100 * size, 0.10), (-0.05, 0, 0.096 * size, 0.096), (0.02, 0, 0.088 * size, 0.088), (0.07, 0, 0.05, 0.05)], surface)
-    loft([(-0.125, 0, 0.112 * size, 0.112), (-0.085, 0, 0.114 * size, 0.114)], surface)
-
-
-def trunk(surface, hips=0.165, belly=0.185, chest=0.195):
-    """A compact torso from the hips, at 0, to the collar, at 0.5."""
-    loft([(-0.10, 0, hips * 0.90, 0.14), (-0.03, 0, hips, 0.155), (0.08, 0, belly, 0.170), (0.20, 0.004, belly, 0.175),
-          (0.33, 0.004, chest, 0.175), (0.42, 0, chest * 0.88, 0.155), (0.485, -0.004, chest * 0.48, 0.095), (0.505, -0.004, chest * 0.38, 0.08)], surface)
-
-
-def belt(surface="leather", size=0.178):
-    loft([(-0.02, 0, size, 0.172), (0.035, 0, size + 0.004, 0.176)], surface)
-    box(0.06, -0.022, 0.125, 0.038, -0.178, -0.13, "brass", 0.008)
-
-
-# --- The player ----------------------------------------------------------------------------------
-
-
-def player_head():
-    def model():
-        skull("skin_tan")
-        ball(0, 0.160, 0.056, -0.212, "skin_tan", (1.0, 1.0, 0.88))
-        # Thick hair swept up and forward into a tuft that never lies flat.
-        loft([(0.20, 0, 0.222, 0.13), (0.30, 0, 0.232, 0.19), (0.38, 0, 0.222, 0.20), (0.46, 0, 0.170, 0.16), (0.50, 0, 0.07, 0.07)], "hair_brown").location.y = 0.045
-        for x, z, lean, size, depth in (
-                (-0.155, 0.400, -0.75, 0.068, -0.13), (-0.085, 0.435, -0.55, 0.078, -0.14), (0.005, 0.460, -0.35, 0.084, -0.14),
-                (0.095, 0.465, -0.10, 0.082, -0.13), (0.165, 0.425, 0.25, 0.070, -0.11), (0.04, 0.510, -0.45, 0.066, -0.06), (-0.10, 0.480, -0.80, 0.066, -0.04)):
-            ball(x, z, size, depth, "hair_brown", (0.62, 0.75, 1.45), -lean)
-        for side in (-1, 1):
-            ball(side * 0.205, 0.255, 0.04, -0.04, "hair_brown", (0.5, 1, 1.5))
-
-    turned(model)
-
-
-def player_torso():
-    trunk("cloth_slate")
-    belt()
-    # A quilted work vest over the overalls, and a red neckerchief.
-    loft([(0.06, 0, 0.194, 0.182), (0.20, 0.004, 0.198, 0.188), (0.33, 0.004, 0.207, 0.188), (0.415, 0, 0.186, 0.168)], "leather")
-    tube([(0.095, 0.40), (0.105, 0.22), (0.098, 0.065)], 0.009, -0.178, "brass")
-    box(-0.10, 0.12, 0.01, 0.215, -0.205, -0.15, "leather", 0.016)
-    box(-0.10, 0.195, 0.01, 0.225, -0.212, -0.15, "cloth_slate", 0.008)
-    box(-0.085, 0.31, -0.015, 0.345, -0.205, -0.15, "amber", 0.006)
-    loft([(0.43, 0.0, 0.118, 0.125), (0.47, 0.004, 0.128, 0.130), (0.515, 0.0, 0.098, 0.10)], "cloth_red")
-    prism([(0.03, 0.455), (0.135, 0.455), (0.095, 0.335)], -0.190, -0.14, "cloth_red", 0.014)
-
-
-def player_upper_arm():
-    sleeve("cloth_slate")
-    loft([(-0.10, 0, 0.088, 0.088), (-0.055, 0, 0.092, 0.092)], "amber")
-
-
-def player_lower_arm():
-    forearm("cloth_slate")
-    glove("leather", 1.0, "leather")
-
-
-def player_upper_leg():
-    thigh("cloth_slate")
-    box(-0.06, -0.20, 0.05, -0.085, -0.135, -0.07, "cloth_slate", 0.018)
-
-
-def player_lower_leg():
-    shin("cloth_slate")
-    boot("leather")
-
-
-# --- Mara, who looks after the machines -----------------------------------------------------------
-
-
-def mara_head():
-    def model():
-        skull("skin_brown", jaw=0.185, cheek=0.222)
-        ball(0, 0.158, 0.056, -0.206, "skin_brown", (1.40, 0.95, 0.85))
-        # Curls spill out above and behind a headband that holds a pair of goggles.
-        loft([(0.16, 0, 0.215, 0.12), (0.28, 0, 0.245, 0.19), (0.38, 0, 0.240, 0.20), (0.46, 0, 0.17, 0.15)], "hair_black").location.y = 0.06
-        for x, z, depth, size in (
-                (-0.24, 0.16, 0.04, 0.070), (-0.265, 0.26, 0.03, 0.080), (-0.25, 0.37, 0.0, 0.085), (-0.18, 0.455, -0.03, 0.085),
-                (-0.08, 0.495, -0.05, 0.088), (0.03, 0.505, -0.05, 0.090), (0.13, 0.475, -0.04, 0.086), (0.215, 0.40, 0.0, 0.084),
-                (0.255, 0.30, 0.03, 0.078), (0.245, 0.20, 0.05, 0.068), (-0.12, 0.47, -0.13, 0.065), (0.0, 0.48, -0.14, 0.068), (0.10, 0.46, -0.13, 0.062)):
-            ball(x, z, size, depth, "hair_black")
-        loft([(0.345, 0, 0.212, 0.203), (0.395, 0, 0.198, 0.192)], "amber")
-        for side in (-1, 1):
-            cylinder(side * 0.078, 0.395, 0.066, 0.07, "Y", -0.205, "brass")
-            cylinder(side * 0.078, 0.395, 0.050, 0.08, "Y", -0.207, "visor")
-
-    turned(model)
-
-
-def mara_torso():
-    trunk("cloth_cream", 0.182, 0.205, 0.200)
-    # Bib overalls with a full pocket, and a tool belt that has seen some use.
-    loft([(-0.10, 0, 0.168, 0.15), (-0.02, 0, 0.190, 0.166), (0.10, 0, 0.212, 0.182), (0.20, 0, 0.212, 0.186)], "cloth_rust")
-    prism([(-0.055, 0.17), (0.165, 0.17), (0.145, 0.355), (-0.035, 0.355)], -0.202, -0.10, "cloth_rust", 0.018)
-    for x0, x1 in ((-0.030, -0.085), (0.135, 0.105)):
-        tube([(x0, 0.34), (x0 * 0.9 + x1 * 0.1, 0.42), (x1, 0.475)], 0.020, -0.155, "cloth_rust")
-        cylinder(x0, 0.335, 0.020, 0.03, "Y", -0.208, "brass")
-    box(0.0, 0.205, 0.11, 0.30, -0.216, -0.18, "cloth_rust", 0.012)
-    tube([(0.030, 0.28), (0.030, 0.345)], 0.010, -0.212, "steel")
-    tube([(0.070, 0.28), (0.075, 0.335)], 0.009, -0.212, "amber")
-    belt("leather", 0.196)
-    box(-0.13, -0.10, -0.015, 0.03, -0.225, -0.15, "leather", 0.02)
-    tube([(-0.095, -0.01), (-0.10, 0.085)], 0.013, -0.205, "steel")
-    ball(-0.10, 0.095, 0.022, -0.205, "steel")
-    tube([(-0.05, -0.01), (-0.045, 0.065)], 0.016, -0.205, "cloth_red")
-
-
-def mara_upper_arm():
-    sleeve("cloth_cream", 1.08)
-    loft([(-0.215, 0, 0.082, 0.082), (-0.165, 0, 0.088, 0.088)], "cloth_cream")
-
-
-def mara_lower_arm():
-    forearm("skin_brown", 1.05)
-    glove("amber", 1.12, "amber")
-
-
-def mara_upper_leg():
-    thigh("cloth_rust", 1.08)
-
-
-def mara_lower_leg():
-    shin("cloth_rust", 1.06)
-    box(-0.045, -0.055, 0.085, 0.055, -0.125, -0.06, "leather", 0.022)
-    boot("leather", 1.05)
-
-
-# --- Tomas, the diver ------------------------------------------------------------------------------
-
-
-def tomas_head():
-    def model():
-        skull("skin_fair", jaw=0.150, cheek=0.192, brow=0.188, chin=0.02)
-        # A long nose that arrives before the rest of the face.
-        nose = ball(0, 0.175, 0.040, -0.232, "skin_fair", (0.85, 1.75, 0.95))
-        nose.rotation_euler = (0.28, 0, 0)
-        loft([(-0.085, 0, 0.055, 0.07), (-0.04, 0, 0.115, 0.13), (0.03, 0, 0.165, 0.178), (0.09, 0, 0.196, 0.190), (0.135, 0, 0.198, 0.150),
-              (0.20, 0, 0.196, 0.10)], "hair_ginger").location.y = -0.006
-        for side in (-1, 1):
-            ball(side * 0.060, 0.118, 0.040, -0.205, "hair_ginger", (1.75, 0.8, 0.75), side * 0.30)
-        # A knitted cap pulled down to the brows.
-        loft([(0.325, 0, 0.190, 0.190), (0.340, 0, 0.222, 0.220), (0.372, 0, 0.232, 0.230), (0.405, 0, 0.222, 0.220), (0.420, 0, 0.190, 0.190)], "cloth_cream")
-        loft([(0.38, 0, 0.200, 0.198), (0.45, 0, 0.180, 0.178), (0.505, 0, 0.115, 0.115), (0.525, 0, 0.05, 0.05)], "cloth_red")
-        for i in range(18):
-            angle = math.pi * 2 * i / 18
-            ball(0.226 * math.sin(angle), 0.372, 0.020, -0.224 * math.cos(angle), "cloth_cream", (1, 1, 2.0))
-        ball(0, 0.540, 0.045, 0, "cloth_cream")
-
-    turned(model)
-
-
-def tomas_torso():
-    trunk("cloth_cream", 0.145, 0.150, 0.178)
-    # A striped jersey under an open work jacket.
-    for z in (0.09, 0.165, 0.24, 0.315):
-        loft([(z, 0.003, 0.160 + 0.05 * z, 0.170), (z + 0.033, 0.003, 0.162 + 0.05 * z, 0.171)], "cloth")
-    prism([(-0.172, -0.045), (0.015, -0.045), (-0.010, 0.25), (-0.055, 0.445), (-0.150, 0.415), (-0.190, 0.25)], -0.188, 0.15, "cloth_moss", 0.035)
-    prism([(0.155, -0.02), (0.175, -0.02), (0.192, 0.25), (0.150, 0.415), (0.120, 0.445), (0.150, 0.25)], -0.170, 0.12, "cloth_moss", 0.016)
-    box(-0.135, 0.04, -0.035, 0.135, -0.206, -0.16, "cloth_moss", 0.014)
-    box(-0.130, 0.285, -0.065, 0.315, -0.204, -0.16, "amber", 0.006)
-    belt("leather", 0.156)
-    loft([(0.455, 0, 0.095, 0.10), (0.52, 0, 0.088, 0.092)], "cloth_cream")
-
-
-def tomas_upper_arm():
-    sleeve("cloth_moss", 0.94)
-
-
-def tomas_lower_arm():
-    forearm("cloth_moss", 0.94)
-    glove("skin_fair", 1.0)
-    loft([(-0.172, 0, 0.066, 0.068), (-0.135, 0, 0.070, 0.07)], "cloth_cream")
-
-
-def tomas_upper_leg():
-    thigh("cloth", 0.92)
-
-
-def tomas_lower_leg():
-    shin("cloth", 0.92)
-    boot("rubber", 1.0, "cloth_cream")
-
-
-# --- The diving suit -------------------------------------------------------------------------------
-
-# Middle and size of the round helmet, from the neck joint.
-DOME = (0.02, 0.255, 0.355)
-
-
-def suit_helmet_back():
-    """The inside of the helmet, behind the head."""
-    x, z, radius = DOME
-    cylinder(x, z, radius * 0.97, 0.05, "Y", 0.20, "dark", sides=64)
-
-
-def suit_helmet():
-    """Everything in front of the head except the glass, which finish_helmet adds."""
-    x, z, radius = DOME
-    for size, thick, depth, surface in ((0.965, 0.046, -0.10, "brass"), (1.0, 0.040, 0.02, "suit")):
-        studio.bpy.ops.mesh.primitive_torus_add(
-            major_radius=radius * size, minor_radius=thick, location=(x, depth, z), rotation=(math.pi / 2, 0, 0),
-            major_segments=72, minor_segments=18)
-        studio.bpy.ops.object.shade_smooth()
-        studio.finish(studio.bpy.context.object, surface)
-    for i in range(10):
-        angle = math.pi * 2 * (i + 0.5) / 10
-        bolt(x + radius * 0.965 * math.cos(angle), z + radius * 0.965 * math.sin(angle), -0.15, 0.019)
-    loft([(-0.135, 0, 0.20, 0.19), (-0.10, 0, 0.215, 0.20), (-0.065, 0, 0.19, 0.18)], "brass")
-    # The lamp sits on top like a miner's.
-    box(x - 0.055, z + radius + 0.01, x + 0.075, z + radius + 0.085, -0.09, 0.05, "hull", 0.016)
-    cylinder(x + 0.082, z + radius + 0.048, 0.040, 0.04, "X", -0.02, "warm")
-    # A valve on the side to fiddle with.
-    cylinder(x - radius - 0.015, z + 0.02, 0.052, 0.07, "X", -0.06, "brass")
-
-
-def finish_helmet(color):
-    """Adds the glass: a faint tint, a darker edge and two reflections."""
-    x, z, radius = DOME
-    big = 4
-    glass = Image.new("RGBA", (color.width * big, color.height * big))
-    draw = ImageDraw.Draw(glass)
-    meter = studio.PIXELS_PER_METER * big
-    cx, cy, r = (x - HEAD[0]) * meter, (HEAD[3] - z) * meter, radius * 0.96 * meter
-    for i in range(16):
-        ring = r * (1 - i * 0.022)
-        draw.ellipse((cx - ring, cy - ring, cx + ring, cy + ring), (70, 150, 160, max(18, 74 - i * 5)))
-    shine = Image.new("RGBA", glass.size)
-    draw = ImageDraw.Draw(shine)
-    draw.arc((cx - r * 0.80, cy - r * 0.80, cx + r * 0.80, cy + r * 0.80), 196, 250, (226, 244, 244, 130), round(r * 0.10))
-    draw.arc((cx - r * 0.80, cy - r * 0.80, cx + r * 0.80, cy + r * 0.80), 258, 268, (226, 244, 244, 120), round(r * 0.10))
-    draw.arc((cx - r * 0.84, cy - r * 0.84, cx + r * 0.84, cy + r * 0.84), 20, 62, (180, 224, 226, 60), round(r * 0.05))
-    glass.alpha_composite(shine.filter(ImageFilter.GaussianBlur(big)))
-    glass = glass.resize(color.size, Image.LANCZOS)
-    glass.alpha_composite(color)
-    return glass
-
-
-def suit_torso():
-    # Two fat tanks stand out behind the back.
-    for x, depth in ((-0.335, 0.08), (-0.285, -0.10)):
-        loft([(-0.02, x, 0.07, 0.07), (0.03, x, 0.108, 0.108), (0.38, x, 0.108, 0.108), (0.45, x, 0.065, 0.065)], "amber").location.y = depth
-        cylinder(x, 0.475, 0.034, 0.07, depth=depth, surface="brass")
-        for z in (0.08, 0.32):
-            cylinder(x, z, 0.114, 0.034, depth=depth, surface="hull")
-    loft([(-0.11, 0, 0.170, 0.16), (-0.03, 0, 0.205, 0.19), (0.10, 0, 0.228, 0.205), (0.24, 0.004, 0.228, 0.205), (0.36, 0.004, 0.222, 0.20),
-          (0.44, 0, 0.19, 0.17), (0.50, 0, 0.14, 0.13)], "suit")
-    loft([(-0.035, 0, 0.214, 0.20), (0.025, 0, 0.222, 0.205)], "hull")
-    tube([(-0.285, 0.50), (-0.20, 0.565), (-0.10, 0.50)], 0.024, -0.10, "rubber")
-    tube([(-0.17, 0.44), (-0.155, 0.22), (-0.17, 0.02)], 0.022, -0.185, "hull")
-    # The gauge box on the chest.
-    box(-0.03, 0.13, 0.17, 0.32, -0.262, -0.14, "hull", 0.022)
-    box(-0.005, 0.225, 0.075, 0.295, -0.272, -0.25, "cyan", 0.005)
-    cylinder(0.120, 0.255, 0.034, 0.03, "Y", -0.265, "brass")
-    for i in range(3):
-        cylinder(0.01 + i * 0.045, 0.175, 0.013, 0.03, "Y", -0.265, ("amber", "cloth_red", "steel")[i])
-    tube([(-0.08, 0.47), (0.02, 0.40), (0.06, 0.31)], 0.020, -0.215, "rubber")
-
-
-def suit_upper_arm():
-    loft([(-0.215, 0, 0.092, 0.092), (-0.12, 0, 0.106, 0.105), (-0.03, 0, 0.112, 0.11), (0.035, 0, 0.095, 0.095), (0.075, 0, 0.045, 0.045)], "suit")
-    loft([(-0.13, 0, 0.110, 0.110), (-0.085, 0, 0.113, 0.113)], "amber")
-
-
-def suit_lower_arm():
-    loft([(-0.165, 0, 0.082, 0.082), (-0.08, 0, 0.096, 0.095), (0.0, 0, 0.094, 0.094), (0.05, 0, 0.055, 0.055)], "suit")
-    loft([(-0.190, 0, 0.088, 0.088), (-0.145, 0, 0.092, 0.092)], "brass")
-    glove("rubber", 1.22)
-
-
-def suit_upper_leg():
-    loft([(-0.27, 0, 0.108, 0.108), (-0.15, 0, 0.126, 0.122), (-0.03, 0, 0.138, 0.135), (0.05, 0, 0.122, 0.12), (0.09, 0, 0.055, 0.055)], "suit")
-    loft([(-0.20, 0, 0.126, 0.125), (-0.155, 0, 0.130, 0.128)], "hull")
-
-
-def suit_lower_leg():
-    loft([(-0.24, 0, 0.104, 0.104), (-0.14, 0, 0.118, 0.115), (-0.04, 0, 0.114, 0.112), (0.03, 0, 0.104, 0.10), (0.07, 0, 0.055, 0.055)], "suit")
-    loft([(-0.215, 0, 0.116, 0.116), (-0.17, 0, 0.122, 0.12)], "brass")
-    # Stubby flippers with ribs.
-    loft([(-0.285, 0.02, 0.125, 0.11), (-0.235, 0.015, 0.12, 0.105), (-0.20, 0.0, 0.10, 0.095)], "rubber")
-    prism([(-0.085, -0.300), (0.325, -0.300), (0.350, -0.262), (0.20, -0.205), (0.05, -0.185)], -0.16, 0.14, "rubber", 0.012)
-    for depth in (-0.165, -0.05):
-        tube([(0.07, -0.188), (0.20, -0.206), (0.335, -0.258)], 0.014, depth, "hull")
-
-
-# --- Faces -----------------------------------------------------------------------------------------
-
-# The layers of a face and their variants, which are the rows and columns of face.png. They must
-# match CharacterFace.cs.
-EYES = ("open", "tired", "closed", "happy", "wide")
-BROWS = ("calm", "worried", "focused", "raised", "sad")
-MOUTHS = ("calm", "smile", "frown", "open", "teeth")
-
-INK = (28, 18, 18, 255)
-WHITE = (216, 207, 190, 255)
-EYE_Z = 0.245
-# Far eyes look narrower. Middle and half width from left to right, for the near eye and the far one.
-EYE_SHAPES = ((across(-0.088, -0.185), 0.060), (across(0.092, -0.185), 0.047))
-EYE_HEIGHT = 0.068
-
-
-class Pen:
-    """Draws one variant of a face layer, in meters from the neck joint, at four times its size."""
+ARM = ("upper_arm", "lower_arm", "hand")
+LEG = ("upper_leg", "lower_leg", "foot")
+
+
+# --- People --------------------------------------------------------------------------------------
+
+@dataclass
+class Person:
+    """A body, a face and hair. `shape` lists targets of the base body, see human.Human."""
+
+    shape: dict
+    skin: str
+    hair: str
+    hair_color: tuple
+    brows: str = "eyebrow001"
+    eyes: str = "brown"
+    bulk: float = 1.1
+    head: float = 1.36
+    beard: bool = False
+
+
+@dataclass
+class Outfit:
+    """Clothes, fitted to the body of `wearer`. `cloth` gives the colors of their materials by name,
+    and `part` says which of them a place on the clothes' texture belongs to."""
+
+    wearer: str
+    clothes: str
+    shoes: str
+    cloth: dict
+    part: callable
+    shoe_color: tuple = (0.25, 0.20, 0.165)
+    gear: callable = None
+    skirted: tuple = ()
+    # How much thicker than work clothes, in meters, and the color of gloves that belong to it.
+    padding: float = 0.0
+    gloves: tuple = None
+
+
+MALE = "macrodetails/universal-male-young"
+FEMALE = "macrodetails/universal-female-young"
+
+PEOPLE = {
+    "player": Person(
+        {"macrodetails/caucasian-male-young": 0.65, "macrodetails/asian-male-young": 0.35,
+         f"{MALE}-averagemuscle-averageweight": 0.5, f"{MALE}-maxmuscle-averageweight": 0.5},
+        "young_caucasian_male", "short04", (0.17, 0.135, 0.115)),
+    "mara": Person(
+        {"macrodetails/african-female-young": 0.7, "macrodetails/caucasian-female-young": 0.3,
+         f"{FEMALE}-averagemuscle-averageweight": 0.5, f"{FEMALE}-maxmuscle-averageweight": 0.5},
+        "young_african_female", "rehmanpolanski_hair_bun_brown", (0.125, 0.10, 0.10), "eyebrow009", "darkbrown", 1.08),
+    "tomas": Person(
+        {"macrodetails/caucasian-male-young": 0.6, "macrodetails/caucasian-male-old": 0.4,
+         f"{MALE}-maxmuscle-averageweight": 0.5, f"{MALE}-averagemuscle-maxweight": 0.5},
+        "middleage_caucasian_male", "short01", (0.31, 0.215, 0.15), "eyebrow006", "grey", 1.14, beard=True),
+}
+
+
+# --- Expressions ---------------------------------------------------------------------------------
+
+def _both(name, amount):
+    return {f"{name.format(side)}": amount for side in ("left", "right")}
+
+
+CLOSED = _both("eye-{}-closure", 1.0)
+
+# Shapes of the face for each FaceExpression of the game, in its order. They stay small on purpose.
+EXPRESSIONS = {
+    "calm": {},
+    "happy": {"mouth-corner-puller": 0.55, **_both("eye-{}-slit", 0.3)},
+    "focused": {**_both("eyebrows-{}-down", 0.7), **_both("eye-{}-slit", 0.3), "mouth-compression": 0.5},
+    "tired": {**_both("eye-{}-closure", 0.45), **_both("eyebrows-{}-inner-up", 0.5), "mouth-depression": 0.4},
+    "stressed": {**_both("eyebrows-{}-inner-up", 0.7), **_both("eyebrows-{}-down", 0.4), **_both("eye-{}-opened-up", 0.5),
+                 "mouth-retraction": 0.6, "mouth-parling": 0.4},
+    "sad": {**_both("eyebrows-{}-inner-up", 1.0), **_both("eye-{}-closure", 0.2), "mouth-depression": 0.8},
+    "surprised": {**_both("eyebrows-{}-up", 0.9), **_both("eye-{}-opened-up", 0.9), "mouth-open": 0.45},
+    "asleep": CLOSED,
+}
+
+
+# --- Bodies --------------------------------------------------------------------------------------
+
+def _along(start, end, to_start, to_end, thickness):
+    """Moves a limb from one pair of joints to another and sets how thick it is."""
+    before, after = end - start, to_end - to_start
+    longer = np.linalg.norm(after) / np.linalg.norm(before)
+    before, after = before / np.linalg.norm(before), after / np.linalg.norm(after)
+    x, y, z = np.cross(before, after)
+    cross = np.array([[0, -z, y], [z, 0, -x], [-y, x, 0]])
+    turn = np.eye(3) + cross + cross @ cross / (1 + before @ after)
+    move = turn @ (thickness * np.eye(3) + (longer - thickness) * np.outer(before, before))
+    return _about(move, start, to_start)
+
+
+def _about(move, point, to):
+    return np.c_[move, np.asarray(to) - move @ point]
+
+
+def _pose(human, person, turn=TURN):
+    """The matrices that bring a body's joints to JOINTS and turn it to the right."""
+    moves = {}
+    place = {name: np.array(at, float) for name, at in JOINTS.items()}
+    at = human.joint
+    hips = (at("upperleg01.L____head") + at("upperleg01.R____head")) / 2
+    neck, head = at("neck01____head"), at("head____head")
+    tall = (place["neck"][2] - place["hip"][2]) / (neck[2] - hips[2])
+    wide = place["shoulder"][0] / at("upperarm01.L____head")[0]
+    moves["torso"] = _about(np.diag((wide, person.bulk, tall)), hips, (0, 0, place["hip"][2]))
+    tall = (place["head"][2] - place["neck"][2]) / (head[2] - neck[2])
+    moves["neck"] = _about(np.diag((1.18, 1.18, tall)), neck, place["neck"])
+    moves["head"] = _about(np.eye(3) * person.head, head, place["head"])
+    for side, mirror in (("L", 1), ("R", -1)):
+        here = {name: where * (mirror, 1, 1) for name, where in place.items()}
+        for part, bone, lower, start, end, thickness in (
+            ("upper_arm", "upperarm01", "lowerarm01", "shoulder", "elbow", person.bulk * 0.96),
+            ("lower_arm", "lowerarm01", "wrist", "elbow", "wrist", person.bulk * 1.05),
+            ("upper_leg", "upperleg01", "lowerleg01", "hip", "knee", person.bulk),
+            ("lower_leg", "lowerleg01", "foot", "knee", "ankle", person.bulk * 1.06),
+        ):
+            moves[f"{part}.{side}"] = _along(
+                at(f"{bone}.{side}____head"), at(f"{lower}.{side}____head"), here[start], here[end], thickness)
+        wrist, knuckle = at(f"wrist.{side}____head"), at(f"finger3-1.{side}____head")
+        down = here["fingertip"] - here["wrist"]
+        down *= 1.12 * np.linalg.norm(knuckle - wrist) / np.linalg.norm(down)
+        moves[f"hand.{side}"] = _along(wrist, knuckle, here["wrist"], here["wrist"] + down, 1.14)
+        moves[f"foot.{side}"] = _about(np.eye(3) * 1.12, at(f"foot.{side}____head"), here["ankle"])
+    turn = np.array(Matrix.Rotation(turn, 3, "Z"))
+    return np.einsum("ij,sjk->sik", turn, np.array([moves[name] for name in SEGMENTS]))
+
+
+def across(x, y):
+    """Where a point of someone who faces the viewer is from left to right once they are turned."""
+    return x * math.cos(TURN) - y * math.sin(TURN)
+
+
+class Drawing:
+    """One scene with its materials, drawn layer by layer."""
 
     def __init__(self):
-        self.scale = studio.PIXELS_PER_METER * 4
-        self.image = Image.new("RGBA", (round((HEAD[2] - HEAD[0]) * self.scale), round((HEAD[3] - HEAD[1]) * self.scale)))
-        self.draw = ImageDraw.Draw(self.image)
+        studio.reset()
+        illustrate.reset()
+        self._tints = {}
+        self._hard = {}
 
-    def at(self, x, z):
-        return (x - HEAD[0]) * self.scale, (HEAD[3] - z) * self.scale
+    def surface(self, tint=None, contrast=0.5, picture=None, folds=None, cut=False, strength=1.3, seen=True, face=False, one_sided=False):
+        number = illustrate.FACE + sum(n >= illustrate.FACE for n in self._tints) if face else len(self._tints) + 1
+        self._tints[number] = (tint, contrast)
+        textures = assets() / "textures"
+        return illustrate.surface(
+            number, tint or (1, 1, 1), picture and textures / picture, folds and textures / folds,
+            textures / picture if cut else None, strength, "seen" if seen else None, one_sided)
 
-    def oval(self, x, z, wide, high, color):
-        left, top = self.at(x - wide, z + high)
-        right, bottom = self.at(x + wide, z - high)
-        self.draw.ellipse((left, top, right, bottom), color)
+    def add(self, piece, surfaces, seen=None, choose=None, smooth=1):
+        """Adds a piece of a body. `seen` says for each point how much it belongs to the layer."""
+        if seen is not None:
+            kept = seen[piece.faces].max(1) > 0
+            if not kept.any():
+                return None
+            seen = seen[np.unique(piece.faces[kept])]
+            piece = piece.only(kept)
+            choose = None if choose is None else choose[kept]
+        mesh = bpy.data.meshes.new("Piece")
+        mesh.from_pydata(piece.points.tolist(), [], [tuple(map(int, face)) for face in piece.faces])
+        corners = np.concatenate([np.asarray(seam) for seam in piece.seams])
+        mesh.uv_layers.new().data.foreach_set("uv", piece.uvs[corners].astype(np.float32).ravel())
+        for surface in surfaces:
+            mesh.materials.append(surface)
+        mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), bool))
+        if choose is not None:
+            mesh.polygons.foreach_set("material_index", choose)
+        shown = mesh.attributes.new("seen", "FLOAT", "POINT")
+        shown.data.foreach_set("value", np.ones(len(piece.points)) if seen is None else seen)
+        thing = bpy.data.objects.new("Piece", mesh)
+        bpy.context.collection.objects.link(thing)
+        if smooth:
+            smoothing = thing.modifiers.new("Smooth", "SUBSURF")
+            smoothing.levels = smoothing.render_levels = smooth
+        return thing
 
-    def line(self, points, width, color=INK):
-        """A smooth stroke that gets thinner toward its ends."""
-        (x0, z0), (x1, z1), (x2, z2) = points
-        for i in range(61):
-            t = i / 60
-            x = (1 - t) ** 2 * x0 + 2 * t * (1 - t) * x1 + t * t * x2
-            z = (1 - t) ** 2 * z0 + 2 * t * (1 - t) * z1 + t * t * z2
-            radius = width / 2 * (0.45 + 0.55 * math.sin(math.pi * t))
-            self.oval(x, z, radius, radius, color)
+    def equip(self, model):
+        """Adds what `model` builds with the helpers of studio, for someone who faces the viewer."""
+        before = set(bpy.data.objects)
+        model()
+        bpy.context.view_layer.update()
+        for thing in set(bpy.data.objects) - before:
+            thing.matrix_world = Matrix.Rotation(TURN, 4, "Z") @ thing.matrix_world
+            for slot in thing.material_slots:
+                name = slot.material.name
+                if name not in self._hard:
+                    self._hard[name] = self.surface(EQUIPMENT[name], 0, seen=False, one_sided=True)
+                slot.material = self._hard[name]
 
-    def finished(self):
-        return self.image.resize((self.image.width // 4, self.image.height // 4), Image.LANCZOS)
+    def clear(self):
+        """Removes the models and keeps the surfaces."""
+        for thing in [thing for thing in bpy.context.scene.objects if thing.type in ("MESH", "CURVE")]:
+            bpy.data.objects.remove(thing)
 
-
-def draw_eyes(state, person):
-    pen = Pen()
-    for x, wide in EYE_SHAPES:
-        if state == "closed" or state == "happy":
-            bend = -0.045 if state == "closed" else 0.085
-            pen.line([(x - wide, EYE_Z - 0.01), (x, EYE_Z - 0.01 + bend), (x + wide, EYE_Z - 0.01)], 0.020)
-            continue
-        grow = 1.14 if state == "wide" else 1
-        high = EYE_HEIGHT * grow
-        pen.oval(x, EYE_Z, wide * grow + 0.008, high + 0.008, INK)
-        pen.oval(x, EYE_Z, wide * grow, high, WHITE)
-        low = EYE_Z - (0.018 if state == "tired" else 0.004)
-        pupil = 0.78 if state == "wide" else 1
-        pen.oval(x + wide * 0.22, low, wide * 0.62 * pupil, 0.044 * pupil, person["iris"])
-        pen.oval(x + wide * 0.25, low, wide * 0.36 * pupil, 0.026 * pupil, INK)
-        pen.oval(x + wide * 0.02, low + 0.018, wide * 0.19, 0.012, (255, 252, 244, 255))
-        if state == "wide":
-            continue
-
-        # The upper lid hangs over the eye, which is what keeps people from staring.
-        edge = EYE_Z + (0.006 if state == "tired" else 0.042)
-        lid = Image.new("L", pen.image.size)
-        left, top = pen.at(x - wide - 0.008, EYE_Z + high + 0.008)
-        right, bottom = pen.at(x + wide + 0.008, EYE_Z - high - 0.008)
-        ImageDraw.Draw(lid).ellipse((left, top, right, bottom), fill=255)
-        ImageDraw.Draw(lid).rectangle((left, pen.at(x, edge)[1], right, bottom + 1), fill=0)
-        pen.image.paste(Image.new("RGBA", pen.image.size, person["lid"]), (0, 0), lid)
-        share = math.sqrt(1 - ((edge - EYE_Z) / high) ** 2)
-        reach = (wide + 0.008) * share
-        pen.line([(x - reach, edge), (x, edge + 0.008), (x + reach, edge)], 0.020)
-        if state == "tired":
-            # Bags under the eyes.
-            pen.line([(x - wide * 0.7, EYE_Z - high - 0.016), (x, EYE_Z - high - 0.036), (x + wide * 0.7, EYE_Z - high - 0.016)], 0.011,
-                     (*person["lid"][:3], 190))
-    return pen.finished()
-
-
-def draw_brows(state, person):
-    """Height and slant do most of the acting. Slant is how far the inner ends rise."""
-    height, slant = {"calm": (0, 0.0), "worried": (0.016, 0.034), "focused": (-0.022, -0.036), "raised": (0.034, 0.004), "sad": (-0.004, 0.030)}[state]
-    pen = Pen()
-    for (x, wide), inner in zip(EYE_SHAPES, (1, -1)):
-        z = EYE_Z + 0.098 + height
-        reach = wide * 1.12
-        pen.line([(x - reach, z - 0.010 - slant * inner), (x, z + 0.020), (x + reach, z - 0.010 + slant * inner)], person["brow"], person["hair"])
-    return pen.finished()
+    def draw(self, area=CANVAS):
+        return illustrate.render(area, studio.PIXELS_PER_METER, self._tints)
 
 
-def draw_mouth(state, person):
-    pen = Pen()
-    x, z = across(0.008, -0.19), person["mouth"]
-    if state == "calm":
-        pen.line([(x - 0.050, z), (x, z - 0.010), (x + 0.046, z + 0.004)], 0.016)
-    elif state == "smile":
-        pen.line([(x - 0.070, z + 0.022), (x, z - 0.050), (x + 0.060, z + 0.026)], 0.019)
-    elif state == "frown":
-        pen.line([(x - 0.052, z - 0.016), (x, z + 0.030), (x + 0.046, z - 0.014)], 0.017)
-    elif state == "open":
-        pen.oval(x, z - 0.006, 0.040, 0.036, INK)
-        pen.oval(x, z - 0.022, 0.025, 0.014, (150, 62, 54, 255))
-    else:
-        pen.oval(x, z, 0.062, 0.028, INK)
-        pen.oval(x, z, 0.052, 0.018, WHITE)
-        for i in (-1, 0, 1):
-            pen.line([(x + i * 0.026, z + 0.018), (x + i * 0.026, z), (x + i * 0.026, z - 0.018)], 0.007)
-        pen.line([(x - 0.052, z), (x, z), (x + 0.052, z)], 0.006)
-    return pen.finished()
+def _seen(share, least):
+    """Where a layer ends: a surface is cut where this falls below one half."""
+    return np.clip(0.5 * share / least, 0, 1)
 
 
-def draw_face(person):
-    """All layers of a face on one sheet."""
-    size = round((HEAD[2] - HEAD[0]) * studio.PIXELS_PER_METER)
-    sheet = Image.new("RGBA", (size * len(EYES), size * 3))
-    for row, (states, draw) in enumerate(((EYES, draw_eyes), (BROWS, draw_brows), (MOUTHS, draw_mouth))):
-        for column, state in enumerate(states):
-            sheet.paste(draw(state, person), (column * size, row * size))
-    return sheet
+def _limb(piece, parts, side):
+    return piece.share(*(f"{part}.{side}" for part in parts))
 
 
-# The color of a person's brows, eyelids and eyes, the thickness of their brows and the height of their mouth.
-PEOPLE = {
-    "player": {"hair": (62, 41, 30, 255), "lid": (132, 102, 86, 255), "iris": (70, 104, 112, 255), "brow": 0.034, "mouth": 0.072},
-    "mara": {"hair": (30, 24, 26, 255), "lid": (84, 59, 49, 255), "iris": (92, 56, 30, 255), "brow": 0.030, "mouth": 0.066},
-    "tomas": {"hair": (132, 72, 34, 255), "lid": (154, 119, 105, 255), "iris": (74, 110, 84, 255), "brow": 0.042, "mouth": 0.050},
+def _height_fade(drawn, low, high):
+    """Goes from 0 at height `low` to 1 at height `high`, for each row of a drawing."""
+    rows = drawn["alpha"].shape[0]
+    heights = CANVAS[3] - (np.arange(rows) + 0.5) / rows * (CANVAS[3] - CANVAS[1])
+    return step(low, high, heights)[:, None]
+
+
+def _layers(drawing, pieces):
+    """Draws the torso, arms and legs of pieces given as (piece, surfaces, chosen surfaces).
+
+    Each layer runs on a little past its joint and fades out there, over the same cloth of the layer
+    below it. That is what hides where the limbs are attached.
+    """
+    shoulder, hip = JOINTS["shoulder"][2], JOINTS["hip"][2]
+    arms = [_limb(piece, ARM, "L") + _limb(piece, ARM, "R") for piece, _, _ in pieces]
+    legs = [_limb(piece, LEG, "L") + _limb(piece, LEG, "R") for piece, _, _ in pieces]
+    shares = {"torso": [_seen(1 - arm, 0.12) * (leg < 0.97) for arm, leg in zip(arms, legs)]}
+    for name, side in (("near", "R"), ("far", "L")):
+        shares[f"{name}_arm"] = [_seen(_limb(piece, ARM, side), 0.3) for piece, _, _ in pieces]
+        shares[f"{name}_leg"] = [_seen(_limb(piece, LEG, side), 0.12) for piece, _, _ in pieces]
+    for layer, seen in shares.items():
+        for (piece, surfaces, chosen), part in zip(pieces, seen):
+            drawing.add(piece, surfaces, part, chosen)
+        drawn = drawing.draw()
+        drawing.clear()
+        if layer == "torso":
+            fade = _height_fade(drawn, hip - 0.13, hip - 0.05)
+        elif "arm" in layer:
+            fade = 1 - _height_fade(drawn, shoulder - 0.045, shoulder + 0.035)
+        else:
+            fade = 1 - _height_fade(drawn, hip + 0.06, hip + 0.12)
+        yield layer, drawn, fade
+
+
+# --- Equipment -----------------------------------------------------------------------------------
+
+# Colors of the surfaces of studio when they are drawn on people.
+EQUIPMENT = {
+    "hull": (0.20, 0.225, 0.235), "steel": (0.40, 0.42, 0.42), "dark": (0.135, 0.145, 0.15),
+    "brass": (0.50, 0.40, 0.245), "rubber": (0.125, 0.13, 0.135),
+    "leather": (0.335, 0.25, 0.175), "warm": (1.0, 0.86, 0.62),
 }
 
 
-def shoot(folder, part, canvas, model, finishing=None):
-    studio.reset(samples=40)
-    model()
-    color, relief, glow = studio.render(*canvas)
-    color = studio.outlined(color, 1)
-    studio.save(f"characters/{folder}", part, finishing(color) if finishing else color, relief, glow)
+class Wearer:
+    """The outside of a dressed body that faces the viewer, to fit equipment to."""
+
+    def __init__(self, piece):
+        kept = piece.share("torso")[piece.faces].min(1) > 0.4
+        self._tree = BVHTree.FromPolygons(piece.points.tolist(), piece.faces[kept].tolist())
+
+    def at(self, around, height):
+        """The surface in one direction, where 0 is the front and 90 the person's left, and which way it faces."""
+        out = Vector((math.sin(math.radians(around)), -math.cos(math.radians(around)), 0))
+        place, _, _, _ = self._tree.ray_cast(out + Vector((0, 0, height)), -out)
+        return place, out
+
+    def strap(self, path, width, surface, lift=0.008, closed=False):
+        """A flat strap along (direction, height) points."""
+        spots = [self.at(around, height) for around, height in path]
+        places = [place + out * lift for place, out in spots]
+        # It is pulled tight over the folds under it.
+        for _ in range(2):
+            before, after = (places[-1], places[0]) if closed else (places[0], places[-1])
+            padded = [before, *places, after]
+            places = [(a + 2 * b + c) / 4 for a, b, c in zip(padded, padded[1:], padded[2:])]
+        vertices, faces = [], []
+        for i, (place, (_, out)) in enumerate(zip(places, spots)):
+            ahead = places[(i + 1) % len(places) if closed else min(i + 1, len(places) - 1)]
+            behind = places[i - 1 if closed or i else 0]
+            side = (ahead - behind).cross(out).normalized() * width / 2
+            vertices += [place - side, place + side, place - side - out * lift * 2, place + side - out * lift * 2]
+        for i in range(len(places) if closed else len(places) - 1):
+            a, b = 4 * i, 4 * ((i + 1) % len(places))
+            faces += [(a, a + 1, b + 1, b), (a, b, b + 2, a + 2), (a + 1, a + 3, b + 3, b + 1)]
+        mesh = bpy.data.meshes.new("Strap")
+        mesh.from_pydata(vertices, [], faces)
+        thing = bpy.data.objects.new("Strap", mesh)
+        bpy.context.collection.objects.link(thing)
+        return studio.finish(thing, surface)
+
+    def belt(self, height, width, surface, lift=0.01):
+        return self.strap([(around, height) for around in range(0, 360, 12)], width, surface, lift, closed=True)
+
+    def mount(self, around, height, model, lift=0.0):
+        """Builds something at the origin that faces the viewer, and puts it on the surface."""
+        before = set(bpy.data.objects)
+        model()
+        bpy.context.view_layer.update()
+        place, out = self.at(around, height)
+        move = Matrix.Translation(place + out * lift) @ Matrix.Rotation(math.radians(around), 4, "Z")
+        for thing in set(bpy.data.objects) - before:
+            thing.matrix_world = move @ thing.matrix_world
 
 
-def main(names):
-    for person, looks in PEOPLE.items():
-        if not names or person in names:
-            for part, canvas in PARTS.items():
-                shoot(person, part, canvas, globals()[f"{person}_{part}"])
-            studio.save(f"characters/{person}", "face", draw_face(looks))
-    if not names or "suit" in names:
-        shoot("suit", "helmet_back", HEAD, suit_helmet_back)
-        shoot("suit", "helmet", HEAD, suit_helmet, finish_helmet)
-        for part, canvas in PARTS.items():
-            if part != "head":
-                shoot("suit", part, canvas, globals()[f"suit_{part}"])
+def pouch(width=0.09, height=0.11, deep=0.045, surface="leather"):
+    def model():
+        box(-width / 2, -height / 2, width / 2, height / 2, -deep, 0.01, surface, 0.012)
+        box(-width / 2 - 0.004, height * 0.12, width / 2 + 0.004, height / 2 + 0.006, -deep - 0.008, 0.01, surface, 0.008)
+        box(-0.010, 0.0, 0.010, height * 0.2, -deep - 0.014, 0, "brass", 0.003)
+    return model
+
+
+def radio():
+    box(-0.030, -0.045, 0.030, 0.045, -0.034, 0.01, "dark", 0.008)
+    box(-0.020, 0.008, 0.020, 0.030, -0.039, 0, "steel", 0.002)
+    cylinder(0.018, 0.085, 0.006, 0.09, depth=-0.015, surface="dark", bevel=0.001)
+
+
+def wrench():
+    box(-0.011, -0.15, 0.011, 0.03, -0.024, -0.010, "steel", 0.003)
+    box(-0.026, 0.02, 0.026, 0.055, -0.026, -0.008, "steel", 0.006)
+
+
+def satchel(wearer):
+    """A bag at the hip on a strap across the chest, and a radio."""
+    wearer.strap([(around, 0.93 + 0.0033 * (around + 70)) for around in range(-70, 46, 8)], 0.032, "leather", 0.012)
+    wearer.mount(-64, 0.865, pouch(0.15, 0.13, 0.05), 0.02)
+    wearer.mount(-38, 1.19, radio, 0.006)
+
+
+def tool_belt(wearer):
+    wearer.belt(0.885, 0.045, "leather", 0.014)
+    wearer.mount(-62, 0.845, pouch(0.085, 0.115), 0.012)
+    wearer.mount(12, 0.855, pouch(0.07, 0.085, 0.035), 0.012)
+    wearer.mount(-25, 0.84, wrench, 0.016)
+
+
+def chest_rig(wearer):
+    wearer.mount(-32, 1.175, radio)
+    wearer.belt(0.885, 0.04, "leather", 0.012)
+    wearer.mount(-58, 0.84, pouch(0.08, 0.12), 0.012)
+    wearer.mount(30, 0.865, pouch(0.06, 0.07, 0.035), 0.012)
+
+
+# --- Diving suit -----------------------------------------------------------------------------------
+
+# Middle and half sizes of the helmet's shell, in meters, and its window in angles from straight ahead.
+HELMET = (0, 0.008, 1.540)
+SHELL = (0.162, 0.180, 0.190)
+WINDOW = (math.radians(64), math.radians(39))
+
+
+def _shell(around, outward, grow=1.0):
+    """A point of the helmet `outward` from straight ahead, in the direction `around`."""
+    forward, aside = math.cos(outward), math.sin(outward)
+    way = np.array((aside * math.cos(around), -forward, aside * math.sin(around)))
+    # Between a ball and a can, which is stronger than it is pretty.
+    reach = (abs(way[0] / SHELL[0]) ** 2.5 + abs(way[1] / SHELL[1]) ** 2.5 + abs(way[2] / SHELL[2]) ** 2.5) ** (-1 / 2.5)
+    return Vector(np.array(HELMET) + way * reach * grow)
+
+
+def _window_edge(around):
+    wide, high = WINDOW
+    return (abs(math.cos(around) / wide) ** 3.2 + abs(math.sin(around) / high) ** 3.2) ** (-1 / 3.2)
+
+
+def _dome(first, last, surface, grow=1.0, rings=24, sides=72):
+    """Part of the shell, between two angles from straight ahead that may depend on the direction."""
+    turns = [2 * math.pi * i / sides for i in range(sides)]
+    vertices = [_shell(turn, first(turn) + (last - first(turn)) * ring / rings, grow) for ring in range(rings + 1) for turn in turns]
+    faces = [(r * sides + i, (r + 1) * sides + i, (r + 1) * sides + (i + 1) % sides, r * sides + (i + 1) % sides)
+             for r in range(rings) for i in range(sides)]
+    mesh = bpy.data.meshes.new("Dome")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
+    thing = bpy.data.objects.new("Dome", mesh)
+    bpy.context.collection.objects.link(thing)
+    return studio.finish(thing, surface)
+
+
+def _hose(points, radius, surface="rubber"):
+    """A smooth round hose or rim through points in space."""
+    curve = bpy.data.curves.new("Hose", "CURVE")
+    curve.dimensions, curve.bevel_depth, curve.bevel_resolution = "3D", radius, 4
+    line = curve.splines.new("NURBS")
+    line.points.add(len(points) - 1)
+    for point, place in zip(line.points, points):
+        point.co = (*place, 1)
+    line.use_endpoint_u, line.order_u = True, 3
+    thing = bpy.data.objects.new("Hose", curve)
+    bpy.context.collection.objects.link(thing)
+    curve.materials.append(studio.material(surface))
+    return thing
+
+
+def helmet():
+    """A clamped metal shell with one thick window, a lamp, a side port and an air valve."""
+    _dome(_window_edge, math.pi, "steel")
+    turns = [2 * math.pi * i / 72 for i in range(73)]
+    _hose([_shell(turn, _window_edge(turn) + 0.02, 1.01) for turn in turns], 0.017, "brass")
+    for turn in turns[3:72:9]:
+        place = _shell(turn, _window_edge(turn) + 0.02, 1.07)
+        studio.bolt(place.x, place.z, place.y, 0.009)
+    # Only what the viewer can see: the other side would show through the window.
+    _hose([_shell(math.radians(a), math.radians(98), 1.012) for a in range(90, 201, 10)], 0.009, "hull")
+    cylinder(-0.162, 1.53, 0.046, 0.03, "X", 0.045, "hull", 0.006)
+    cylinder(-0.176, 1.53, 0.031, 0.02, "X", 0.045, "brass", 0.004)
+    box(-0.137, 1.692, -0.075, 1.745, -0.12, -0.01, "hull", 0.012)
+    cylinder(0, 1.366, 0.140, 0.045, surface="brass", depth=0.01)
+    cylinder(0, 1.342, 0.152, 0.02, surface="hull", depth=0.01)
+
+
+def helmet_lamp():
+    cylinder(-0.106, 1.718, 0.021, 0.012, studio.FRONT, -0.124, "warm", 0.002)
+
+
+def helmet_back():
+    """The dark inside of the shell, which shows around the head."""
+    _dome(lambda turn: 0.0, math.radians(100), "dark", 0.97)
+
+
+def diving_gear(wearer):
+    """Bottles on the back, a chest plate that carries the helmet, a harness and a weight belt."""
+    for side in (-1, 1):
+        cylinder(side * 0.078, 1.10, 0.068, 0.40, depth=0.225, surface="steel", bevel=0.03)
+        cylinder(side * 0.078, 1.325, 0.022, 0.06, depth=0.235, surface="brass", bevel=0.004)
+    box(-0.14, 0.96, 0.14, 1.0, 0.15, 0.31, "hull", 0.008)
+    box(-0.14, 1.17, 0.14, 1.205, 0.15, 0.31, "hull", 0.008)
+    _hose([(-0.078, 0.235, 1.35), (-0.13, 0.22, 1.39), (-0.185, 0.14, 1.42), (-0.19, 0.06, 1.50)], 0.014)
+    loft([(1.235, 0, 0.165, 0.150), (1.27, 0, 0.160, 0.155), (1.315, 0, 0.138, 0.140), (1.35, 0, 0.130, 0.130)], "steel")
+    for side in (-1, 1):
+        wearer.strap([(side * around, height) for around, height in
+                      ((40, 1.30), (36, 1.26), (32, 1.21), (30, 1.15), (31, 1.08), (34, 1.0), (38, 0.94))], 0.036, "leather", 0.012)
+    wearer.belt(1.075, 0.034, "leather", 0.012)
+    wearer.belt(0.905, 0.052, "rubber", 0.014)
+    for around in (-95, -68, -14, 14, 68):
+        wearer.mount(around, 0.90, lambda: box(-0.036, -0.036, 0.036, 0.036, -0.034, 0.01, "hull", 0.009), 0.014)
+    wearer.mount(0, 1.085, lambda: box(-0.03, -0.026, 0.03, 0.026, -0.026, 0.01, "brass", 0.005), 0.012)
+
+    def gauge():
+        cylinder(0, 0, 0.036, 0.03, studio.FRONT, -0.012, "brass", 0.005)
+        cylinder(0, 0, 0.027, 0.01, studio.FRONT, -0.028, "dark", 0.001)
+    wearer.mount(-33, 1.19, gauge, 0.014)
+    _hose([wearer.at(a, z)[0] + wearer.at(a, z)[1] * 0.02 for a, z in ((-36, 1.15), (-42, 1.05), (-58, 0.99), (-80, 1.0))], 0.009)
+
+
+# --- Outfits -------------------------------------------------------------------------------------
+
+def field_jacket_part(u, v):
+    if v > 0.55 and u < 0.6:
+        return "trousers"
+    shirt = (0.55 < u < 0.7 and v < 0.32) or (u > 0.82 and 0.24 < v < 0.56) or (v < 0.22 and u < 0.2)
+    return "shirt" if shirt or (0.6 < u < 0.8 and 0.55 < v < 0.65) else "jacket"
+
+
+def work_shirt_part(u, v):
+    return "trousers" if 0.33 < u < 0.73 else "belt" if v < 0.32 and u < 0.32 else "shirt"
+
+
+def overalls_part(u, v):
+    return "shirt" if u > 0.32 and v < 0.34 else "overalls"
+
+
+OUTFITS = {
+    "field_jacket": Outfit(
+        "player", "male_casualsuit05", "shoes04",
+        {"jacket": ((0.36, 0.445, 0.43), 0.7), "shirt": ((0.66, 0.53, 0.38), 0.12), "trousers": ((0.385, 0.37, 0.35), 0.4)},
+        field_jacket_part, gear=satchel, skirted=("jacket", "shirt")),
+    "overalls": Outfit(
+        "mara", "male_worksuit01", "shoes04",
+        {"overalls": ((0.34, 0.415, 0.485), 0.5), "shirt": ((0.60, 0.365, 0.265), 0.2)},
+        overalls_part, gear=tool_belt, skirted=("shirt",)),
+    "work_shirt": Outfit(
+        "tomas", "male_casualsuit01", "shoes04",
+        {"shirt": ((0.53, 0.51, 0.42), 0.5), "belt": ((0.20, 0.15, 0.11), 0.4), "trousers": ((0.345, 0.32, 0.30), 0.4)},
+        work_shirt_part, gear=chest_rig, skirted=("shirt", "belt")),
+    "diving_suit": Outfit(
+        "player", "male_casualsuit01", "shoes04",
+        {"canvas": ((0.51, 0.455, 0.355), 0.0)}, lambda u, v: "canvas", (0.17, 0.17, 0.17),
+        gear=diving_gear, padding=0.02, gloves=(0.19, 0.19, 0.185)),
+}
+
+
+# --- Layers --------------------------------------------------------------------------------------
+
+def face_surfaces(drawing, person):
+    brow = tuple(c * 0.8 for c in person.hair_color)
+    skin = f"skin_{person.skin}.jpg"
+    return (drawing.surface(None, 0.5, skin, face=True),
+            drawing.surface(tuple(c * 1.15 for c in person.hair_color), 0.5, skin, face=True),
+            drawing.surface(None, 0, f"eyes_{person.eyes}.png", cut=True, seen=False, face=True),
+            drawing.surface(brow, 0.2, f"eyebrows_{person.brows}.png", cut=True, seen=False, face=True),
+            drawing.surface((0.10, 0.07, 0.06), 0, "eyelashes_eyelashes01.png", cut=True, seen=False, face=True))
+
+
+def add_head(drawing, person, surfaces, human, moves):
+    skin, beard, *others = surfaces
+    head = human.body().posed(moves)
+    drawing.add(head, [skin, beard], _seen(head.share("head"), 0.5), _bearded(human) if person.beard else None)
+    for worn, surface in zip(("eyes_high-poly", f"eyebrows_{person.brows}", "eyelashes_eyelashes01"), others):
+        drawing.add(human.wear(worn).posed(moves), [surface], smooth=0)
+
+
+def _bearded(human):
+    """Marks the faces of the skin on the jaw, the chin and around the mouth, as 1."""
+    mouth, eyes = human.joint("oris05____head"), human.joint("eye.L____head")
+    body = human.body()
+    x, y, z = np.array([body.points[face].mean(0) for face in body.faces]).T
+    tall = eyes[2] - mouth[2]
+    back = y - mouth[1]
+    below = z < mouth[2] + 0.22 * tall + back * 0.28
+    lips = (np.abs(x) < 0.45 * tall) & (np.abs(z - mouth[2] + 0.07 * tall) < 0.15 * tall)
+    return (below & ~lips & (back < 2.2 * tall) & (body.share("head")[body.faces].mean(1) > 0.5)).astype(int)
+
+
+def draw_person(name):
+    person = PEOPLE[name]
+    human = Human(person.shape)
+    moves = _pose(human, person)
+    folder = f"characters/people/{name}"
+    drawing = Drawing()
+    skin = [drawing.surface(None, 0.5, f"skin_{person.skin}_bare.jpg")]
+    body = human.body().posed(moves)
+    for layer, drawn, fade in _layers(drawing, [(body, skin, None)]):
+        if "leg" not in layer:
+            # Bare arms end lower than sleeves, or the skin would show through where a sleeve fades out.
+            bare = 1 - _height_fade(drawn, 1.13, 1.19) if "arm" in layer else _height_fade(drawn, 1.16, 1.20)
+            illustrate.save(folder, {"torso": "neck"}.get(layer, layer), drawn, bare)
+
+    surfaces = face_surfaces(drawing, person)
+    frames = []
+    for closed in (False, True):
+        for shape in EXPRESSIONS.values():
+            units = {f"expression/units/caucasian/{unit}": amount for unit, amount in {**shape, **(CLOSED if closed else {})}.items()}
+            shown = Human({**person.shape, **units})
+            add_head(drawing, person, surfaces, shown, moves)
+            if not frames:
+                whole = drawing.draw()
+                illustrate.save(folder, "head", whole)
+            frames.append(illustrate.finish(drawing.draw(FACE), edge=False))
+            drawing.clear()
+    illustrate.save_sheet(folder, "face", frames, FACE_COLUMNS)
+
+    hair = drawing.surface(person.hair_color, 0.75, f"hair_{person.hair}.png", cut=True, seen=False)
+    # The head hides the hair behind it.
+    head = human.body().posed(moves)
+    drawing.add(head, [illustrate.holdout()], _seen(head.share("head", "neck"), 0.5))
+    drawing.add(human.wear(f"hair_{person.hair}").posed(moves).swelled(0.006), [hair])
+    illustrate.save(folder, "hair", drawing.draw())
+
+
+def draw_outfit(name):
+    outfit = OUTFITS[name]
+    person = PEOPLE[outfit.wearer]
+    human = Human(person.shape)
+    drawing = Drawing()
+    names = list(outfit.cloth)
+    clothes = human.wear(f"outfit_{outfit.clothes}")
+    middles = np.array([clothes.uvs[seam].mean(0) for seam in clothes.seams])
+    chosen = np.array([names.index(outfit.part(u, 1 - v)) for u, v in middles])
+    hanging = np.unique(clothes.faces[np.isin(chosen, [names.index(part) for part in outfit.skirted])])
+    for side in "LR":
+        for part in LEG:
+            leg = SEGMENTS.index(f"{part}.{side}")
+            clothes.weights[hanging, SEGMENTS.index("torso")] += clothes.weights[hanging, leg]
+            clothes.weights[hanging, leg] = 0
+    cloth = [drawing.surface(*outfit.cloth[part], f"outfit_{outfit.clothes}.jpg", f"outfit_{outfit.clothes}_normal.jpg")
+             for part in names]
+    leather = [drawing.surface(outfit.shoe_color, 0.5, f"outfit_{outfit.shoes}.jpg", f"outfit_{outfit.shoes}_normal.jpg")]
+    moves = _pose(human, person)
+    pieces = [(clothes.posed(moves).swelled(outfit.padding), cloth, chosen),
+              (human.wear(f"shoes_{outfit.shoes}").posed(moves).swelled(outfit.padding * 0.7), leather, None)]
+    if outfit.gloves:
+        hands = human.body()
+        hands = hands.only(hands.share("hand.L", "hand.R")[hands.faces].min(1) > 0.1)
+        pieces.append((hands.posed(moves).swelled(0.009), [drawing.surface(outfit.gloves)], None))
+    for layer, drawn, fade in _layers(drawing, pieces):
+        illustrate.save(f"characters/outfits/{name}", layer, drawn, fade)
+
+    facing = clothes.posed(_pose(human, person, turn=0)).swelled(outfit.padding)
+    drawing.add(pieces[0][0], [illustrate.holdout()], _seen(clothes.share("torso"), 0.5))
+    drawing.equip(lambda: outfit.gear(Wearer(facing)))
+    illustrate.save(f"characters/outfits/{name}", "gear", drawing.draw())
+
+
+def draw_helmet():
+    """The helmet of the diving suit, in layers behind and in front of the head, and the light of its lamp."""
+    drawing = Drawing()
+    for layer, models in (("helmet_back", [helmet_back]), ("helmet", [helmet, helmet_lamp]), ("helmet_glow", [helmet_lamp])):
+        for model in models:
+            drawing.equip(model)
+        drawn = drawing.draw()
+        drawing.clear()
+        if layer == "helmet":
+            _glaze(drawn)
+        illustrate.save("characters/outfits/diving_suit", layer, drawn)
+
+
+def _glaze(drawn):
+    """Paints glass in the window: a little of the sea's color, and two slanted reflections."""
+    rows, columns = drawn["alpha"].shape
+    edge = [_shell(turn, _window_edge(turn)) for turn in np.linspace(0, 2 * math.pi, 73)]
+    scale = columns / (CANVAS[2] - CANVAS[0])
+    outline = [((across(p.x, p.y) - CANVAS[0]) * scale, (CANVAS[3] - p.z) * scale) for p in edge]
+    window = Image.new("L", (columns, rows))
+    ImageDraw.Draw(window).polygon(outline, fill=1)
+    glass = np.asarray(window) * (1 - drawn["alpha"])
+    down, right = np.mgrid[:rows, :columns] / scale
+    slant = (right - 0.45 * (HELMET[2] - CANVAS[3] + down) - 0.5) % 1
+    shine = ((slant > 0.045) & (slant < 0.085)) | ((slant > 0.10) & (slant < 0.113))
+    clear = glass * np.where(shine, 0.22, 0.07)
+    drawn["color"] = np.where(glass[..., None] > 0, np.where(shine[..., None], (0.75, 0.88, 0.90), (0.20, 0.42, 0.46)), drawn["color"])
+    drawn["alpha"] = drawn["alpha"] + clear
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    for wanted in sys.argv[1:] or [*PEOPLE, *OUTFITS, "helmet"]:
+        if wanted in PEOPLE:
+            draw_person(wanted)
+        elif wanted in OUTFITS:
+            draw_outfit(wanted)
+        else:
+            draw_helmet()

@@ -64,15 +64,17 @@ This describes a concept picture that Zach shared as roughly the look they want.
 
 ### People
 
-The world is serious and the people in it are charming. Only the people are cartoons. Zach asked for:
+People are drawn in a mature, semi-stylized illustration style. An earlier cartoon version was rejected as childish and visibly built from shapes. Zach asked for:
 
-- About 3 to 3.5 heads tall, with compact torsos, short limbs, and chunky hands, gloves and boots
-- Big heads with expressive eyes and eyebrows, and noses, hair and face shapes that tell people apart
-- Textured work uniforms in muted colors
-- Diving suits with an oversized round helmet, chunky oxygen tanks and stubby flippers
-- Exaggerated animations that show personality and emotion. Someone exhausted slumps as they walk, a stressed engineer repairs a machine frantically, and two people on a couch have a lively conversation.
+- About 4.5 to 5 heads tall, with small eyes, natural posture and anatomical contours
+- Restrained faces, without exaggerated expressions
+- Believable, worn clothing with folds and practical equipment, in muted industrial colors with few accents
+- Silhouettes that hold together: no visible joints, no stacked shapes, and directional shading in place of gradients and bevels
+- Separate layers for hair, face, clothing, equipment and body, so that looks can be combined
+- Diving suits that read as industrial deep-sea equipment, at the same proportions as the people in them
+- Figures that stay readable at the normal camera distance
 
-What people show follows their real state in the simulation, such as rest and stress. Who they are, which is a first version: the player has hair that never lies flat and a red neckerchief. Mara, who looks after the machines, has black curls, goggles and big amber gloves. Tomas, the diver, has a ginger beard, a long nose and a knitted cap.
+What people show follows their real state in the simulation, such as rest and stress. Who they are is a first version. The player wears a field jacket with a bag and a radio. Mara, who looks after the machines, wears overalls and a tool belt, and has tied-up hair. Tomas, the diver, is broad and bearded, in a work shirt with a radio.
 
 ### Color
 

@@ -18,3 +18,6 @@ TestResults/
 
 # Python
 __pycache__/
+
+# Downloaded models for the art scripts
+/art/.cache/

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Abyssal.Lighting;
 using Godot;
 
@@ -27,29 +28,36 @@ public enum CharacterPose
 }
 
 /// <summary>
-/// A jointed character drawn from the body parts in <c>characters/&lt;person&gt;</c>, or from those in
-/// <c>characters/suit</c> while it wears a diving suit. Everyone in the colony shares it: whoever
-/// controls the character says what it does and how it feels, and the rig only shows it.
-/// Its origin is at the character's feet, and it faces right until it is turned.
+/// A character put together from illustrated layers that bend with its joints. Everyone in the colony
+/// shares it: whoever controls the character says what it does and how it feels, and the rig only shows
+/// it. Its origin is at the character's feet, and it faces right until it is turned.
 /// </summary>
+/// <remarks>
+/// The joints under <c>Lean/Body</c> are animated, and each <see cref="BentSprite"/> follows some of them.
+/// Its <c>layer</c> metadata names the part of the look and the picture it shows.
+/// </remarks>
 public partial class CharacterRig : Node2D
 {
-    private const string Suit = "suit";
-    private const double BlendSeconds = 0.18;
+    private const string Suit = "diving_suit";
+    private const double BlendSeconds = 0.22;
 
     // How far the body tips toward where it swims, and how fast it does so.
-    private static readonly float SwimLean = Mathf.DegToRad(62);
+    private static readonly float SwimLean = Mathf.DegToRad(66);
     private const float LeanSpeed = 4;
 
-    // The head sits a little higher and smaller in the helmet, so that the whole face shows.
-    private static readonly Transform2D FaceInHelmet = new(0, new Vector2(0.95f, 0.95f), 0, new Vector2(1, -1.1f));
+    // The helmet is not much larger than a head, so the face is drawn smaller to show whole in its window.
+    private static readonly Transform2D PersonInHelmet = new(0, new Vector2(0.84f, 0.84f), 0, new Vector2(0.4f, -2.2f));
 
     private AnimationPlayer _animation = null!;
     private Node2D _lean = null!;
+    private Node2D _head = null!;
+    private Sprite2D _skull = null!;
     private CharacterFace _face = null!;
+    private Sprite2D _hair = null!;
     private CanvasItem[] _suitOnly = [];
     private CpuParticles2D _bubbles = null!;
-    private Sprite2D[] _parts = [];
+    private BentSprite[] _layers = [];
+    private CharacterLook _look = null!;
     private string _person = "";
     private CharacterPose _pose;
     private bool _wearsSuit;
@@ -59,23 +67,29 @@ public partial class CharacterRig : Node2D
     {
         _animation = GetNode<AnimationPlayer>("Animation");
         _lean = GetNode<Node2D>("Lean");
+        _head = GetNode<Node2D>("%Person");
+        _skull = GetNode<Sprite2D>("%Skull");
         _face = GetNode<CharacterFace>("%Face");
-        _suitOnly = [GetNode<CanvasItem>("%ChestGlow"), GetNode<CanvasItem>("%HelmetBack"), GetNode<CanvasItem>("%Helmet")];
+        _hair = GetNode<Sprite2D>("%Hair");
+        _suitOnly = [GetNode<CanvasItem>("%HelmetBack"), GetNode<CanvasItem>("%Helmet")];
         _bubbles = GetNode<CpuParticles2D>("%Bubbles");
-        _parts = Array.ConvertAll([.. FindChildren("Picture*", nameof(Sprite2D))], part => (Sprite2D)part);
+        _layers = [.. _lean.GetChildren().OfType<BentSprite>()];
         _animation.Play(nameof(CharacterPose.Stand));
         Person = "player";
     }
 
-    /// <summary>Who it is: the name of a folder beside this script with the parts and face of one person.</summary>
+    /// <summary>Who it is: the name of a folder in <c>characters/people</c> with a look.</summary>
     public string Person
     {
         get => _person;
         set
         {
             _person = value;
-            _face.Load(value);
-            LoadParts();
+            _look = GD.Load<CharacterLook>($"res://characters/people/{value}/look.tres");
+            _skull.Texture = LitTexture.Load($"res://characters/people/{_look.Body}/head");
+            _face.Load(_look.Body);
+            _hair.Texture = LitTexture.Load($"res://characters/people/{_look.Hair}/hair");
+            LoadLayers();
         }
     }
 
@@ -91,13 +105,13 @@ public partial class CharacterRig : Node2D
         }
 
         _wearsSuit = wearsSuit;
-        _face.Transform = wearsSuit ? FaceInHelmet : Transform2D.Identity;
+        _head.Transform = wearsSuit ? PersonInHelmet : Transform2D.Identity;
         foreach (var item in _suitOnly)
         {
             item.Visible = wearsSuit;
         }
 
-        LoadParts();
+        LoadLayers();
     }
 
     /// <summary>Turns the character to the left or right. Zero leaves it as it is.</summary>
@@ -139,11 +153,23 @@ public partial class CharacterRig : Node2D
     public override void _Process(double delta) =>
         _lean.Rotation = Mathf.Lerp(_lean.Rotation, _targetLean, 1 - Mathf.Exp(-LeanSpeed * (float)delta));
 
-    private void LoadParts()
+    private void LoadLayers()
     {
-        foreach (var part in _parts)
+        foreach (var layer in _layers)
         {
-            part.Texture = LitTexture.Load($"res://characters/{(_wearsSuit ? Suit : Person)}/{part.GetMeta("part").AsString()}");
+            var (part, picture) = layer.GetMeta("layer").AsString().Split('/') is [var first, var second]
+                ? (first, second)
+                : throw new InvalidOperationException($"The layer metadata of {layer.Name} must read part/picture.");
+
+            // The suit covers all skin below the head.
+            layer.Visible = !_wearsSuit || part != "body";
+            var folder = part switch
+            {
+                "body" => $"people/{_look.Body}",
+                "gear" => $"outfits/{(_wearsSuit ? Suit : _look.Gear)}",
+                _ => $"outfits/{(_wearsSuit ? Suit : _look.Outfit)}",
+            };
+            layer.Picture = LitTexture.Load($"res://characters/{folder}/{picture}");
         }
     }
 }
