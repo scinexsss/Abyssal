@@ -10,6 +10,7 @@ using Abyssal.Ocean;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.Ui;
+using Abyssal.Wildlife;
 using Abyssal.World;
 using Godot;
 
@@ -18,7 +19,6 @@ namespace Abyssal;
 /// <summary>Creates the world and the starting base, connects the scene's parts to them and advances them.</summary>
 public partial class Main : Node2D
 {
-    private TileWorld _world = null!;
     private ResearchBase _base = null!;
     private OceanLife _oceanLife = null!;
     private BaseCrew _crew = null!;
@@ -37,7 +37,6 @@ public partial class Main : Node2D
         backWall.Cover(_base.Structure, materials[layout.Hull]);
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
-        _world = world;
         _oceanLife = new OceanLife(WildlifeDefinitions.Load(), world, _base);
         var playerSettings = PlayerSettings.Load();
         var crewDefinitions = CrewDefinitions.LoadDefault();
@@ -46,32 +45,35 @@ public partial class Main : Node2D
         _crew = new BaseCrew(
             BaseCrewPlan.Load(), crewDefinitions, playerSettings, world, _base, _oceanLife, breathing, lockOperator);
 
-        var player = _player = GetNode<PlayerCharacter>("Player");
-        player.Setup(
+        _player = GetNode<PlayerCharacter>("Player");
+        _player.Setup(
             world,
             _base,
             new PlayerState(playerSettings, crewDefinitions, breathing, _base));
-        lockOperator.Watch(player);
+        lockOperator.Watch(_player);
 
         var view = GetNode<TileWorldView>("World");
         view.Show(world, backWall, _base.WaterLock);
-        GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view);
+        GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view, _oceanLife.Plants);
+        GetNode<WildlifeView>("Wildlife").Show(_oceanLife);
         GetNode<BaseView>("Base").Show(_base);
         GetNode<CrewView>("Crew").Show(_crew.System, world, _base);
-        GetNode<OceanBackground>("Ocean").Setup(player.Position.Y);
+        GetNode<OceanBackground>("Ocean").Setup(_player.Position.Y);
         GetNode<WorldLighting>("Lighting").Setup(world, backWall);
         var controls = GetNode<FixtureControls>("FixtureControls");
-        controls.Setup(_base, lockOperator, player);
+        controls.Setup(_base, lockOperator, _player);
+        var wildlifeControls = GetNode<WildlifeControls>("WildlifeControls");
+        wildlifeControls.Setup(_oceanLife, _player, controls);
         var buildTool = GetNode<BuildTool>("BuildTool");
-        buildTool.Setup(world, _base, _crew.System, player);
-        GetNode<Hud>("Hud").Setup(world, _base, player.State, _crew.System, pressure, buildTool, controls);
+        buildTool.Setup(world, _base, _crew.System, _player);
+        GetNode<Hud>("Hud").Setup(world, _base, _player.State, _crew.System, pressure, buildTool, controls, wildlifeControls);
     }
 
     public override void _PhysicsProcess(double delta)
     {
         _base.Advance(delta);
-        var position = _player.Position / WorldScale.PixelsPerTile;
-        _oceanLife.Advance(new(position.X, position.Y), !_world[_player.Tile].IsDry(_world.Materials), delta);
+        var player = _player.Position / WorldScale.PixelsPerTile;
+        _oceanLife.Advance(new(player.X, player.Y), _player.IsInOpenWater, delta);
         _crew.Advance(delta);
     }
 }

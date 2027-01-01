@@ -53,6 +53,8 @@ public partial class CrewMemberView : Node2D
         }
         else if (_member.NeedInUse is not null && fixture?.Definition.CrewSupply is { IsPersonal: true })
         {
+            // Every bed has its pillow on the left.
+            _rig.Face(1);
             _rig.Show(CharacterPose.Sleep);
         }
         else if (_member.NeedInUse is not null && fixture?.Definition.Use == FixtureUse.Seat)

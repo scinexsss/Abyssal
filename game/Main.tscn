@@ -13,8 +13,10 @@
 [ext_resource type="PackedScene" path="res://world/HullView.tscn" id="11"]
 [ext_resource type="Material" path="res://lighting/lit.tres" id="12"]
 [ext_resource type="Script" path="res://ocean/SeabedScenery.cs" id="13"]
-[ext_resource type="Script" path="res://crew/CrewView.cs" id="14"]
-[ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="15"]
+[ext_resource type="Script" path="res://wildlife/WildlifeView.cs" id="14"]
+[ext_resource type="Script" path="res://wildlife/WildlifeControls.cs" id="15"]
+[ext_resource type="Script" path="res://crew/CrewView.cs" id="16"]
+[ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="17"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -44,14 +46,18 @@ collision_enabled = false
 texture_filter = 4
 script = ExtResource("13")
 
+[node name="Wildlife" type="Node2D" parent="."]
+texture_filter = 4
+script = ExtResource("14")
+
 [node name="Base" type="Node2D" parent="."]
 texture_filter = 4
 script = ExtResource("8")
 HatchScene = ExtResource("9")
 
 [node name="Crew" type="Node2D" parent="."]
-script = ExtResource("14")
-MemberScene = ExtResource("15")
+script = ExtResource("16")
+MemberScene = ExtResource("17")
 
 [node name="Player" parent="." instance=ExtResource("3")]
 
@@ -59,6 +65,9 @@ MemberScene = ExtResource("15")
 
 [node name="FixtureControls" type="Node" parent="."]
 script = ExtResource("10")
+
+[node name="WildlifeControls" type="Node" parent="."]
+script = ExtResource("15")
 
 [node name="BuildTool" type="Node2D" parent="."]
 z_index = 2

@@ -26,7 +26,20 @@ This is Zach's vision for the game, recorded on 2026-12-31. It describes intent:
 
 The machines need regular maintenance. Zach's words could mean the reactor and batteries as well as the synthesizer, and this assumes all of them.
 
-All of it works except the beds. Fish and wild plants cannot be harvested yet, only the sea grass in the pots, and the crew are not on the map.
+All of it works, except that the player cannot use a bed yet.
+
+The two crew live in the base with the player. They sleep, eat, drink and take breaks, maintain the machines, harvest the pots for the reactor, and the one who can dive gathers kelp outside when the pots are not enough. These choices fill gaps in the description:
+
+- Their names, Mara and Tomas, are placeholders.
+- Food and water never run out. They come from the coffee table until the game has a way to make and store them.
+- There is no day and night, so each of them sleeps when tired.
+- Only crew with the diving skill go outside. They return for air, or use the refill station.
+
+The reactor burns sea grass from the pots, and kelp and fish from the open ocean. These details of the wildlife fill gaps and are easy to change:
+
+- There are two kinds of kelp and two kinds of fish: the small, quick glintfin and the heavy mudback, which stays near the seabed. The names are placeholders.
+- Fish flee from a swimmer who comes close, but the player is faster and catches them by hand.
+- Cut kelp grows back. A caught fish is replaced after a while by another one out of sight, so the ocean never runs empty.
 
 These rules fill gaps in the description and are easy to change:
 

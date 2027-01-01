@@ -75,6 +75,9 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
 
     public bool WearsSuit => State.WearsSuit;
 
+    /// <summary>Whether the character is swimming outside the base.</summary>
+    public bool IsInOpenWater => !_base.IsInside(Tile) && !_world[Tile].IsDry(_world.Materials);
+
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
 
     public bool Overlaps(TilePosition tile) => Overlaps(new TileArea(tile.X, tile.Y, 1, 1));
