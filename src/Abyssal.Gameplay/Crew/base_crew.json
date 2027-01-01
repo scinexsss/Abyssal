@@ -1,0 +1,12 @@
+{
+  "members": [
+    { "name": "Mara", "skill": "stationCare", "needs": { "rest": 90, "comfort": 60, "food": 70, "water": 60 } },
+    { "name": "Tomas", "skill": "diving", "needs": { "rest": 55, "comfort": 90, "food": 90, "water": 85 } }
+  ],
+  "chores": {
+    "maintainBelow": 0.7,
+    "refuelBelow": 0.75,
+    "harvestSeconds": 4,
+    "refuelSeconds": 3
+  }
+}

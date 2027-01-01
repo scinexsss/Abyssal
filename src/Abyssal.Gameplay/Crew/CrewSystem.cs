@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Crew;
@@ -13,14 +14,24 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
     private readonly List<CrewMember> _members = [];
     private readonly SortedDictionary<int, CrewTask> _tasks = [];
-    private readonly Queue<CrewTask> _completedTasks = [];
+    private readonly Queue<(CrewTask Task, CrewMember Member)> _completedTasks = [];
     private readonly Queue<CrewMember> _deadMembers = [];
     private int _nextMemberId = 1;
     private int _nextTaskId = 1;
+    private readonly NeedDefinition _leisureNeed =
+        definitions.Needs.First(need => need.Id == definitions.Settings.LeisureNeed);
+
     private double _secondsUntilDecision;
 
-    /// <summary>Raised when a task's work is finished, so that its owner can apply the result.</summary>
-    public event Action<CrewTask>? TaskCompleted;
+    private enum TravelResult
+    {
+        Moving,
+        Arrived,
+        Blocked,
+    }
+
+    /// <summary>Raised when a member has finished a task's work, so that its owner can apply the result.</summary>
+    public event Action<CrewTask, CrewMember>? TaskCompleted;
 
     /// <summary>Raised once when a crew member dies. They stay in <see cref="Members"/>.</summary>
     public event Action<CrewMember>? MemberDied;
@@ -29,14 +40,22 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
     public IReadOnlyCollection<CrewTask> Tasks => _tasks.Values;
 
-    public CrewMember AddMember(string name, TilePosition position)
+    /// <param name="name">What the member is called.</param>
+    /// <param name="position">The tile they start in.</param>
+    /// <param name="suit">Their diving suit. Without one they have a suit with an empty tank.</param>
+    public CrewMember AddMember(string name, TilePosition position, DivingSuit? suit = null)
     {
-        var member = new CrewMember(_nextMemberId++, name, position, definitions);
+        var member = new CrewMember(_nextMemberId++, name, position, suit ?? new DivingSuit(0), definitions);
         _members.Add(member);
         return member;
     }
 
-    public CrewTask AddTask(string typeId, TilePosition position, double workSeconds, string? requiredAbility = null)
+    public CrewTask AddTask(
+        string typeId,
+        TilePosition position,
+        double workSeconds,
+        string? requiredAbility = null,
+        CrewMember? onlyFor = null)
     {
         if (definitions.TaskTypes.All(type => type.Id != typeId))
         {
@@ -53,7 +72,11 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             throw new ArgumentOutOfRangeException(nameof(workSeconds), "A task needs some work to do.");
         }
 
-        var task = new CrewTask(_nextTaskId++, typeId, position, workSeconds, requiredAbility);
+        var task = new CrewTask(_nextTaskId++, typeId, position, workSeconds)
+        {
+            RequiredAbility = requiredAbility,
+            OnlyFor = onlyFor,
+        };
         _tasks.Add(task.Id, task);
         return task;
     }
@@ -154,7 +177,17 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
         TaskAssigner.Assign(
             _members.Where(IsFree), _tasks.Values, world, definitions.Settings.DistancePenaltyPerTile);
+
+        foreach (var member in _members.Where(member => member.IsAlive))
+        {
+            member.LeisurePosition = member.RecoveringNeed is null && member.CurrentTask is null
+                ? world.FindSource(definitions.Settings.LeisureNeed, member, TakenSupplies(member))
+                : null;
+        }
     }
+
+    private HashSet<TilePosition> TakenSupplies(CrewMember member) =>
+        [.. _members.Where(other => other != member).Select(other => other.SupplyPosition).OfType<TilePosition>()];
 
     private static bool IsFree(CrewMember member) =>
         member.IsAlive && !member.IsOnStressBreak && member.RecoveringNeed is null && member.CurrentTask is null;
@@ -178,7 +211,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             .OrderBy(need => SecondsToLive(member, need));
         foreach (var need in lowNeeds)
         {
-            if (world.FindSource(need.Id, member.Position) is { } source)
+            if (world.FindSource(need.Id, member, TakenSupplies(member)) is { } source)
             {
                 member.StartRecovery(need, source);
                 return;
@@ -202,17 +235,22 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         {
             Work(member, task, seconds);
         }
+        else if (Travel(member, member.LeisurePosition, seconds) == TravelResult.Arrived
+            && member.LeisurePosition is not null)
+        {
+            member.Refill(_leisureNeed, world, seconds);
+        }
     }
 
     private void Recover(CrewMember member, NeedDefinition need, double seconds)
     {
-        if (!MoveTowards(member, member.RecoveryPosition, seconds))
+        var travel = Travel(member, member.RecoveryPosition, seconds);
+        if (travel == TravelResult.Blocked)
         {
             member.StopRecovery();
-            return;
         }
 
-        if (member.Position != member.RecoveryPosition)
+        if (travel != TravelResult.Arrived)
         {
             return;
         }
@@ -222,9 +260,17 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
             member.Refill(need, world, seconds);
         }
 
-        // A source that runs out stops raising the level, so they give up on it and choose again.
         var level = member.NeedLevel(need.Id);
-        if (level >= member.NeedCapacity(need.Id) - LevelTolerance || level <= member.LastRecoveryLevel)
+        var isFull = level >= member.NeedCapacity(need.Id) - LevelTolerance;
+        if (need.Source == NeedSource.Surroundings && member.WearsSuit)
+        {
+            // They also wait for the tank to fill, or they would soon be back.
+            level += member.Suit.OxygenKilograms;
+            isFull &= member.Suit.IsFull;
+        }
+
+        // A source that runs out stops raising the level, so they give up on it and choose again.
+        if (isFull || level <= member.LastRecoveryLevel)
         {
             member.StopRecovery();
         }
@@ -236,13 +282,13 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
 
     private void Work(CrewMember member, CrewTask task, double seconds)
     {
-        if (!MoveTowards(member, task.Position, seconds))
+        var travel = Travel(member, task.Position, seconds);
+        if (travel == TravelResult.Blocked)
         {
             StopWork(member);
-            return;
         }
 
-        if (member.Position != task.Position)
+        if (travel != TravelResult.Arrived)
         {
             return;
         }
@@ -253,7 +299,7 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         if (secondsWorked < seconds)
         {
             Remove(task);
-            _completedTasks.Enqueue(task);
+            _completedTasks.Enqueue((task, member));
         }
         else
         {
@@ -261,27 +307,46 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         }
     }
 
-    /// <summary>Walks towards a tile. Returns false when the way is blocked.</summary>
-    private bool MoveTowards(CrewMember member, TilePosition target, double seconds)
+    /// <summary>
+    /// Moves towards a tile, or only finishes the step under way when there is no target. A step is never
+    /// broken off, so that nobody stops halfway between two tiles.
+    /// </summary>
+    private TravelResult Travel(CrewMember member, TilePosition? target, double seconds)
     {
-        if (member.Position == target)
+        var tiles = member.MoveSpeed(world.IsUnderwater(member.Position)) * seconds;
+        while (true)
         {
-            return true;
-        }
-
-        member.StepProgress += member.MoveSpeed(world.IsUnderwater(member.Position)) * seconds;
-        while (member.StepProgress >= 1 && member.Position != target)
-        {
-            if (world.NextStep(member.Position, target) is not { } next)
+            if (member.NextPosition is { } next)
             {
-                return false;
+                // A diagonal step is longer, so it takes longer.
+                var length = Math.Sqrt(
+                    Math.Pow(next.X - member.Position.X, 2) + Math.Pow(next.Y - member.Position.Y, 2));
+                var left = length * (1 - member.StepProgress);
+                if (tiles < left)
+                {
+                    member.StepProgress += tiles / length;
+                    return TravelResult.Moving;
+                }
+
+                tiles -= left;
+                member.Position = next;
+                member.NextPosition = null;
+                member.StepProgress = 0;
             }
 
-            member.Position = next;
-            member.StepProgress -= 1;
-        }
+            if (target is null || member.Position == target)
+            {
+                return TravelResult.Arrived;
+            }
 
-        return true;
+            var result = world.TryStep(member, target.Value, out var step);
+            if (result != StepResult.Go)
+            {
+                return result == StepResult.Wait ? TravelResult.Moving : TravelResult.Blocked;
+            }
+
+            member.NextPosition = step;
+        }
     }
 
     private void HandleDeath(CrewMember member)
@@ -313,7 +378,6 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
         {
             task.Worker = null;
             member.CurrentTask = null;
-            member.StepProgress = 0;
         }
     }
 
@@ -328,9 +392,9 @@ public sealed class CrewSystem(CrewDefinitions definitions, ICrewWorld world)
     // Raised after the crew has been updated, so that handlers can safely add members and tasks.
     private void RaiseEvents()
     {
-        while (_completedTasks.TryDequeue(out var task))
+        while (_completedTasks.TryDequeue(out var completed))
         {
-            TaskCompleted?.Invoke(task);
+            TaskCompleted?.Invoke(completed.Task, completed.Member);
         }
 
         while (_deadMembers.TryDequeue(out var member))

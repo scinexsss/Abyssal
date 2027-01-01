@@ -12,7 +12,8 @@
     "stressRecoveryPerSecond": 0.1,
     "stressBreakStartsAt": 100.0,
     "stressBreakEndsAt": 50.0,
-    "workSpeedLostAtFullStress": 0.5
+    "workSpeedLostAtFullStress": 0.5,
+    "leisureNeed": "comfort"
   },
   "needs": [
     {
@@ -47,6 +48,28 @@
       "stressfulBelow": 20.0,
       "stressPerSecond": 0.1,
       "damagePerSecondWhenEmpty": 0.1
+    },
+    {
+      "id": "rest",
+      "name": "Rest",
+      "source": "supplies",
+      "depletionPerSecond": 0.08,
+      "refillPerSecond": 1.2,
+      "seekBelow": 30.0,
+      "stressfulBelow": 15.0,
+      "stressPerSecond": 0.1,
+      "damagePerSecondWhenEmpty": 0.0
+    },
+    {
+      "id": "comfort",
+      "name": "Comfort",
+      "source": "supplies",
+      "depletionPerSecond": 0.1,
+      "refillPerSecond": 2.0,
+      "seekBelow": 25.0,
+      "stressfulBelow": 10.0,
+      "stressPerSecond": 0.05,
+      "damagePerSecondWhenEmpty": 0.0
     }
   ],
   "abilities": [

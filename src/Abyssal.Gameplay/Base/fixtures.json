@@ -18,10 +18,18 @@
     { "id": "small_plant_pot", "name": "Small plant pot", "width": 1, "height": 1, "description": "Grows sea grass, which the reactor can burn.",
       "plantPot": { "secondsToGrow": 240, "harvestKilograms": 2, "startingGrowth": 0.5 }
     },
-    { "id": "bed", "name": "Bed", "width": 3, "height": 1, "description": "A place to sleep." },
-    { "id": "couch", "name": "Couch", "width": 3, "height": 2, "description": "A comfortable place to sit on a break.", "use": "seat" },
-    { "id": "armchair", "name": "Armchair", "width": 2, "height": 2, "description": "A comfortable place to sit on a break.", "use": "seat" },
-    { "id": "coffee_table", "name": "Coffee table", "width": 2, "height": 1, "description": "For the break room." },
+    { "id": "bed", "name": "Bed", "width": 3, "height": 1, "description": "A place to sleep.",
+      "crewSupply": { "needs": ["rest"], "places": [1], "isPersonal": true }
+    },
+    { "id": "couch", "name": "Couch", "width": 3, "height": 2, "description": "A comfortable place to sit on a break.", "use": "seat",
+      "crewSupply": { "needs": ["comfort"], "places": [0, 2] }
+    },
+    { "id": "armchair", "name": "Armchair", "width": 2, "height": 2, "description": "A comfortable place to sit on a break.", "use": "seat",
+      "crewSupply": { "needs": ["comfort"], "places": [1] }
+    },
+    { "id": "coffee_table", "name": "Coffee table", "width": 2, "height": 1, "description": "Where the crew eat and drink.",
+      "crewSupply": { "needs": ["food", "water"], "places": [0, 1] }
+    },
     { "id": "suit_locker", "name": "Diving suits", "width": 3, "height": 2, "use": "suitLocker", "description": "Suits for working outside." },
     { "id": "lock_panel", "name": "Water lock controls", "width": 1, "height": 1, "placement": "wall", "use": "waterLock", "description": "Floods or drains the water lock." },
     { "id": "oxygen_refill_station", "name": "Oxygen refill station", "width": 1, "height": 2, "description": "Refills the oxygen of a diving suit outside the base.",

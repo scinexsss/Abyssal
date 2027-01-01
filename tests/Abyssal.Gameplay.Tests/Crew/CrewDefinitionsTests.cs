@@ -18,7 +18,7 @@ public class CrewDefinitionsTests
     {
         var definitions = CrewDefinitions.LoadDefault();
 
-        Assert.Equal(["oxygen", "water", "food"], definitions.Needs.Select(need => need.Id));
+        Assert.Equal(["oxygen", "water", "food", "rest", "comfort"], definitions.Needs.Select(need => need.Id));
         Assert.Equal(
             ["engineering", "exploration", "maintenance"], definitions.SkillTrees.Select(tree => tree.Id));
     }
@@ -47,6 +47,7 @@ public class CrewDefinitionsTests
     [InlineData("\"stressBreakEndsAt\": 50.0", "\"stressBreakEndsAt\": 100.0")]
     [InlineData("[\"structuralWelding\", \"deepLungs\"]", "[\"structuralWelding\"]")]
     [InlineData("\"requiredAbility\": \"welder\"", "\"requiredAbility\": \"wand\"")]
+    [InlineData("\"leisureNeed\": \"comfort\"", "\"leisureNeed\": \"oxygen\"")]
     [InlineData("\"decisionIntervalSeconds\": 1.0", "\"decisionIntervalSeconds\": 0")]
     public void RejectsInconsistentData(string original, string replacement)
     {
