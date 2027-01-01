@@ -9,6 +9,12 @@ public enum CharacterPose
 {
     Stand,
     Walk,
+
+    /// <summary>Standing, worn out.</summary>
+    Slump,
+
+    /// <summary>Walking, worn out.</summary>
+    Trudge,
     Fall,
     Climb,
     Swim,
@@ -21,13 +27,13 @@ public enum CharacterPose
 }
 
 /// <summary>
-/// A jointed character drawn from the body parts in <c>characters/&lt;outfit&gt;</c>. Everyone in the
-/// colony can share it: whoever controls the character says what it does, and the rig only shows it.
+/// A jointed character drawn from the body parts in <c>characters/&lt;person&gt;</c>, or from those in
+/// <c>characters/suit</c> while it wears a diving suit. Everyone in the colony shares it: whoever
+/// controls the character says what it does and how it feels, and the rig only shows it.
 /// Its origin is at the character's feet, and it faces right until it is turned.
 /// </summary>
 public partial class CharacterRig : Node2D
 {
-    private const string Uniform = "uniform";
     private const string Suit = "suit";
     private const double BlendSeconds = 0.18;
 
@@ -35,25 +41,46 @@ public partial class CharacterRig : Node2D
     private static readonly float SwimLean = Mathf.DegToRad(62);
     private const float LeanSpeed = 4;
 
+    // The head sits a little higher and smaller in the helmet, so that the whole face shows.
+    private static readonly Transform2D FaceInHelmet = new(0, new Vector2(0.95f, 0.95f), 0, new Vector2(1, -1.1f));
+
     private AnimationPlayer _animation = null!;
     private Node2D _lean = null!;
-    private Node2D _suitLights = null!;
+    private CharacterFace _face = null!;
+    private CanvasItem[] _suitOnly = [];
     private CpuParticles2D _bubbles = null!;
     private Sprite2D[] _parts = [];
+    private string _person = "";
     private CharacterPose _pose;
-    private bool? _wearsSuit;
+    private bool _wearsSuit;
     private float _targetLean;
 
     public override void _Ready()
     {
         _animation = GetNode<AnimationPlayer>("Animation");
         _lean = GetNode<Node2D>("Lean");
-        _suitLights = GetNode<Node2D>("%SuitLights");
+        _face = GetNode<CharacterFace>("%Face");
+        _suitOnly = [GetNode<CanvasItem>("%ChestGlow"), GetNode<CanvasItem>("%HelmetBack"), GetNode<CanvasItem>("%Helmet")];
         _bubbles = GetNode<CpuParticles2D>("%Bubbles");
         _parts = Array.ConvertAll([.. FindChildren("Picture*", nameof(Sprite2D))], part => (Sprite2D)part);
         _animation.Play(nameof(CharacterPose.Stand));
-        WearSuit(false);
+        Person = "player";
     }
+
+    /// <summary>Who it is: the name of a folder beside this script with the parts and face of one person.</summary>
+    public string Person
+    {
+        get => _person;
+        set
+        {
+            _person = value;
+            _face.Load(value);
+            LoadParts();
+        }
+    }
+
+    /// <summary>What the face shows.</summary>
+    public void Feel(FaceExpression expression) => _face.Show(expression);
 
     /// <summary>Changes between work clothes and a diving suit.</summary>
     public void WearSuit(bool wearsSuit)
@@ -64,12 +91,13 @@ public partial class CharacterRig : Node2D
         }
 
         _wearsSuit = wearsSuit;
-        _suitLights.Visible = wearsSuit;
-        foreach (var part in _parts)
+        _face.Transform = wearsSuit ? FaceInHelmet : Transform2D.Identity;
+        foreach (var item in _suitOnly)
         {
-            var name = part.GetMeta("part").AsString();
-            part.Texture = LitTexture.Load($"res://characters/{(wearsSuit ? Suit : Uniform)}/{name}");
+            item.Visible = wearsSuit;
         }
+
+        LoadParts();
     }
 
     /// <summary>Turns the character to the left or right. Zero leaves it as it is.</summary>
@@ -110,4 +138,12 @@ public partial class CharacterRig : Node2D
 
     public override void _Process(double delta) =>
         _lean.Rotation = Mathf.Lerp(_lean.Rotation, _targetLean, 1 - Mathf.Exp(-LeanSpeed * (float)delta));
+
+    private void LoadParts()
+    {
+        foreach (var part in _parts)
+        {
+            part.Texture = LitTexture.Load($"res://characters/{(_wearsSuit ? Suit : Person)}/{part.GetMeta("part").AsString()}");
+        }
+    }
 }

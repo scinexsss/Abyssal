@@ -60,7 +60,19 @@ This describes a concept picture that Zach shared as roughly the look they want.
 
 - Detailed 2D illustration with dark outlines and painted shading, not pixel art
 - Heavy industrial shapes: thick hull plates, beveled corners, exposed pipes, bolts and ladders
-- Realistic proportions. Crew are small, simple figures in dark uniforms, readable by silhouette. A room is a little under twice a crew member's height, which is about 3 tiles.
+- A room is a little under twice a crew member's height, which is about 3 tiles.
+
+### People
+
+The world is serious and the people in it are charming. Only the people are cartoons. Zach asked for:
+
+- About 3 to 3.5 heads tall, with compact torsos, short limbs, and chunky hands, gloves and boots
+- Big heads with expressive eyes and eyebrows, and noses, hair and face shapes that tell people apart
+- Textured work uniforms in muted colors
+- Diving suits with an oversized round helmet, chunky oxygen tanks and stubby flippers
+- Exaggerated animations that show personality and emotion. Someone exhausted slumps as they walk, a stressed engineer repairs a machine frantically, and two people on a couch have a lively conversation.
+
+What people show follows their real state in the simulation, such as rest and stress. Who they are, which is a first version: the player has hair that never lies flat and a red neckerchief. Mara, who looks after the machines, has black curls, goggles and big amber gloves. Tomas, the diver, has a ginger beard, a long nose and a knitted cap.
 
 ### Color
 

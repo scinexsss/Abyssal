@@ -67,13 +67,17 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 | Seabed plants, coral and rocks | First finished set |
 | Fish that can be caught | First version, to be improved |
 | Distant ocean with fish and jellyfish, rock, dirt and sand | First finished set |
-| Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
+| The player, Mara, Tomas and the diving suit | First version of the new look, for Zach to review |
 | Interface panels, icons and font | First finished set |
 | Large sea life | Missing, to be made by an artist |
 
 ## Change who the crew are, or when they work on the base
 
 Edit `src/Abyssal.Gameplay/Crew/base_crew.json` and rebuild. It holds each member's name, first skill and starting needs, and the limits at which they maintain machines and gather fuel. Every member needs a bed in the base.
+
+## Add a person
+
+Model their parts in `art/blender/characters.py`, as functions named `<person>_<part>`, and add their colors to `PEOPLE`. Running the script with their name writes `game/characters/<person>/`, with one picture for each part and `face.png` with all eyes, brows and mouths. Then set that name as the `Person` of a `CharacterRig`. `CrewView` lists the looks of the crew in order.
 
 ## Change crew needs, skills or task types
 

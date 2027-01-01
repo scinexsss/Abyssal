@@ -96,7 +96,8 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 
 ## Characters and machines
 
-- `CharacterRig` draws a person from jointed parts, and any outfit with the same parts works with every movement. It only shows what it is told, so crew members can use it as the player does.
+- `CharacterRig` draws a person from jointed parts, and everyone's parts share the same joints, so every movement works for everyone. The diving suit is one more set of parts, with the person's own head inside the helmet. The rig only shows what it is told, so crew members can use it as the player does.
+- `CharacterFace` changes eyes, brows and mouth separately, and blinks by itself. The player's and crew's views choose the expression from real state, such as breath, rest and stress.
 - `BaseView` shows `base/fixtures/<id>.tscn` for each fixture. A scene whose root is a `FixtureArt` is told what the fixture does: `MachineArt` turns a machine's state into moving parts, flames, screens and an indicator lamp, and `PlantPotArt` grows the plants.
 
 ## Crew
