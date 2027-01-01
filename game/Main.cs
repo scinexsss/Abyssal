@@ -5,6 +5,7 @@ using Abyssal.Gameplay.Crew;
 using Abyssal.Gameplay.Player;
 using Abyssal.Lighting;
 using Abyssal.Ocean;
+using Abyssal.Overlays;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.Ui;
@@ -47,7 +48,9 @@ public partial class Main : Node2D
         controls.Setup(_base, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
         buildTool.Setup(world, _base, player);
-        GetNode<Hud>("Hud").Setup(world, _base, player.State, pressure, buildTool, controls);
+        var overlay = GetNode<OverlayView>("Overlay");
+        overlay.Setup(world, pressure, materials[layout.Oxygen]);
+        GetNode<Hud>("Hud").Setup(world, _base, player.State, pressure, buildTool, controls, overlay);
     }
 
     public override void _PhysicsProcess(double delta) => _base.Advance(delta);
