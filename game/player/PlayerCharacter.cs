@@ -17,6 +17,12 @@ public partial class PlayerCharacter : CharacterBody2D
     [Export] public float MaxZoom { get; set; } = 2;
     [Export] public float ZoomStep { get; set; } = 1.1f;
 
+    /// <summary>Color of the light from the helmet.</summary>
+    [Export] public Color LampColor { get; set; } = new(1, 0.86f, 0.68f);
+
+    /// <summary>Position of the helmet's lamp, in pixels from the character's center.</summary>
+    [Export] public Vector2 LampOffset { get; set; } = new(0, -20);
+
     private Camera2D _camera = null!;
     private CollisionShape2D _shape = null!;
 
@@ -27,6 +33,8 @@ public partial class PlayerCharacter : CharacterBody2D
     }
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
+
+    public Vector2 LampPosition => GlobalPosition + LampOffset;
 
     /// <summary>Stops the camera at the edges of a world with the given size in tiles.</summary>
     public void LimitCameraTo(int width, int height)
