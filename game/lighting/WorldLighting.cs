@@ -13,16 +13,18 @@ namespace Abyssal.Lighting;
 /// <summary>
 /// Lights the tiles around the camera view from the open ocean, light-giving materials and
 /// <see cref="LightPoint"/>s. It hands the result to every shader that includes light.gdshaderinc, and
-/// draws the haze around lamps itself.
+/// draws the haze around lamps and the darkness away from them itself.
 /// </summary>
 public partial class WorldLighting : ColorRect
 {
-    // Tiles beyond the view whose light can still reach into it.
+    // Tiles beyond the view whose light can still reach into it. Over this distance the light of a lamp at
+    // MaterialBrightness fades to DarkBelow, so nothing appears suddenly at the edge of the screen.
     private const int Margin = 16;
 
     // Shared by all shaders. Declared in project.godot and explained in light.gdshaderinc.
     private static readonly StringName LightParameter = "tile_light";
     private static readonly StringName AreaParameter = "tile_light_area";
+    private static readonly StringName SightParameter = "sight_range";
 
     private TileWorld _world = null!;
     private BackWall _backWall = null!;
@@ -45,6 +47,12 @@ public partial class WorldLighting : ColorRect
     /// <summary>Share of the ocean's light that comes in through a window.</summary>
     [Export] public float WindowLight { get; set; } = 0.6f;
 
+    /// <summary>Lamp light at which the darkness begins to lift. Nothing can be seen in less.</summary>
+    [Export] public float DarkBelow { get; set; } = 0.03f;
+
+    /// <summary>Lamp light from which there is no darkness at all.</summary>
+    [Export] public float ClearAbove { get; set; } = 0.12f;
+
     /// <summary>Multiplies the light of light-giving materials.</summary>
     public Color LampTint { get; set; } = Colors.White;
 
@@ -60,6 +68,20 @@ public partial class WorldLighting : ColorRect
                 ? ToLight(Godot.Color.FromHtml(light)) * MaterialBrightness
                 : Vector4.Zero)
             .ToArray();
+        RenderingServer.GlobalShaderParameterSet(SightParameter, new Vector2(DarkBelow, ClearAbove));
+    }
+
+    /// <summary>Whether enough lamp light reaches a tile to see it. Tiles far outside the view count as dark.</summary>
+    public bool CanSee(TilePosition tile)
+    {
+        var place = new Vector2I(tile.X, tile.Y);
+        if (_light is null || !_litArea.HasPoint(place))
+        {
+            return false;
+        }
+
+        var light = _light[place.X - _litArea.Position.X, place.Y - _litArea.Position.Y];
+        return Math.Max(light.X, Math.Max(light.Y, light.Z)) > DarkBelow;
     }
 
     public override void _Process(double delta)

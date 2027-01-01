@@ -77,7 +77,7 @@ public partial class Main : Node2D
         buildTool.Setup(world, _base, _crew.System, _player);
         var overlay = GetNode<OverlayView>("Overlay");
         overlay.Setup(world, pressure, materials[layout.Oxygen]);
-        GetNode<Hud>("Hud").Setup(world, _base, _player.State, _crew.System, pressure, buildTool, controls, wildlifeControls, overlay);
+        GetNode<Hud>("Hud").Setup(world, _base, _player.State, _crew.System, pressure, buildTool, controls, wildlifeControls, overlay, lighting);
     }
 
     public override void _PhysicsProcess(double delta)
