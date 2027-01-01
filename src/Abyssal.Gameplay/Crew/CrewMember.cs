@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Crew;
@@ -16,7 +17,7 @@ public enum TaskPriority
 }
 
 /// <summary>The state of one crew member, and the choices the player makes for them.</summary>
-public sealed class CrewMember
+public sealed class CrewMember : IPerson
 {
     /// <summary>Health, stress and unimproved needs all run from 0 to this value.</summary>
     public const double FullLevel = 100;
@@ -29,21 +30,24 @@ public sealed class CrewMember
     private readonly Dictionary<string, double> _underwaterBonuses;
     private readonly HashSet<string> _unlockedSkills = [];
     private readonly HashSet<string> _abilities = [];
+    private readonly NeedDefinition _leisureNeed;
     private double _swimSpeedFactor = 1;
     private double _experience;
     private int _pointsEarned;
 
-    internal CrewMember(int id, string name, TilePosition position, CrewDefinitions definitions)
+    internal CrewMember(int id, string name, TilePosition position, DivingSuit suit, CrewDefinitions definitions)
     {
         Id = id;
         Name = name;
         Position = position;
+        Suit = suit;
         _definitions = definitions;
         _needLevels = definitions.Needs.ToDictionary(need => need.Id, _ => FullLevel);
         _needCapacities = definitions.Needs.ToDictionary(need => need.Id, _ => FullLevel);
         _priorities = definitions.TaskTypes.ToDictionary(type => type.Id, _ => TaskPriority.Normal);
         _skillSpeeds = definitions.TaskTypes.ToDictionary(type => type.Id, _ => 1.0);
         _underwaterBonuses = definitions.TaskTypes.ToDictionary(type => type.Id, _ => 0.0);
+        _leisureNeed = definitions.Needs.First(need => need.Id == definitions.Settings.LeisureNeed);
         _pointsEarned = definitions.Settings.StartingSkillPoints;
         SkillPoints = _pointsEarned;
     }
@@ -52,7 +56,21 @@ public sealed class CrewMember
 
     public string Name { get; }
 
+    /// <summary>The tile they are in. While they move, this is the tile they are leaving.</summary>
     public TilePosition Position { get; internal set; }
+
+    /// <summary>The tile they are moving to, or null while they stand still.</summary>
+    public TilePosition? NextPosition { get; internal set; }
+
+    /// <summary>Share of the way to <see cref="NextPosition"/>, from 0 to 1.</summary>
+    public double StepProgress { get; internal set; }
+
+    public DivingSuit Suit { get; }
+
+    public bool WearsSuit => Suit.IsWorn;
+
+    /// <summary>Organic material they are carrying.</summary>
+    public double OrganicMaterialKilograms { get; internal set; }
 
     public double Health { get; private set; } = FullLevel;
 
@@ -77,13 +95,31 @@ public sealed class CrewMember
 
     internal CrewTask? OrderedTask { get; set; }
 
+    /// <summary>Whether they are at their task's place and doing it.</summary>
+    public bool IsWorking => CurrentTask is { } task && IsAt(task.Position);
+
+    /// <summary>The need they are refilling from a supply right now, such as food at a table, or null.</summary>
+    public NeedDefinition? NeedInUse =>
+        SupplyPosition is { } supply && IsAt(supply) ? RecoveringNeed ?? _leisureNeed : null;
+
     internal TilePosition RecoveryPosition { get; private set; }
+
+    /// <summary>Where they spend their time while there is nothing to do, or null.</summary>
+    internal TilePosition? LeisurePosition { get; set; }
+
+    /// <summary>The supply they are using or on their way to, or null.</summary>
+    internal TilePosition? SupplyPosition => RecoveringNeed switch
+    {
+        { Source: NeedSource.Supplies } => RecoveryPosition,
+        null => LeisurePosition,
+        _ => null,
+    };
 
     /// <summary>The recovering need's level at the previous step, used to notice a source running out.</summary>
     internal double LastRecoveryLevel { get; set; }
 
-    /// <summary>Fraction of the next step already walked.</summary>
-    internal double StepProgress { get; set; }
+    public bool Overlaps(TileArea area) =>
+        IsBodyIn(area, Position) || (NextPosition is { } next && IsBodyIn(area, next));
 
     public double NeedLevel(string needId) => _needLevels[needId];
 
@@ -143,11 +179,12 @@ public sealed class CrewMember
         _swimSpeedFactor += skill.SwimSpeedBonus;
     }
 
-    /// <summary>Whether their skills give them everything a task needs.</summary>
+    /// <summary>Whether a task is open to them and their skills give them everything it needs.</summary>
     public bool IsQualifiedFor(CrewTask task)
     {
         var typeAbility = _definitions.TaskTypes.First(type => type.Id == task.TypeId).RequiredAbility;
-        return (typeAbility is null || _abilities.Contains(typeAbility))
+        return (task.OnlyFor is null || task.OnlyFor == this)
+            && (typeAbility is null || _abilities.Contains(typeAbility))
             && (task.RequiredAbility is null || _abilities.Contains(task.RequiredAbility));
     }
 
@@ -186,14 +223,9 @@ public sealed class CrewMember
         RecoveringNeed = need;
         RecoveryPosition = source;
         LastRecoveryLevel = -1;
-        StepProgress = 0;
     }
 
-    internal void StopRecovery()
-    {
-        RecoveringNeed = null;
-        StepProgress = 0;
-    }
+    internal void StopRecovery() => RecoveringNeed = null;
 
     /// <summary>Refills a need where they stand, taking no more from the world than there is room for.</summary>
     internal void Refill(NeedDefinition need, ICrewWorld world, double seconds)
@@ -201,7 +233,7 @@ public sealed class CrewMember
         var wanted = Math.Min(need.RefillPerSecond * seconds, _needCapacities[need.Id] - _needLevels[need.Id]);
         if (wanted > 0)
         {
-            _needLevels[need.Id] += world.Take(need.Id, Position, wanted);
+            _needLevels[need.Id] += world.Take(need.Id, this, wanted);
         }
     }
 
@@ -230,6 +262,16 @@ public sealed class CrewMember
         IsOnStressBreak = Stress >= settings.StressBreakStartsAt
             || (IsOnStressBreak && Stress > settings.StressBreakEndsAt);
     }
+
+    /// <summary>Sets how full a need is when a game starts.</summary>
+    internal void SetNeedLevel(string needId, double level) =>
+        _needLevels[needId] = Math.Clamp(level, 0, _needCapacities[needId]);
+
+    /// <summary>People are two tiles tall, and their position is where their feet are.</summary>
+    private static bool IsBodyIn(TileArea area, TilePosition feet) =>
+        area.Contains(feet) || area.Contains(feet with { Y = feet.Y - 1 });
+
+    private bool IsAt(TilePosition position) => NextPosition is null && Position == position;
 
     private SkillDefinition FindSkill(string skillId) =>
         _definitions.Skills.FirstOrDefault(skill => skill.Id == skillId)

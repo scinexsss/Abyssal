@@ -1,5 +1,6 @@
 using System.Linq;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Player;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Tests.Base;
@@ -16,6 +17,8 @@ internal sealed class BaseSite
     }
 
     public TileWorld World { get; }
+
+    public Breathing Breathing => new(PlayerSettings.Load(), World, World.Materials["oxygen"], Base);
 
     public ResearchBase Base { get; }
 

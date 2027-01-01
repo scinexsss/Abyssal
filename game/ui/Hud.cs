@@ -1,9 +1,11 @@
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Crew;
 using Abyssal.Gameplay.Player;
 using Abyssal.Overlays;
 using Abyssal.Simulation.World;
+using Abyssal.Wildlife;
 using Godot;
 
 namespace Abyssal.Ui;
@@ -15,15 +17,18 @@ public partial class Hud : CanvasLayer
         TileWorld world,
         ResearchBase researchBase,
         PlayerState player,
+        CrewSystem crew,
         TilePressure pressure,
         BuildTool buildTool,
         FixtureControls controls,
+        WildlifeControls wildlifeControls,
         OverlayView overlay)
     {
         GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool);
         GetNode<OverlayBar>("Tools/OverlayBar").Setup(overlay);
         GetNode<MaterialBar>("Tools/MaterialBar").Setup(buildTool);
-        GetNode<PromptPanel>("Prompt").Setup(controls);
-        GetNode<StatusPanel>("Status").Setup(researchBase, player);
+        GetNode<StatusPanel>("Side/Status").Setup(researchBase, player);
+        GetNode<CrewPanel>("Side/Crew").Setup(crew);
+        GetNode<PromptPanel>("Prompt").Setup(controls, wildlifeControls);
     }
 }

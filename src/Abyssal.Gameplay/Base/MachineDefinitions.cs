@@ -1,4 +1,5 @@
 using System.IO;
+using System.Linq;
 
 namespace Abyssal.Gameplay.Base;
 
@@ -46,18 +47,6 @@ public sealed record OxygenSynthesizerDefinition
         Definition.Require(KilogramsPerSecond > 0 && Kilowatts > 0, id, "oxygenSynthesizer");
 }
 
-public sealed record PlantPotDefinition
-{
-    public required double SecondsToGrow { get; init; }
-    public required double HarvestKilograms { get; init; }
-
-    /// <summary>Growth when the game starts, from 0 to 1.</summary>
-    public required double StartingGrowth { get; init; }
-
-    internal void Validate(string id) => Definition.Require(
-        SecondsToGrow > 0 && HarvestKilograms > 0 && StartingGrowth is >= 0 and <= 1, id, "plantPot");
-}
-
 public sealed record SuitRefillDefinition
 {
     public required double KilogramsPerSecond { get; init; }
@@ -67,6 +56,25 @@ public sealed record SuitRefillDefinition
 
     internal void Validate(string id) =>
         Definition.Require(KilogramsPerSecond > 0 && KilojoulesPerKilogram > 0, id, "suitRefill");
+}
+
+/// <summary>
+/// Needs that crew can refill at a piece of furniture. It never runs out, because the game has no stores
+/// of food or drink yet.
+/// </summary>
+public sealed record CrewSupplyDefinition
+{
+    /// <summary>Ids of needs in crew.json.</summary>
+    public required string[] Needs { get; init; }
+
+    /// <summary>Columns of the furniture where one person each fits, counted from its left.</summary>
+    public required int[] Places { get; init; }
+
+    /// <summary>Whether each crew member has a place of their own, such as a bed.</summary>
+    public bool IsPersonal { get; init; }
+
+    internal void Validate(string id, int width) => Definition.Require(
+        Needs.Length > 0 && Places.Length > 0 && Places.All(place => place >= 0 && place < width), id, "crewSupply");
 }
 
 internal static class Definition

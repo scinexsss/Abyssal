@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://wildlife/FishView.cs" id="1"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://wildlife/species/mudback_tail.png" id="3"]
+[ext_resource type="Texture2D" path="res://wildlife/species/mudback_tail_relief.png" id="4"]
+[ext_resource type="Texture2D" path="res://wildlife/species/mudback_body.png" id="5"]
+[ext_resource type="Texture2D" path="res://wildlife/species/mudback_body_relief.png" id="6"]
+
+[sub_resource type="CanvasTexture" id="Tail"]
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("5")
+normal_texture = ExtResource("6")
+
+[node name="Mudback" type="Node2D" node_paths=PackedStringArray("Tail")]
+script = ExtResource("1")
+Tail = NodePath("Tail")
+BeatsPerMeter = 0.9
+
+[node name="Tail" type="Node2D" parent="."]
+position = Vector2(-16, 0)
+
+[node name="Picture" type="Sprite2D" parent="Tail"]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Tail")
+offset = Vector2(64, 0)
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")

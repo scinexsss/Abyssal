@@ -32,8 +32,10 @@ public partial class StatRow : HBoxContainer
         _icon.Texture = Icon;
         _icon.SelfModulate = Tint;
         _bar.SelfModulate = HasBar ? Colors.White : Colors.Transparent;
-        GetNode<Label>("Caption").Text = Caption;
+        ShowCaption(Caption);
     }
+
+    public void ShowCaption(string caption) => GetNode<Label>("Caption").Text = caption;
 
     public void ShowText(string text) => _value.Text = text;
 

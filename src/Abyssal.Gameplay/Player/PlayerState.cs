@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Plants;
+using Abyssal.Gameplay.Wildlife;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Player;
@@ -18,21 +20,20 @@ public sealed class PlayerState
     private readonly PlayerSettings _settings;
     private readonly NeedDefinition _oxygenNeed;
     private readonly double _healthRecovery;
-    private readonly TileWorld _world;
-    private readonly TileMaterial _oxygen;
     private readonly ResearchBase _base;
+    private readonly Breathing _breathing;
+    private readonly DivingSuit _suit;
     private double _secondsUntilBreath = SecondsPerBreath;
 
     public PlayerState(
-        PlayerSettings settings, CrewDefinitions crew, TileWorld world, TileMaterial oxygen, ResearchBase researchBase)
+        PlayerSettings settings, CrewDefinitions crew, Breathing breathing, ResearchBase researchBase)
     {
         _settings = settings;
         _oxygenNeed = crew.Needs.Single(need => need.Id == "oxygen");
         _healthRecovery = crew.Settings.HealthRecoveryPerSecond;
-        _world = world;
-        _oxygen = oxygen;
         _base = researchBase;
-        SuitOxygenKilograms = settings.SuitOxygenKilograms;
+        _breathing = breathing;
+        _suit = new DivingSuit(settings.SuitOxygenKilograms);
     }
 
     /// <summary>Raised when health runs out. The character has already recovered by then.</summary>
@@ -44,39 +45,40 @@ public sealed class PlayerState
     /// <summary>From 0 to <see cref="CrewMember.FullLevel"/>. Health falls once it runs out.</summary>
     public double Breath { get; private set; } = CrewMember.FullLevel;
 
-    public bool WearsSuit { get; private set; }
+    public bool WearsSuit => _suit.IsWorn;
 
-    public double SuitOxygenKilograms { get; private set; }
+    public double SuitOxygenKilograms => _suit.OxygenKilograms;
 
-    public double SuitOxygenShare => SuitOxygenKilograms / _settings.SuitOxygenKilograms;
+    public double SuitOxygenShare => _suit.OxygenShare;
 
     public double OrganicMaterialKilograms { get; private set; }
 
     public bool HasRoomFor(double organicMaterial) =>
         OrganicMaterialKilograms + organicMaterial <= _settings.OrganicMaterialKilograms;
 
-    public void PutOnSuit() => WearsSuit = true;
+    public void PutOnSuit() => _suit.PutOn();
 
     /// <summary>Hangs the suit up, where its tank is refilled from the base's air.</summary>
-    public void TakeOffSuit()
-    {
-        WearsSuit = false;
-        SuitOxygenKilograms += _base.Air.TakeOxygen(_settings.SuitOxygenKilograms - SuitOxygenKilograms);
-    }
+    public void TakeOffSuit() => _suit.TakeOff(_base.Air);
 
     /// <summary>Refills the suit's tank outside the base, as far as the base has power for it.</summary>
-    public void RefillSuit(SuitRefillDefinition station, double seconds)
+    public void RefillSuit(SuitRefillDefinition station, double seconds) => _suit.Refill(station, _base.Power, seconds);
+
+    /// <summary>Cuts a grown plant, if there is room to carry what it gives.</summary>
+    public void Harvest(Plant plant)
     {
-        var wanted = Math.Min(station.KilogramsPerSecond * seconds, _settings.SuitOxygenKilograms - SuitOxygenKilograms);
-        SuitOxygenKilograms += _base.Power.Draw(wanted * station.KilojoulesPerKilogram) / station.KilojoulesPerKilogram;
+        if (HasRoomFor(plant.HarvestKilograms))
+        {
+            OrganicMaterialKilograms += plant.Harvest();
+        }
     }
 
-    /// <summary>Cuts a grown pot, if there is room to carry what it gives.</summary>
-    public void Harvest(PlantPot pot)
+    /// <summary>Catches a fish, if there is room to carry it.</summary>
+    public void Catch(Fish fish, OceanLife oceanLife)
     {
-        if (HasRoomFor(pot.HarvestKilograms))
+        if (HasRoomFor(fish.Species.Kilograms) && oceanLife.Remove(fish))
         {
-            OrganicMaterialKilograms += pot.Harvest();
+            OrganicMaterialKilograms += fish.Species.Kilograms;
         }
     }
 
@@ -93,7 +95,8 @@ public sealed class PlayerState
         }
 
         _secondsUntilBreath += SecondsPerBreath;
-        var change = TryBreathe(position) ? _oxygenNeed.RefillPerSecond : -_oxygenNeed.DepletionPerSecond;
+        var breath = _breathing.Take(position, _suit, _settings.BreathKilogramsPerSecond * SecondsPerBreath);
+        var change = breath > 0 ? _oxygenNeed.RefillPerSecond : -_oxygenNeed.DepletionPerSecond;
         Breath = Math.Clamp(Breath + change * SecondsPerBreath, 0, CrewMember.FullLevel);
 
         var healthChange = Breath > 0 ? _healthRecovery : -_oxygenNeed.DamagePerSecondWhenEmpty;
@@ -105,35 +108,5 @@ public sealed class PlayerState
             TakeOffSuit();
             Collapsed?.Invoke();
         }
-    }
-
-    private bool TryBreathe(TilePosition position)
-    {
-        var breath = _settings.BreathKilogramsPerSecond * SecondsPerBreath;
-        var tile = _world[position];
-        if (tile.IsDry(_world.Materials))
-        {
-            if (_base.IsInside(position))
-            {
-                if (_base.Air.OxygenPerTile >= _settings.LeastBreathableKilogramsPerTile)
-                {
-                    _base.Air.TakeOxygen(breath);
-                    return true;
-                }
-            }
-            else if (tile.MassOf(_oxygen) is var oxygen && oxygen >= _settings.LeastBreathableKilogramsPerTile)
-            {
-                _world[position] = tile.With(_oxygen, (float)(oxygen - breath));
-                return true;
-            }
-        }
-
-        if (WearsSuit && SuitOxygenKilograms > 0)
-        {
-            SuitOxygenKilograms = Math.Max(0, SuitOxygenKilograms - breath);
-            return true;
-        }
-
-        return false;
     }
 }

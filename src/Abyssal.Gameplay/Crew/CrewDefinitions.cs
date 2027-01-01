@@ -32,12 +32,19 @@ public sealed record CrewSettings
     public required double StressBreakStartsAt { get; init; }
     public required double StressBreakEndsAt { get; init; }
     public required double WorkSpeedLostAtFullStress { get; init; }
+
+    /// <summary>The need that members refill whenever they have nothing else to do.</summary>
+    public required string LeisureNeed { get; init; }
 }
 
 public sealed record NeedDefinition
 {
     public required string Id { get; init; }
     public required string Name { get; init; }
+
+    /// <summary>What someone who refills it is doing, as shown to the player.</summary>
+    public required string Activity { get; init; }
+
     public required NeedSource Source { get; init; }
     public required double DepletionPerSecond { get; init; }
     public required double RefillPerSecond { get; init; }
@@ -137,6 +144,9 @@ public sealed record CrewDefinitions
             "workSpeedLostAtFullStress must be at least 0 and below 1.");
 
         RequireUniqueIds("need", Needs.Select(need => need.Id));
+        Require(
+            Needs.Any(need => need.Id == Settings.LeisureNeed && need.Source == NeedSource.Supplies),
+            "leisureNeed must be a need that is refilled from supplies.");
         foreach (var need in Needs)
         {
             Require(

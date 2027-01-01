@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dc8jby5tb4ipi"
-path="res://.godot/imported/kelp_short.png-1731ce2fb6d2214eade34bec6a4d1a99.ctex"
+uid="uid://dh807picsksq5"
+path="res://.godot/imported/kelp_short.png-59c932ca9143c2730a5b88b619a4810e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://ocean/scenery/kelp_short.png"
-dest_files=["res://.godot/imported/kelp_short.png-1731ce2fb6d2214eade34bec6a4d1a99.ctex"]
+source_file="res://wildlife/species/kelp_short.png"
+dest_files=["res://.godot/imported/kelp_short.png-59c932ca9143c2730a5b88b619a4810e.ctex"]
 
 [params]
 

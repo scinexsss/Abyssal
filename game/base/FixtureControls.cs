@@ -19,6 +19,7 @@ public partial class FixtureControls : Node
 
     private Fixture[] _usable = [];
     private ResearchBase _base = null!;
+    private LockOperator _lock = null!;
     private PlayerCharacter _player = null!;
 
     /// <summary>How close the character's center must be to a fixture to use it, in meters.</summary>
@@ -27,9 +28,10 @@ public partial class FixtureControls : Node
     /// <summary>The state of the fixture in reach and what can be done with it, or null when there is none.</summary>
     public string? Prompt { get; private set; }
 
-    public void Setup(ResearchBase researchBase, PlayerCharacter player)
+    public void Setup(ResearchBase researchBase, LockOperator lockOperator, PlayerCharacter player)
     {
         _base = researchBase;
+        _lock = lockOperator;
         _player = player;
         _usable = researchBase.Fixtures.Where(IsUsable).ToArray();
     }
@@ -110,7 +112,7 @@ public partial class FixtureControls : Node
         {
             return player.OrganicMaterialKilograms > 0
                 ? new($"Add organic material ({player.OrganicMaterialKilograms:0.#} kg)", () => player.Refuel(reactor))
-                : new("Harvest sea grass to fuel it");
+                : new("Bring plants or fish to fuel it");
         }
 
         if (fixture.PlantPot is { IsGrown: true } pot)
@@ -155,6 +157,11 @@ public partial class FixtureControls : Node
         if (waterLock.State == WaterLockState.Dry && !_player.State.WearsSuit && _player.Overlaps(waterLock.Chamber))
         {
             return new("Put on a diving suit before flooding the lock");
+        }
+
+        if (!_lock.IsSafeToCycle)
+        {
+            return new("Wait until the crew are clear of the lock");
         }
 
         var text = waterLock.State == WaterLockState.Dry ? "Flood the water lock" : "Drain the water lock";

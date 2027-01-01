@@ -13,6 +13,11 @@ public enum CharacterPose
     Climb,
     Swim,
     Sit,
+    Sleep,
+    Work,
+
+    /// <summary>Dead on the ground.</summary>
+    Lie,
 }
 
 /// <summary>

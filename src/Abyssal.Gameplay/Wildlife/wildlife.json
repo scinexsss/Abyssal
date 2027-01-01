@@ -1,0 +1,21 @@
+{
+  "seed": 1,
+  "edgeMargin": 2,
+  "respawnDistance": 42,
+  "fish": [
+    {
+      "id": "glintfin", "name": "Glintfin", "kilograms": 1, "length": 0.8, "height": 0.4, "count": 18,
+      "cruiseSpeed": 1.2, "fleeSpeed": 4.5, "fleeDistance": 4.5, "acceleration": 9,
+      "highestAboveGround": 14, "respawnSeconds": 45
+    },
+    {
+      "id": "mudback", "name": "Mudback", "kilograms": 4, "length": 1.7, "height": 0.8, "count": 7,
+      "cruiseSpeed": 0.7, "fleeSpeed": 3.2, "fleeDistance": 3.5, "acceleration": 5,
+      "highestAboveGround": 5, "respawnSeconds": 120
+    }
+  ],
+  "plants": [
+    { "id": "kelp_tall", "name": "Tall kelp", "height": 3, "count": 22, "growth": { "secondsToGrow": 360, "harvestKilograms": 4, "startingGrowth": 1 } },
+    { "id": "kelp_short", "name": "Short kelp", "height": 2, "count": 28, "growth": { "secondsToGrow": 240, "harvestKilograms": 2, "startingGrowth": 1 } }
+  ]
+}

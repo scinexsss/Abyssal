@@ -20,7 +20,7 @@ internal static class TaskAssigner
         var candidates = new List<Candidate>();
         foreach (var member in freeMembers)
         {
-            if (member.OrderedTask is { } ordered && world.PathLength(member.Position, ordered.Position) is not null)
+            if (member.OrderedTask is { } ordered && world.PathLength(member, ordered.Position) is not null)
             {
                 Start(member, ordered);
                 continue;
@@ -35,7 +35,7 @@ internal static class TaskAssigner
                     continue;
                 }
 
-                if (world.PathLength(member.Position, task.Position) is { } distance)
+                if (world.PathLength(member, task.Position) is { } distance)
                 {
                     var score = member.SkillSpeed(task.TypeId, world.IsUnderwater(task.Position))
                         - (distance * distancePenaltyPerTile);
@@ -57,7 +57,6 @@ internal static class TaskAssigner
     private static void Start(CrewMember member, CrewTask task)
     {
         member.CurrentTask = task;
-        member.StepProgress = 0;
         task.Worker = member;
     }
 

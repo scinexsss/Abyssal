@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Crew;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.World;
@@ -21,6 +22,7 @@ public partial class BuildTool : Node2D
 
     private TileWorld _world = null!;
     private ResearchBase _base = null!;
+    private CrewSystem _crew = null!;
     private PlayerCharacter _player = null!;
     private int _selected;
 
@@ -39,10 +41,11 @@ public partial class BuildTool : Node2D
     /// <summary>The tile under the pointer, or null when that is outside the world or on a panel.</summary>
     public TilePosition? Hovered { get; private set; }
 
-    public void Setup(TileWorld world, ResearchBase researchBase, PlayerCharacter player)
+    public void Setup(TileWorld world, ResearchBase researchBase, CrewSystem crew, PlayerCharacter player)
     {
         _world = world;
         _base = researchBase;
+        _crew = crew;
         _player = player;
         Placeable = world.Materials.All.Where(material => material.Phase == MaterialPhase.Solid).ToArray();
     }
@@ -57,7 +60,7 @@ public partial class BuildTool : Node2D
             {
                 _world.TryDig(tile, out _);
             }
-            else if (IsHeldOrClicked("place") && !_player.Overlaps(tile))
+            else if (IsHeldOrClicked("place") && !IsOccupied(tile))
             {
                 _world.TryPlace(tile, Placeable[_selected], out _);
             }
@@ -97,6 +100,9 @@ public partial class BuildTool : Node2D
     // A quick click can start and end within one frame, when the button no longer counts as held.
     private static bool IsHeldOrClicked(StringName action) =>
         Input.IsActionPressed(action) || Input.IsActionJustPressed(action);
+
+    private bool IsOccupied(TilePosition tile) =>
+        _player.Overlaps(tile) || _crew.Members.Any(member => member.Overlaps(new TileArea(tile.X, tile.Y, 1, 1)));
 
     private bool CanEdit(TilePosition tile) => IsInReach(tile) && !_base.IsReserved(tile);
 
