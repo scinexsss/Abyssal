@@ -53,6 +53,16 @@ public partial class SedimentView : Node2D
         view.TilesChanged += Follow;
     }
 
+    /// <summary>The topmost row of ground in a column when the world began, below any structure.</summary>
+    public int GroundRow(int column) => _ground[column];
+
+    /// <summary>The row at which the seabed can be seen to begin at a point, in tiles from the top of the world.</summary>
+    public float SurfaceAt(float x)
+    {
+        var column = Math.Clamp((int)x, 0, _world.Width - 1);
+        return _ground[column] - DepthAt(column, x);
+    }
+
     private void Follow(IReadOnlyList<TilePosition> changes)
     {
         foreach (var tile in changes)

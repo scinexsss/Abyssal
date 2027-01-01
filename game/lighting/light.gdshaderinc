@@ -8,7 +8,7 @@ global uniform sampler2D tile_light : filter_linear, repeat_disable;
 // Top left corner and size of the lit area, in world pixels.
 global uniform vec4 tile_light_area;
 
-const vec3 OCEAN_LIGHT = vec3(0.50, 0.60, 0.64);
+const vec3 OCEAN_LIGHT = vec3(0.56, 0.64, 0.66);
 // Keeps places that no light reaches just visible.
 const vec3 DARKNESS = vec3(0.17, 0.20, 0.22);
 const float RELIEF = 0.55;

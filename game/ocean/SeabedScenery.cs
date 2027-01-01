@@ -18,11 +18,15 @@ public partial class SeabedScenery : Node2D
 {
     private const float PixelsPerTile = 128;
 
+    // Rows that the ground may drop under one prop. The sediment around it hides that much.
+    private const int MaxDrop = 1;
+
     private static readonly Prop[] Props =
     [
         new("coral", Width: 1, Height: 1, Weight: 2),
         new("rocks_small", Width: 1, Height: 1, Weight: 5),
-        new("rocks_large", Width: 2, Height: 1, Weight: 3),
+        new("rocks_large", Width: 2, Height: 1, Weight: 4),
+        new("rocks_wide", Width: 3, Height: 1, Weight: 2),
     ];
 
     private readonly Dictionary<TilePosition, Sprite2D> _sprites = [];
@@ -31,13 +35,16 @@ public partial class SeabedScenery : Node2D
     private TileWorld _world = null!;
     private BackWall _backWall = null!;
     private Material _material = null!;
+    private SedimentView _sediment = null!;
 
     /// <summary>Share of the open seabed that has something on it.</summary>
-    [Export] public float Density { get; set; } = 0.25f;
+    [Export] public float Density { get; set; } = 0.3f;
 
     /// <summary>Covers a new world's seabed and follows the changes to it.</summary>
-    public void Setup(TileWorld world, BackWall backWall, TileWorldView view, IReadOnlyList<WildPlant> wildPlants)
+    public void Setup(
+        TileWorld world, BackWall backWall, TileWorldView view, SedimentView sediment, IReadOnlyList<WildPlant> wildPlants)
     {
+        _sediment = sediment;
         _world = world;
         _backWall = backWall;
         _material = GD.Load<Material>("res://lighting/lit.tres");
@@ -49,32 +56,16 @@ public partial class SeabedScenery : Node2D
 
         for (var x = 0; x < world.Width; x++)
         {
-            if (FindSeabed(x) is { } position)
-            {
-                Place(position);
-            }
+            Place(x);
         }
 
         view.TilesChanged += RemoveFrom;
     }
 
-    /// <summary>The open tile above the topmost ground in a column, unless the base is in the way.</summary>
-    private TilePosition? FindSeabed(int x)
+    private void Place(int x)
     {
-        for (var y = 1; y < _world.Height; y++)
-        {
-            if (_world.SolidAt(new(x, y)) is { } ground)
-            {
-                return ground.IsStructural ? null : new TilePosition(x, y - 1);
-            }
-        }
-
-        return null;
-    }
-
-    private void Place(TilePosition position)
-    {
-        var random = new Random(HashCodeOf(position));
+        // Spread out, because neighboring seeds give similar first numbers.
+        var random = new Random(x * 73856093);
         if (random.NextSingle() >= Density)
         {
             return;
@@ -82,14 +73,15 @@ public partial class SeabedScenery : Node2D
 
         var index = PickProp(random);
         var prop = Props[index];
-        for (var i = 0; i < prop.Width; i++)
+        if (!HasRoom(x, prop))
         {
-            if (!HasRoom(new(position.X + i, position.Y), prop.Height))
-            {
-                return;
-            }
+            return;
         }
 
+        // The ground drops away under some of them, so they stand as deep as their lowest side needs.
+        var middle = x + prop.Width / 2f;
+        var foot = Mathf.Max(
+            _sediment.SurfaceAt(middle - prop.Width * 0.35f), _sediment.SurfaceAt(middle + prop.Width * 0.35f));
         var texture = _textures[index];
         var isMirrored = random.Next(2) == 0;
         var size = random.NextSingle() * 0.35f + 0.75f;
@@ -100,41 +92,49 @@ public partial class SeabedScenery : Node2D
             Offset = new Vector2(0, -texture.GetHeight() / 2f),
             Scale = new Vector2(isMirrored ? -size : size, size) * WorldScale.PixelsPerTile / PixelsPerTile,
 
-            // Sunk a little, because the ground's outline is uneven.
-            Position = new Vector2(position.X + prop.Width / 2f, position.Y + 1.08f) * WorldScale.PixelsPerTile,
+            // Sunk a little. The sediment is drawn in front, and covers the foot.
+            Position = new Vector2(middle, foot + 0.1f) * WorldScale.PixelsPerTile,
         };
         AddChild(sprite);
-        for (var x = 0; x < prop.Width; x++)
+        for (var column = x; column < x + prop.Width; column++)
         {
             for (var y = 0; y <= prop.Height; y++)
             {
                 // Listed under its ground and every tile it fills, so that a change to any of them finds it.
-                _sprites[new(position.X + x, position.Y + 1 - y)] = sprite;
+                _sprites[new(column, _sediment.GroundRow(column) - y)] = sprite;
             }
         }
     }
 
-    private bool HasRoom(TilePosition foot, int height)
+    /// <summary>Whether the ground is even enough for a prop, and free of everything else. It may lie under the base.</summary>
+    private bool HasRoom(int x, Prop prop)
     {
-        var ground = new TilePosition(foot.X, foot.Y + 1);
-        if (_wildPlants.Contains(foot) || !_world.Contains(ground) || _world.SolidAt(ground) is not { IsStructural: false })
+        if (x + prop.Width > _world.Width)
         {
             return false;
         }
 
-        for (var y = 0; y < height; y++)
+        int highest = int.MaxValue, lowest = 0;
+        for (var column = x; column < x + prop.Width; column++)
         {
-            var tile = new TilePosition(foot.X, foot.Y - y);
-            if (!_world.Contains(tile)
-                || _world.SolidAt(tile) is not null
-                || _backWall[tile] is not null
-                || _sprites.ContainsKey(tile))
+            var ground = _sediment.GroundRow(column);
+            highest = Math.Min(highest, ground);
+            lowest = Math.Max(lowest, ground);
+            for (var y = 1; y <= prop.Height; y++)
             {
-                return false;
+                var tile = new TilePosition(column, ground - y);
+                if (!_world.Contains(tile)
+                    || _world.SolidAt(tile) is not null
+                    || _backWall[tile] is not null
+                    || _wildPlants.Contains(tile)
+                    || _sprites.ContainsKey(tile))
+                {
+                    return false;
+                }
             }
         }
 
-        return true;
+        return lowest - highest <= MaxDrop;
     }
 
     private void RemoveFrom(IReadOnlyList<TilePosition> tiles)
@@ -167,11 +167,8 @@ public partial class SeabedScenery : Node2D
         return index;
     }
 
-    // HashCode.Combine differs between runs, and this must not.
-    private static int HashCodeOf(TilePosition position) => position.X * 73856093 ^ position.Y * 19349663;
-
     /// <param name="Name">Name of its picture in ocean/scenery.</param>
-    /// <param name="Width">Tiles of level ground it needs.</param>
+    /// <param name="Width">Tiles of fairly level ground it needs.</param>
     /// <param name="Height">Open tiles it needs above the ground.</param>
     /// <param name="Weight">How often it is picked compared to the others.</param>
     private sealed record Prop(string Name, int Width, int Height, int Weight);

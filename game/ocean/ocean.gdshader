@@ -46,8 +46,8 @@ float ridge(float x, float layer) {
 	float hills = noise(vec2(x / 520.0, layer * 17.0));
 	float crags = noise(vec2(x / 130.0, layer * 17.0 + 3.0));
 	// Raising the noise to a power leaves most of the ground low, with a few tall spires.
-	float spires = pow(noise(vec2(x / 190.0, layer * 17.0 + 11.0)), 5.0);
-	float height = hills * 190.0 + crags * 70.0 + spires * 420.0;
+	float spires = pow(noise(vec2(x / 210.0, layer * 17.0 + 11.0)), 4.0);
+	float height = hills * 190.0 + crags * 70.0 + spires * 620.0;
 	// Sharp notches, deeper on high ground, give the rock a broken edge.
 	float notches = abs(noise(vec2(x / 44.0, layer * 17.0 + 7.0)) - 0.5) * 0.30
 		+ abs(noise(vec2(x / 15.0, layer * 17.0 + 13.0)) - 0.5) * 0.12;
