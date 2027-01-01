@@ -1,26 +1,30 @@
 using Abyssal.Base;
+using Abyssal.Wildlife;
 using Godot;
 
 namespace Abyssal.Ui;
 
-/// <summary>Shows what the player can do with the fixture beside them.</summary>
+/// <summary>Shows what the player can do with the fixture, fish or plant beside them.</summary>
 public partial class PromptPanel : PanelContainer
 {
     private Label _label = null!;
-    private FixtureControls _controls = null!;
+    private FixtureControls _fixtures = null!;
+    private WildlifeControls _wildlife = null!;
 
-    public void Setup(FixtureControls controls)
+    public void Setup(FixtureControls fixtures, WildlifeControls wildlife)
     {
         _label = GetNode<Label>("Label");
-        _controls = controls;
+        _fixtures = fixtures;
+        _wildlife = wildlife;
     }
 
     public override void _Process(double delta)
     {
-        Visible = _controls.Prompt is not null;
-        if (Visible && _label.Text != _controls.Prompt)
+        var prompt = _fixtures.Prompt ?? _wildlife.Prompt;
+        Visible = prompt is not null;
+        if (Visible && _label.Text != prompt)
         {
-            _label.Text = _controls.Prompt;
+            _label.Text = prompt;
             ResetSize();
         }
     }

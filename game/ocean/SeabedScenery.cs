@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using Abyssal.Gameplay.Wildlife;
 using Abyssal.Lighting;
 using Abyssal.Simulation.World;
 using Abyssal.World;
@@ -8,8 +10,8 @@ using Godot;
 namespace Abyssal.Ocean;
 
 /// <summary>
-/// Scatters plants and loose rocks over the open seabed. They are pictures only: nothing can touch or
-/// harvest them, and one disappears when its ground is dug away or its space is built on. The same
+/// Scatters coral and loose rocks over the open seabed, between the wild plants. They are pictures only:
+/// nothing can touch them, and one disappears when its ground is dug away or its space is built on. The same
 /// world always gets the same scenery.
 /// </summary>
 public partial class SeabedScenery : Node2D
@@ -18,30 +20,28 @@ public partial class SeabedScenery : Node2D
 
     private static readonly Prop[] Props =
     [
-        new("kelp_tall", Width: 1, Height: 3, Weight: 5, IsPlant: true),
-        new("kelp_short", Width: 1, Height: 2, Weight: 6, IsPlant: true),
-        new("coral", Width: 1, Height: 1, Weight: 2, IsPlant: false),
-        new("rocks_small", Width: 1, Height: 1, Weight: 5, IsPlant: false),
-        new("rocks_large", Width: 2, Height: 1, Weight: 3, IsPlant: false),
+        new("coral", Width: 1, Height: 1, Weight: 2),
+        new("rocks_small", Width: 1, Height: 1, Weight: 5),
+        new("rocks_large", Width: 2, Height: 1, Weight: 3),
     ];
 
     private readonly Dictionary<TilePosition, Sprite2D> _sprites = [];
+    private readonly HashSet<TilePosition> _wildPlants = [];
     private readonly CanvasTexture[] _textures = new CanvasTexture[Props.Length];
     private TileWorld _world = null!;
     private BackWall _backWall = null!;
-    private Material _still = null!;
-    private Material _swaying = null!;
+    private Material _material = null!;
 
     /// <summary>Share of the open seabed that has something on it.</summary>
-    [Export] public float Density { get; set; } = 0.5f;
+    [Export] public float Density { get; set; } = 0.25f;
 
     /// <summary>Covers a new world's seabed and follows the changes to it.</summary>
-    public void Setup(TileWorld world, BackWall backWall, TileWorldView view)
+    public void Setup(TileWorld world, BackWall backWall, TileWorldView view, IReadOnlyList<WildPlant> wildPlants)
     {
         _world = world;
         _backWall = backWall;
-        _still = GD.Load<Material>("res://lighting/lit.tres");
-        _swaying = GD.Load<Material>("res://lighting/swaying.tres");
+        _material = GD.Load<Material>("res://lighting/lit.tres");
+        _wildPlants.UnionWith(wildPlants.Select(plant => plant.Tile));
         for (var i = 0; i < Props.Length; i++)
         {
             _textures[i] = LitTexture.Load($"res://ocean/scenery/{Props[i].Name}");
@@ -96,7 +96,7 @@ public partial class SeabedScenery : Node2D
         var sprite = new Sprite2D
         {
             Texture = texture,
-            Material = prop.IsPlant ? _swaying : _still,
+            Material = _material,
             Offset = new Vector2(0, -texture.GetHeight() / 2f),
             Scale = new Vector2(isMirrored ? -size : size, size) * WorldScale.PixelsPerTile / PixelsPerTile,
 
@@ -117,7 +117,7 @@ public partial class SeabedScenery : Node2D
     private bool HasRoom(TilePosition foot, int height)
     {
         var ground = new TilePosition(foot.X, foot.Y + 1);
-        if (!_world.Contains(ground) || _world.SolidAt(ground) is not { IsStructural: false })
+        if (_wildPlants.Contains(foot) || !_world.Contains(ground) || _world.SolidAt(ground) is not { IsStructural: false })
         {
             return false;
         }
@@ -174,6 +174,5 @@ public partial class SeabedScenery : Node2D
     /// <param name="Width">Tiles of level ground it needs.</param>
     /// <param name="Height">Open tiles it needs above the ground.</param>
     /// <param name="Weight">How often it is picked compared to the others.</param>
-    /// <param name="IsPlant">Whether it sways in the current.</param>
-    private sealed record Prop(string Name, int Width, int Height, int Weight, bool IsPlant);
+    private sealed record Prop(string Name, int Width, int Height, int Weight);
 }

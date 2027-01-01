@@ -110,7 +110,7 @@ public partial class FixtureControls : Node
         {
             return player.OrganicMaterialKilograms > 0
                 ? new($"Add organic material ({player.OrganicMaterialKilograms:0.#} kg)", () => player.Refuel(reactor))
-                : new("Harvest sea grass to fuel it");
+                : new("Bring plants or fish to fuel it");
         }
 
         if (fixture.PlantPot is { IsGrown: true } pot)

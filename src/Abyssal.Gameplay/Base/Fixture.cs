@@ -1,3 +1,5 @@
+using Abyssal.Gameplay.Plants;
+
 namespace Abyssal.Gameplay.Base;
 
 public enum MachineState
@@ -29,7 +31,7 @@ public sealed class Fixture
         OxygenSynthesizer = definition.OxygenSynthesizer is { } synthesizer
             ? new OxygenSynthesizer(synthesizer, Upkeep)
             : null;
-        PlantPot = definition.PlantPot is { } pot ? new PlantPot(pot) : null;
+        PlantPot = definition.PlantPot is { } pot ? new Plant(pot) : null;
     }
 
     public FixtureDefinition Definition { get; }
@@ -44,7 +46,7 @@ public sealed class Fixture
 
     public OxygenSynthesizer? OxygenSynthesizer { get; }
 
-    public PlantPot? PlantPot { get; }
+    public Plant? PlantPot { get; }
 
     /// <summary>What the machine is doing, or null for furniture and plants.</summary>
     public MachineState? State =>

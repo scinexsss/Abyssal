@@ -87,7 +87,7 @@ public sealed record BaseLayout
 
     private TilePosition FindSite(TileWorld world)
     {
-        var ground = Enumerable.Range(0, world.Width).Select(x => GroundRow(world, x)).ToArray();
+        var ground = Enumerable.Range(0, world.Width).Select(x => world.GroundRow(x)).ToArray();
         TilePosition? best = null;
         var smallestDrop = int.MaxValue;
         for (var x = EdgeMargin; x + Width + EdgeMargin <= world.Width; x++)
@@ -110,21 +110,6 @@ public sealed record BaseLayout
 
         return best ?? throw new InvalidOperationException("The world has no room for the base.");
     }
-
-    /// <summary>The first row that holds a solid, or the height of the world when there is none.</summary>
-    private static int GroundRow(TileWorld world, int x)
-    {
-        var y = 0;
-        while (y < world.Height && !IsSolid(world, new TilePosition(x, y)))
-        {
-            y++;
-        }
-
-        return y;
-    }
-
-    private static bool IsSolid(TileWorld world, TilePosition tile) =>
-        world.SolidAt(tile) is not null;
 
     private void BuildTiles(TileWorld world, TileMaterial ocean, TilePosition origin)
     {

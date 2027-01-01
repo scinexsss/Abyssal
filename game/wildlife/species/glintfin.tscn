@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://wildlife/FishView.cs" id="1"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://wildlife/species/glintfin_tail.png" id="3"]
+[ext_resource type="Texture2D" path="res://wildlife/species/glintfin_tail_relief.png" id="4"]
+[ext_resource type="Texture2D" path="res://wildlife/species/glintfin_body.png" id="5"]
+[ext_resource type="Texture2D" path="res://wildlife/species/glintfin_body_relief.png" id="6"]
+[ext_resource type="Texture2D" path="res://wildlife/species/glintfin_body_glow.png" id="7"]
+
+[sub_resource type="CanvasTexture" id="Tail"]
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("5")
+normal_texture = ExtResource("6")
+
+[node name="Glintfin" type="Node2D" node_paths=PackedStringArray("Tail")]
+script = ExtResource("1")
+Tail = NodePath("Tail")
+BeatsPerMeter = 1.5
+
+[node name="Tail" type="Node2D" parent="."]
+position = Vector2(-7.36, 0)
+
+[node name="Picture" type="Sprite2D" parent="Tail"]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Tail")
+offset = Vector2(29.44, 0)
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+
+[node name="Glow" type="Sprite2D" parent="Body"]
+texture = ExtResource("7")

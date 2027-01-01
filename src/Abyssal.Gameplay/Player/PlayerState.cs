@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Plants;
+using Abyssal.Gameplay.Wildlife;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.Gameplay.Player;
@@ -71,12 +73,21 @@ public sealed class PlayerState
         SuitOxygenKilograms += _base.Power.Draw(wanted * station.KilojoulesPerKilogram) / station.KilojoulesPerKilogram;
     }
 
-    /// <summary>Cuts a grown pot, if there is room to carry what it gives.</summary>
-    public void Harvest(PlantPot pot)
+    /// <summary>Cuts a grown plant, if there is room to carry what it gives.</summary>
+    public void Harvest(Plant plant)
     {
-        if (HasRoomFor(pot.HarvestKilograms))
+        if (HasRoomFor(plant.HarvestKilograms))
         {
-            OrganicMaterialKilograms += pot.Harvest();
+            OrganicMaterialKilograms += plant.Harvest();
+        }
+    }
+
+    /// <summary>Catches a fish, if there is room to carry it.</summary>
+    public void Catch(Fish fish, OceanLife oceanLife)
+    {
+        if (HasRoomFor(fish.Species.Kilograms) && oceanLife.Remove(fish))
+        {
+            OrganicMaterialKilograms += fish.Species.Kilograms;
         }
     }
 

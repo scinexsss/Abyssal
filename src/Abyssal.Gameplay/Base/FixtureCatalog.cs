@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Abyssal.Gameplay.Plants;
 using Abyssal.Simulation.Data;
 
 namespace Abyssal.Gameplay.Base;
@@ -42,7 +43,7 @@ public sealed record FixtureDefinition
     public ReactorDefinition? Reactor { get; init; }
     public BatteryDefinition? Battery { get; init; }
     public OxygenSynthesizerDefinition? OxygenSynthesizer { get; init; }
-    public PlantPotDefinition? PlantPot { get; init; }
+    public PlantDefinition? PlantPot { get; init; }
     public SuitRefillDefinition? SuitRefill { get; init; }
 }
 
@@ -64,7 +65,7 @@ public sealed class FixtureCatalog
             definition.Reactor?.Validate(definition.Id);
             definition.Battery?.Validate(definition.Id);
             definition.OxygenSynthesizer?.Validate(definition.Id);
-            definition.PlantPot?.Validate(definition.Id);
+            Definition.Require(definition.PlantPot?.IsValid ?? true, definition.Id, "plantPot");
             definition.SuitRefill?.Validate(definition.Id);
             if (!_byId.TryAdd(definition.Id, definition))
             {

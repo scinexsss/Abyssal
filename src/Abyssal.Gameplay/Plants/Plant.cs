@@ -1,13 +1,13 @@
 using System;
 
-namespace Abyssal.Gameplay.Base;
+namespace Abyssal.Gameplay.Plants;
 
-/// <summary>A pot of sea grass. It is cut when fully grown, and then grows again.</summary>
-public sealed class PlantPot
+/// <summary>Plants in a pot or on the seabed. They are cut when fully grown, and then grow again.</summary>
+public sealed class Plant
 {
-    private readonly PlantPotDefinition _definition;
+    private readonly PlantDefinition _definition;
 
-    internal PlantPot(PlantPotDefinition definition)
+    internal Plant(PlantDefinition definition)
     {
         _definition = definition;
         Growth = definition.StartingGrowth;

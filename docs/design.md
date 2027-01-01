@@ -26,7 +26,13 @@ This is Zach's vision for the game, recorded on 2026-12-31. It describes intent:
 
 The machines need regular maintenance. Zach's words could mean the reactor and batteries as well as the synthesizer, and this assumes all of them.
 
-All of it works except the beds. Fish and wild plants cannot be harvested yet, only the sea grass in the pots, and the crew are not on the map.
+All of it works except the beds. The crew are not on the map yet.
+
+The reactor burns sea grass from the pots, and kelp and fish from the open ocean. These details of the wildlife fill gaps and are easy to change:
+
+- There are two kinds of kelp and two kinds of fish: the small, quick glintfin and the heavy mudback, which stays near the seabed. The names are placeholders.
+- Fish stay near the seabed and notice a diver only within arm's reach, so someone who walks the sea floor can catch them by hand. The glintfin is faster than a walking diver and must be grabbed at once, and the mudback is slower.
+- Cut kelp grows back. A caught fish is replaced after a while by another one out of sight, so the ocean never runs empty.
 
 These rules fill gaps in the description and are easy to change:
 
