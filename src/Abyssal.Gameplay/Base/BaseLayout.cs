@@ -17,7 +17,7 @@ public sealed record BaseLayout
     private const char AirTile = '.';
     private const char SeaTile = '~';
 
-    /// <summary>The solid that the walls and legs are made of.</summary>
+    /// <summary>The solid that the walls are made of.</summary>
     public required string Hull { get; init; }
 
     /// <summary>The solid that is set into the hull to light the rooms.</summary>
@@ -34,9 +34,6 @@ public sealed record BaseLayout
 
     /// <summary>Fewest columns between the base and the sides of the world.</summary>
     public required int EdgeMargin { get; init; }
-
-    /// <summary>Columns where a leg goes down to solid ground.</summary>
-    public required int[] LegColumns { get; init; }
 
     /// <summary>The way between the deck outside and the ground, which people in heavy suits cannot jump up to.</summary>
     public required GroundLadderPlan GroundLadder { get; init; }
@@ -63,7 +60,6 @@ public sealed record BaseLayout
         Validate(catalog);
         var origin = FindSite(world);
         BuildTiles(world, ocean, origin);
-        BuildLegs(world, origin);
 
         var plan = WaterLock;
         var waterLock = new WaterLock(
@@ -141,18 +137,6 @@ public sealed record BaseLayout
         }
     }
 
-    private void BuildLegs(TileWorld world, TilePosition origin)
-    {
-        foreach (var column in LegColumns)
-        {
-            var tile = new TilePosition(origin.X + column, origin.Y + Rows.Length);
-            while (world.Contains(tile) && world.TryPlace(tile, world.Materials[Hull], out _))
-            {
-                tile = tile with { Y = tile.Y + 1 };
-            }
-        }
-    }
-
     /// <summary>From a little above the deck, through the opening in it, to the ground.</summary>
     private TileArea GroundLadderArea(TileWorld world, TilePosition origin)
     {
@@ -177,7 +161,6 @@ public sealed record BaseLayout
             Require(row.All(tile => tile is HullTile or LampTile or AirTile or SeaTile), $"The row '{row}' has an unknown character.");
         }
 
-        Require(LegColumns.All(column => column >= 0 && column < Width), "A leg is outside the plan.");
         Require(IsAll(new TileArea(PlayerStart.X, PlayerStart.Y, 1, 1), AirTile), "The player must start in air.");
 
         Require(

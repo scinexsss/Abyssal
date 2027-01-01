@@ -136,6 +136,14 @@ public static class MaterialTileSet
         }
     }
 
+    /// <summary>Loose sediment with the look of a solid that has settled.</summary>
+    public static ShaderMaterial SedimentOf(TileMaterial material)
+    {
+        var sediment = (ShaderMaterial)LoadSurface(material).Duplicate();
+        sediment.Shader = GD.Load<Shader>("res://world/sediment.gdshader");
+        return sediment;
+    }
+
     private static ShaderMaterial LoadSurface(TileMaterial material)
     {
         var path = $"res://world/solids/{material.Id}.tres";

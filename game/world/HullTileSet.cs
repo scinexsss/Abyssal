@@ -18,8 +18,8 @@ public enum HullNeighbor
 }
 
 /// <summary>
-/// Builds the tile sets that <see cref="HullView"/> draws with, from the sheets that art/blender/structure.py
-/// and art/blender/walls.py render. The layout here must match theirs.
+/// Builds the tile sets that <see cref="HullView"/> draws with, from the sheets that art/drawing/structure.py
+/// and art/drawing/walls.py draw. The layout here must match theirs.
 /// </summary>
 public static class HullTileSet
 {
@@ -29,26 +29,34 @@ public static class HullTileSet
     /// <summary>Source of the shadows in the set that <see cref="CreatePieces"/> returns.</summary>
     public const int Shadows = 1;
 
+    /// <summary>Source of the trim in the set that <see cref="CreatePieces"/> returns.</summary>
+    public const int Trim = 2;
+
     /// <summary>Scale of layers that use these sets. The art has more pixels than the world has units.</summary>
     public const float LayerScale = (float)WorldScale.PixelsPerTile / TilePixels;
 
     /// <summary>Number of looks that repeat along a straight wall or floor.</summary>
-    public const int Variants = 4;
+    public const int Variants = 8;
 
     /// <summary>The variant with nothing particular on it, for tiles that are not in a straight run.</summary>
-    public const int PlainVariant = 1;
+    public const int PlainVariant = 3;
 
     /// <summary>Number of back wall panels that differ before they repeat.</summary>
-    public const int WallColumns = 4;
+    public const int WallColumns = 12;
 
     private const int TilePixels = 128;
     private const int QuarterPixels = TilePixels / 2;
     private const int Margin = 16;
 
-    private const int BracketColumn = 11;
-    private const int FlatLampColumn = 12;
-    private const int UprightLampColumn = 13;
+    private const int BendColumn = 11;
     private const int PieceColumns = 14;
+    private const int ClampSpacing = 4;
+
+    private const int RoomCornerRow = 0;
+    private const int LampRow = 1;
+    private const int ClampRow = 3;
+    private const int TrimRows = 5;
+    private const int TrimPixels = 160;
     private const int WallRows = 3;
 
     private const int Corners = 4;
@@ -58,14 +66,10 @@ public static class HullTileSet
     /// <summary>Quarters of tiles: structure, its trim and the shadow it casts.</summary>
     public static TileSet CreatePieces()
     {
-        var texture = LitTexture.Load("res://world/hull/pieces");
-
-        // The hull shader reads what glows from here, because tiles cannot carry textures of their own.
-        texture.SpecularTexture = GD.Load<Texture2D>("res://world/hull/pieces_glow.png");
         var tileSet = new TileSet { TileSize = Vector2I.One * QuarterPixels };
         var pieces = new TileSetAtlasSource
         {
-            Texture = texture,
+            Texture = LoadGlowing("res://world/hull/pieces"),
             Margins = Vector2I.One * Margin,
             Separation = Vector2I.One * (2 * Margin),
             TextureRegionSize = tileSet.TileSize,
@@ -73,6 +77,16 @@ public static class HullTileSet
         };
         AddTiles(pieces, PieceColumns, Corners * Variants);
         tileSet.AddSource(pieces, Pieces);
+
+        // These are larger than a quarter, because they reach over what is around them.
+        var trim = new TileSetAtlasSource
+        {
+            Texture = LoadGlowing("res://world/hull/trim"),
+            TextureRegionSize = Vector2I.One * TrimPixels,
+            UseTexturePadding = false,
+        };
+        AddTiles(trim, Corners, TrimRows);
+        tileSet.AddSource(trim, Trim);
 
         var shadows = new TileSetAtlasSource
         {
@@ -117,16 +131,36 @@ public static class HullTileSet
         return new Vector2I(column, corner * Variants + variant);
     }
 
-    /// <summary>A brace that fills the corner of an open quarter.</summary>
-    public static Vector2I Bracket(int corner) => new(BracketColumn, corner * Variants);
+    /// <summary>A quarter of a tile where the hull turns in one large curve from one outer face to another.</summary>
+    /// <param name="corner">The quarter.</param>
+    /// <param name="isSideOpen">Whether the sea is to the left or right of the quarter.</param>
+    /// <param name="isEndOpen">Whether the sea is above or below it.</param>
+    public static Vector2I Bend(int corner, bool isSideOpen, bool isEndOpen) =>
+        new(BendColumn + (isSideOpen ? isEndOpen ? 0 : 2 : 1), corner * Variants);
 
-    /// <summary>A quarter of a lamp, set into a level or an upright face.</summary>
-    public static Vector2I Lamp(int corner, bool isUpright) =>
-        new(isUpright ? UprightLampColumn : FlatLampColumn, corner * Variants);
+    /// <summary>The cut corner of a room, over an open quarter.</summary>
+    public static Vector2I RoomCorner(int corner) => new(corner, RoomCornerRow);
+
+    /// <summary>A quarter of a lamp, on a level or an upright face.</summary>
+    public static Vector2I Lamp(int corner, bool isUpright) => new(corner, LampRow + (isUpright ? 1 : 0));
+
+    /// <summary>A quarter of the part of a clamp that stands out of a level or an upright outer face.</summary>
+    public static Vector2I Clamp(int corner, bool isUpright) => new(corner, ClampRow + (isUpright ? 1 : 0));
+
+    /// <summary>Whether a variant has a clamp around the hull.</summary>
+    public static bool HasClamp(int variant) => variant % ClampSpacing == 0;
 
     /// <summary>The shadow in an open quarter from solids beside it, above or below it, and past its corner.</summary>
     public static Vector2I Shadow(int corner, bool side, bool end, bool past) =>
         new((side ? 1 : 0) + (end ? 2 : 0) + (past ? 4 : 0), corner);
+
+    /// <summary>The hull shader reads what glows from the specular slot, because tiles cannot carry textures of their own.</summary>
+    private static CanvasTexture LoadGlowing(string path)
+    {
+        var texture = LitTexture.Load(path);
+        texture.SpecularTexture = GD.Load<Texture2D>($"{path}_glow.png");
+        return texture;
+    }
 
     private static void AddTiles(TileSetAtlasSource source, int columns, int rows)
     {

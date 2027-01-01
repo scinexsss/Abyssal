@@ -7,3 +7,4 @@
 shader = ExtResource("1")
 shader_parameter/grime = ExtResource("2")
 shader_parameter/has_glow = false
+shader_parameter/grime_strength = 0.12

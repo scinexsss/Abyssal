@@ -12,7 +12,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Matrix, Vector
+from mathutils import Vector
 from PIL import Image
 
 PIXELS_PER_METER = 128
@@ -69,35 +69,18 @@ _even = False
 
 # Color, metallic, roughness, and how much bare metal shows on worn edges.
 SURFACES = {
-    "hull": ((0.040, 0.046, 0.050), 0.50, 0.52, 0.90),
-    "steel": ((0.105, 0.112, 0.114), 0.55, 0.46, 0.90),
-    "dark": ((0.026, 0.030, 0.033), 0.50, 0.60, 0.45),
-    "panel": ((0.112, 0.103, 0.091), 0.15, 0.65, 0.35),
     "pale": ((0.300, 0.300, 0.280), 0.30, 0.50, 0.45),
-    "brass": ((0.300, 0.185, 0.070), 0.90, 0.38, 0.30),
-    "amber": ((0.480, 0.215, 0.035), 0.10, 0.60, 0.60),
     "rubber": ((0.016, 0.017, 0.018), 0.00, 0.80, 0.00),
     "sheet": ((0.420, 0.400, 0.350), 0.00, 0.90, 0.00),
-    "blanket": ((0.150, 0.062, 0.030), 0.00, 0.95, 0.00),
-    "cloth": ((0.052, 0.070, 0.082), 0.00, 0.92, 0.00),
-    "cloth_dark": ((0.026, 0.032, 0.038), 0.00, 0.92, 0.00),
-    "leather": ((0.040, 0.027, 0.019), 0.00, 0.60, 0.10),
-    "rock": ((0.090, 0.098, 0.105), 0.00, 0.90, 0.25),
-    "weed": ((0.030, 0.095, 0.060), 0.00, 0.80, 0.00),
     "silver": ((0.200, 0.270, 0.280), 0.35, 0.38, 0.00),
     "mud": ((0.150, 0.092, 0.048), 0.00, 0.70, 0.00),
     "belly": ((0.330, 0.270, 0.190), 0.00, 0.75, 0.00),
     "fin": ((0.075, 0.105, 0.110), 0.00, 0.70, 0.00),
     "fin_mud": ((0.085, 0.048, 0.025), 0.00, 0.75, 0.00),
-    "coral": ((0.230, 0.060, 0.075), 0.00, 0.80, 0.00),
 }
 
 GLOWS = {
     "cyan": (0.07, 0.40, 0.44),
-    "screen": (0.008, 0.055, 0.065),
-    "fire": (0.85, 0.20, 0.03),
-    "green": (0.10, 0.80, 0.28),
-    "warm": (1.00, 0.62, 0.27),
 }
 
 
@@ -203,12 +186,7 @@ def finish(thing, surface, bevel=0.0):
     return thing
 
 
-def box(x0, z0, x1, z1, near, far, surface="steel", bevel=0.012):
-    """A block between two corners, reaching from depth `near` to depth `far`."""
-    return prism([(x0, z0), (x1, z0), (x1, z1), (x0, z1)], near, far, surface, bevel)
-
-
-def prism(points, near, far, surface="steel", bevel=0.012):
+def prism(points, near, far, surface="pale", bevel=0.012):
     """A flat outline of (x, z) points given thickness."""
     count = len(points)
     area = sum(points[i - 1][0] * points[i][1] - points[i][0] * points[i - 1][1] for i in range(count))
@@ -224,18 +202,7 @@ def prism(points, near, far, surface="steel", bevel=0.012):
     return finish(thing, surface, bevel)
 
 
-def cylinder(x, z, radius, length, axis="Z", depth=0.0, surface="steel", bevel=0.01, sides=40):
-    turn = {"Z": (0, 0, 0), "X": (0, math.pi / 2, 0), FRONT: (math.pi / 2, 0, 0)}[axis]
-    bpy.ops.mesh.primitive_cylinder_add(
-        radius=radius, depth=length, location=(x, depth, z), rotation=turn, vertices=sides
-    )
-    thing = bpy.context.object
-    for polygon in thing.data.polygons:
-        polygon.use_smooth = len(polygon.vertices) == 4 and sides > 8
-    return finish(thing, surface, bevel)
-
-
-def ball(x, z, radius, depth=0.0, surface="steel", stretch=(1, 1, 1), turn=0.0):
+def ball(x, z, radius, depth=0.0, surface="pale", stretch=(1, 1, 1), turn=0.0):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=radius, location=(x, depth, z), segments=32, ring_count=20)
     thing = bpy.context.object
     thing.scale = stretch
@@ -244,7 +211,7 @@ def ball(x, z, radius, depth=0.0, surface="steel", stretch=(1, 1, 1), turn=0.0):
     return finish(thing, surface)
 
 
-def loft(sections, surface="cloth", sides=28):
+def loft(sections, surface="pale", sides=28):
     """A smooth body through elliptical sections (z, middle x, half width, half depth), lowest first."""
     vertices, faces = [], []
     for z, x, wide, deep in sections:
@@ -268,11 +235,7 @@ def loft(sections, surface="cloth", sides=28):
     return finish(thing, surface)
 
 
-def bolt(x, z, depth, radius=0.02):
-    return cylinder(x, z, radius, 0.03, FRONT, depth, "steel", 0.004, 6)
-
-
-def tube(points, radius=0.04, depth=0.0, surface="steel"):
+def tube(points, radius=0.04, depth=0.0, surface="pale"):
     """A pipe through (x, z) points with a fitting at each bend."""
     curve = bpy.data.curves.new("Tube", "CURVE")
     curve.dimensions = "3D"
@@ -384,17 +347,6 @@ def _shoot_glow(scene):
         sun.hide_render = False
     strength.default_value = before
     return image
-
-
-def cut(image, x0, z0, x1, z1):
-    """Moves a rectangle, in meters from the lower left, out of an image that stands on the origin.
-    Returns the image without it and a picture of the same size with only it."""
-    area = (round(x0 * PIXELS_PER_METER), image.height - round(z1 * PIXELS_PER_METER),
-            round(x1 * PIXELS_PER_METER), image.height - round(z0 * PIXELS_PER_METER))
-    rest, part = image.copy(), Image.new(image.mode, image.size)
-    part.paste(image.crop(area), area)
-    rest.paste(Image.new(image.mode, (area[2] - area[0], area[3] - area[1])), area)
-    return rest, part
 
 
 def outlined(image, width=2):
