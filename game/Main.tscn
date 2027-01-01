@@ -22,6 +22,7 @@
 [ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="20"]
 [ext_resource type="Script" path="res://world/FoundationView.cs" id="21"]
 [ext_resource type="Script" path="res://world/SedimentView.cs" id="22"]
+[ext_resource type="Script" path="res://base/DecorationView.cs" id="23"]
 
 [sub_resource type="ShaderMaterial" id="Overlay"]
 shader = ExtResource("15")
@@ -41,6 +42,12 @@ script = ExtResource("2")
 [node name="BackWall" type="TileMapLayer" parent="World"]
 modulate = Color(0.36, 0.33, 0.32, 1)
 collision_enabled = false
+
+[node name="Decorations" type="Node2D" parent="World"]
+modulate = Color(0.72, 0.73, 0.77, 1)
+texture_filter = 4
+script = ExtResource("23")
+Lit = ExtResource("12")
 
 [node name="Foundations" type="Node2D" parent="World"]
 modulate = Color(0.6, 0.6, 0.62, 1)

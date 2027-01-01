@@ -77,7 +77,7 @@ public class StartingBaseTests
         var materials = MaterialCatalog.Load();
         var world = TestMap.Load().Generate(materials);
 
-        Assert.Throws<InvalidDataException>(() => broken.Build(world, materials["seawater"], FixtureCatalog.Load()));
+        Assert.Throws<InvalidDataException>(() => broken.Build(world, materials["seawater"], FixtureCatalog.Load(), DecorationCatalog.Load()));
     }
 
     private bool IsDry(TilePosition tile) => _site.World[tile].IsDry(_site.World.Materials);

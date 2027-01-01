@@ -42,6 +42,7 @@ Presentation reads simulation state and never owns it.
 - `BaseLayout` reads the plan in `starting_base.json` and builds it over the flattest stretch of seabed, without touching the ground. It checks the plan first, for example that every fixture has a floor.
 - Hull and air are ordinary tiles. Machines and furniture are fixtures: `ResearchBase` holds them, and they are not tiles. There are few of them, so each one is a sprite node.
 - `ResearchBase.IsReserved` protects tiles that must not be dug or filled, because a fixture needs them or they belong to the water lock.
+- `Decorations` are equipment on the outside of the hull that does nothing. Digging at one destroys it, and so does building where it is or removing structure that holds it. They reserve no tiles and block nobody. `DecorationView` draws them behind the hull and turns a destroyed one into `Debris`.
 - `WaterLock` never has both hatches open. It moves its air into a tank while it floods, so no air is lost. Its water comes from the open sea, which counts as endless. A closed hatch is not a solid tile, so a future flow simulation must ask the lock whether a hatch is open.
 - A `Fixture` is made of parts, such as `Upkeep`, `Reactor`, `Battery`, `OxygenSynthesizer` and `PlantPot`. It gets the parts that its entry in `fixtures.json` lists, so a larger battery or another reactor is only a new entry.
 - `Fixture.State` says whether a machine is off, idle, operating or broken. It is worked out in the simulation, and views only read it.

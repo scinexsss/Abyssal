@@ -11,7 +11,7 @@ using Godot;
 namespace Abyssal.Building;
 
 /// <summary>
-/// Lets the player dig and place tiles with the mouse, within a fixed area around their character,
+/// Lets the player dig and place tiles and destroy decorations with the mouse, within a fixed area around their character,
 /// and outlines the tile under the pointer.
 /// </summary>
 public partial class BuildTool : Node2D
@@ -58,7 +58,11 @@ public partial class BuildTool : Node2D
             // What an edit removes or displaces leaves the world until there is an inventory and flowing water.
             if (IsHeldOrClicked("dig"))
             {
-                _world.TryDig(tile, out _);
+                // A decoration takes the hit for what is behind it.
+                if (!_base.Decorations.TryDestroy(tile))
+                {
+                    _world.TryDig(tile, out _);
+                }
             }
             else if (IsHeldOrClicked("place") && !IsOccupied(tile))
             {

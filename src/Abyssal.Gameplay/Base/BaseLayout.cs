@@ -42,6 +42,10 @@ public sealed record BaseLayout
     public required string[] Rows { get; init; }
 
     public required FixturePlan[] Fixtures { get; init; }
+
+    /// <summary>What decorates the outside. It may reach past the plan on every side.</summary>
+    public required DecorationPlan[] Decorations { get; init; }
+
     public required WaterLockPlan WaterLock { get; init; }
     public required TilePosition PlayerStart { get; init; }
 
@@ -55,9 +59,12 @@ public sealed record BaseLayout
     /// <param name="world">The world to build in.</param>
     /// <param name="ocean">The liquid around the base, which also fills its water lock.</param>
     /// <param name="catalog">The kinds of fixtures the plan refers to.</param>
-    public ResearchBase Build(TileWorld world, TileMaterial ocean, FixtureCatalog catalog)
+    /// <param name="decorations">The kinds of decorations it refers to.</param>
+    public ResearchBase Build(
+        TileWorld world, TileMaterial ocean, FixtureCatalog catalog, DecorationCatalog decorations)
     {
         Validate(catalog);
+        ValidateDecorations(catalog, decorations);
         var origin = FindSite(world);
         BuildTiles(world, ocean, origin);
 
@@ -82,6 +89,9 @@ public sealed record BaseLayout
             ],
             waterLock,
             new BaseAir(world, world.Materials[Oxygen], roomTiles),
+            new Base.Decorations(
+                world,
+                Decorations.Select(plan => new Decoration(decorations[plan.Decoration], plan.Area(decorations).Offset(origin)))),
             OnSite(PlayerStart));
 
         TilePosition OnSite(TilePosition tile) => new(tile.X + origin.X, tile.Y + origin.Y);
@@ -202,6 +212,24 @@ public sealed record BaseLayout
         }
     }
 
+    private void ValidateDecorations(FixtureCatalog catalog, DecorationCatalog decorations)
+    {
+        for (var i = 0; i < Decorations.Length; i++)
+        {
+            var name = Decorations[i].Decoration;
+            var area = Decorations[i].Area(decorations);
+            var heldBy = decorations[name].HeldBy(area);
+            Require(IsInside(heldBy) && heldBy.Tiles().All(tile => IsSolid(At(tile))), $"The {name} has nothing to hold it.");
+            Require(
+                area.Tiles().All(tile => !IsInside(new(tile.X, tile.Y, 1, 1)) || At(tile) == SeaTile),
+                $"The {name} must be outside the base.");
+            Require(
+                Fixtures.All(fixture => !area.Overlaps(fixture.Area(catalog)))
+                    && Decorations.Skip(i + 1).All(other => !area.Overlaps(other.Area(decorations))),
+                $"The {name} overlaps something else.");
+        }
+    }
+
     private static bool IsSolid(char tile) => tile is HullTile or LampTile;
 
     private char At(TilePosition tile) => Rows[tile.Y][tile.X];
@@ -232,6 +260,15 @@ public sealed record BaseLayout
         public required int Y { get; init; }
 
         internal TileArea Area(FixtureCatalog catalog) => new(X, Y, catalog[Fixture].Width, catalog[Fixture].Height);
+    }
+
+    public sealed record DecorationPlan
+    {
+        public required string Decoration { get; init; }
+        public required int X { get; init; }
+        public required int Y { get; init; }
+
+        internal TileArea Area(DecorationCatalog catalog) => new(X, Y, catalog[Decoration].Width, catalog[Decoration].Height);
     }
 
     /// <summary>A ladder that is as long as the site needs.</summary>

@@ -11,12 +11,14 @@ public sealed class ResearchBase
     private readonly HashSet<TilePosition> _structure;
 
     internal ResearchBase(
-        IEnumerable<TilePosition> structure, IReadOnlyList<Fixture> fixtures, WaterLock waterLock, BaseAir air, TilePosition playerStart)
+        IEnumerable<TilePosition> structure, IReadOnlyList<Fixture> fixtures, WaterLock waterLock, BaseAir air,
+        Decorations decorations, TilePosition playerStart)
     {
         _structure = [.. structure];
         Fixtures = fixtures;
         WaterLock = waterLock;
         Air = air;
+        Decorations = decorations;
         Power = new PowerGrid(fixtures.Select(fixture => fixture.Battery).OfType<Battery>());
         PlayerStart = playerStart;
 
@@ -32,6 +34,8 @@ public sealed class ResearchBase
     public WaterLock WaterLock { get; }
 
     public BaseAir Air { get; }
+
+    public Decorations Decorations { get; }
 
     public PowerGrid Power { get; }
 
