@@ -11,7 +11,7 @@ namespace Abyssal.Lighting;
 /// </summary>
 public sealed class TileLight
 {
-    private const float OpenStep = 0.91f;
+    private const float OpenStep = 0.885f;
     private const float SolidStep = 0.66f;
 
     // Each round carries light around one more kind of bend. Two are enough for caves and rooms.

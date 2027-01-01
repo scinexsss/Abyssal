@@ -1,10 +1,11 @@
+using System.Collections.Generic;
 using Abyssal.Simulation.World;
 
 namespace Abyssal.World;
 
 /// <summary>
-/// The rock seen behind caves and dug tunnels. It is scenery: it is worked out once from the world's
-/// starting state, never changes, and the simulation does not know about it.
+/// The rock seen behind caves and dug tunnels, and the wall behind rooms. It is scenery: it is set up
+/// once from the world's starting state, and the simulation does not know about it.
 /// </summary>
 public sealed class BackWall
 {
@@ -22,9 +23,18 @@ public sealed class BackWall
             TileMaterial? material = null;
             for (var y = 0; y < height; y++)
             {
-                material = world[new(x, y)].Main(MaterialPhase.Solid, world.Materials) ?? material;
+                material = world.SolidAt(new(x, y)) ?? material;
                 _materials[y * _width + x] = material;
             }
+        }
+    }
+
+    /// <summary>Puts a wall behind some tiles. Do this before the wall is drawn.</summary>
+    public void Cover(IEnumerable<TilePosition> tiles, TileMaterial material)
+    {
+        foreach (var tile in tiles)
+        {
+            _materials[tile.Y * _width + tile.X] = material;
         }
     }
 

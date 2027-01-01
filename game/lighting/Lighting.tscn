@@ -1,12 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://lighting/WorldLighting.cs" id="1"]
-[ext_resource type="Shader" path="res://lighting/lighting.gdshader" id="2"]
+[ext_resource type="Shader" path="res://lighting/haze.gdshader" id="2"]
 
 [sub_resource type="ShaderMaterial" id="Material"]
 shader = ExtResource("2")
 
 [node name="Lighting" type="ColorRect"]
 material = SubResource("Material")
+z_index = 3
 mouse_filter = 2
 script = ExtResource("1")

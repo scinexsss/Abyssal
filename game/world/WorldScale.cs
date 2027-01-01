@@ -1,3 +1,4 @@
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 using Godot;
 
@@ -13,6 +14,9 @@ public static class WorldScale
 
     public static Rect2 RectOf(TilePosition tile) =>
         new(tile.X * PixelsPerTile, tile.Y * PixelsPerTile, PixelsPerTile, PixelsPerTile);
+
+    public static Rect2 RectOf(TileArea area) =>
+        new(area.X * PixelsPerTile, area.Y * PixelsPerTile, area.Width * PixelsPerTile, area.Height * PixelsPerTile);
 
     public static Vector2 CenterOf(TilePosition tile) => RectOf(tile).GetCenter();
 }

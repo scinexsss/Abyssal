@@ -74,6 +74,13 @@ public struct TileContents
         MathF.Max(0, 1 - FractionOf(MaterialPhase.Solid, materials) - FractionOf(MaterialPhase.Liquid, materials));
 
     /// <summary>
+    /// Whether someone here stands in gas instead of floating. A tile without gas is not dry even
+    /// when it is empty, because water would rush in.
+    /// </summary>
+    public readonly bool IsDry(MaterialCatalog materials) =>
+        Main(MaterialPhase.Gas, materials) is not null && FractionOf(MaterialPhase.Liquid, materials) < 0.5f;
+
+    /// <summary>
     /// The material of one phase with the most mass, or null if the tile has none of that phase.
     /// </summary>
     public readonly TileMaterial? Main(MaterialPhase phase, MaterialCatalog materials)
@@ -120,6 +127,27 @@ public struct TileContents
         _masses[_count] = kilograms;
         _count++;
         return true;
+    }
+
+    /// <summary>A copy with the given mass of one material, whatever it held of it before.</summary>
+    public readonly TileContents With(TileMaterial material, float kilograms)
+    {
+        var copy = default(TileContents);
+        for (var i = 0; i < _count; i++)
+        {
+            if (_materials[i] != material.Index)
+            {
+                copy._materials[copy._count] = _materials[i];
+                copy._masses[copy._count++] = _masses[i];
+            }
+        }
+
+        if (kilograms > 0 && !copy.TryAdd(material, kilograms))
+        {
+            throw new InvalidOperationException($"The tile has no room for {material.Name}.");
+        }
+
+        return copy;
     }
 
     private readonly int Find(byte materialIndex)

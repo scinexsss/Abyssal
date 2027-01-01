@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://lighting/lit.tres" id="1"]
+[ext_resource type="Texture2D" path="res://base/fixtures/suit_locker.png" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/suit_locker_relief.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/suit_locker_glow.png" id="4"]
+[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="5"]
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("2")
+normal_texture = ExtResource("3")
+
+[node name="SuitLocker" type="Node2D"]
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("1")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -256)
+
+[node name="Glow" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("4")
+centered = false
+offset = Vector2(0, -256)
+
+[node name="Light" type="Node2D" parent="."]
+position = Vector2(48, -48)
+script = ExtResource("5")
+Color = Color(1, 0.8, 0.55, 1)
+Brightness = 0.6

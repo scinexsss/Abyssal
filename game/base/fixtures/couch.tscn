@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://lighting/lit.tres" id="1"]
+[ext_resource type="Texture2D" path="res://base/fixtures/couch.png" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/couch_relief.png" id="3"]
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("2")
+normal_texture = ExtResource("3")
+
+[node name="Couch" type="Node2D"]
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("1")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -256)

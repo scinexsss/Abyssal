@@ -7,6 +7,36 @@ This is Zach's vision for the game, recorded on 2026-12-31. It describes intent:
 - The world is seen from the side, as in Oxygen Not Included.
 - The player can only edit what is within the camera view around their character, much like Terraria.
 
+## Story and start
+
+- The game is set on an alien planet that is entirely ocean. The player and crew are its first pioneers, sent to harness the planet's resources.
+- They have no contact with the outside world, because no signal gets through the ocean.
+- A new game starts inside a small research base that is already established. It has:
+
+| Part | Purpose |
+| --- | --- |
+| Organic reactor | Powers the base from organic material that the player harvests, such as fish and plants |
+| 2 medium batteries | Store power |
+| Small oxygen synthesizer | Uses power to take breathable oxygen out of the surrounding water |
+| 2 medium and 2 small plant pots | Sea grass is already growing in them |
+| 3 beds | One for the player and two for the crew |
+| Break room | Comfort stations, such as a couch, where the player and crew sit during breaks |
+| Water lock with diving suits | The way in and out |
+| Oxygen refill station | Stands outside, and refills oxygen while someone is out there |
+
+The machines need regular maintenance. Zach's words could mean the reactor and batteries as well as the synthesizer, and this assumes all of them.
+
+All of it works except the beds. Fish and wild plants cannot be harvested yet, only the sea grass in the pots, and the crew are not on the map.
+
+These rules fill gaps in the description and are easy to change:
+
+- The reactor and synthesizer wear out while they run, and batteries all the time. A machine stops when nothing is left of its condition. Maintenance takes a few seconds beside it.
+- Machines run on what the batteries hold, and the reactor only recharges them. Without a working battery the base has no power.
+- The lamps need no power, and exhaled carbon dioxide leaves the base unnoticed.
+- The refill station uses the base's power to take oxygen out of the sea, like the synthesizer. A suit that is hung up is refilled from the base's air.
+- A character without air holds their breath, then loses health, at the crew's rates. At no health they wake up in the bunk room, fully recovered. The base keeps running meanwhile.
+- Sitting down has no effect yet.
+
 ## Visual direction
 
 This describes a concept picture that Zach shared as roughly the look they want. Treat it as a direction, not a specification. The picture itself is not in the repository.
@@ -68,9 +98,8 @@ Do not build these from the picture alone. Zach has not asked for them:
 
 - Pausing and changing the game speed, and a day and time cycle
 - A submarine or other vehicle
-- A communications dish and a domed control room
-- Growing plants for food, a medical bay, bunk rooms and gas storage
-- A large reactor-like machine as a power source
+- A communications dish and a domed control room. A dish would not fit the story as it stands, because no signal gets through the ocean.
+- Growing plants for food, a medical bay and gas storage
 - Large sea creatures and hydrothermal vents that affect play, instead of being scenery
 - What each of the six left-hand buttons opens
 
@@ -116,6 +145,6 @@ Zach will specify which tools, gear and stations are unlocked. Those in `crew.js
 - Which contents can share a tile, and does pressure apply to gases as well as liquids?
 - How far does the player's editing range reach, and does it change with zoom or screen size?
 - How far can the camera zoom out? The concept picture shows the whole base, while editing is limited to the view around the character.
-- What can be customized on the player's character, and does the character have the same needs as the crew?
+- What can be customized on the player's character, and does the character have the same needs as the crew? Currently only oxygen and health.
 - What happens when a crew member's needs are not met?
 - How are skill points earned, and is there a limit per crew member? Currently they come from time spent working, up to a limit.

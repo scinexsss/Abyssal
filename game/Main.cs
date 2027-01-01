@@ -1,4 +1,8 @@
+using Abyssal.Base;
 using Abyssal.Building;
+using Abyssal.Gameplay.Base;
+using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Player;
 using Abyssal.Lighting;
 using Abyssal.Ocean;
 using Abyssal.Player;
@@ -9,41 +13,42 @@ using Godot;
 
 namespace Abyssal;
 
-/// <summary>Creates the world and connects the scene's parts to it.</summary>
+/// <summary>Creates the world and the starting base, connects the scene's parts to them and advances them.</summary>
 public partial class Main : Node2D
 {
-    // How far above the seabed the player starts, in tiles.
-    private const int StartHeight = 4;
+    private ResearchBase _base = null!;
 
     public override void _Ready()
     {
         var materials = MaterialCatalog.Load();
         var map = TestMap.Load();
         var world = map.Generate(materials);
+
+        // The back wall continues the ground downward, so it must not see the hull as ground.
         var backWall = new BackWall(world);
+        var layout = BaseLayout.Load();
+        _base = layout.Build(world, materials[map.Ocean], FixtureCatalog.Load());
+        backWall.Cover(_base.Structure, materials[layout.Hull]);
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
         var player = GetNode<PlayerCharacter>("Player");
-        player.Position = WorldScale.CenterOf(FindStart(world));
-        player.LimitCameraTo(world.Width, world.Height);
+        player.Setup(
+            world,
+            _base,
+            new PlayerState(PlayerSettings.Load(), CrewDefinitions.LoadDefault(), world, materials[layout.Oxygen], _base));
 
-        GetNode<TileWorldView>("World").Show(world, backWall);
+        var view = GetNode<TileWorldView>("World");
+        view.Show(world, backWall, _base.WaterLock);
+        GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view);
+        GetNode<BaseView>("Base").Show(_base);
         GetNode<OceanBackground>("Ocean").Setup(player.Position.Y);
-        GetNode<WorldLighting>("Lighting").Setup(world, backWall, player);
+        GetNode<WorldLighting>("Lighting").Setup(world, backWall);
+        var controls = GetNode<FixtureControls>("FixtureControls");
+        controls.Setup(_base, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
-        buildTool.Setup(world, player);
-        GetNode<Hud>("Hud").Setup(world, pressure, buildTool);
+        buildTool.Setup(world, _base, player);
+        GetNode<Hud>("Hud").Setup(world, _base, player.State, pressure, buildTool, controls);
     }
 
-    private static TilePosition FindStart(TileWorld world)
-    {
-        var x = world.Width / 2;
-        var y = 0;
-        while (y < world.Height - 1 && world[new(x, y)].Main(MaterialPhase.Solid, world.Materials) is null)
-        {
-            y++;
-        }
-
-        return new TilePosition(x, Mathf.Max(1, y - StartHeight));
-    }
+    public override void _PhysicsProcess(double delta) => _base.Advance(delta);
 }

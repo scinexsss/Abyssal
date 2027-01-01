@@ -8,6 +8,7 @@ namespace Abyssal.World;
 /// Builds the tile set for every material. Each material is one atlas source whose id is the
 /// material's index. A solid is painted by its shader material in <c>world/solids</c>, and one
 /// without that file gets a plain surface in its own color, so new materials appear without new art.
+/// Structural materials only collide here, because <see cref="HullView"/> draws them.
 /// </summary>
 public static class MaterialTileSet
 {
@@ -56,6 +57,9 @@ public static class MaterialTileSet
             var color = Color.FromHtml(material.Color);
             switch (material.Phase)
             {
+                case MaterialPhase.Solid when material.IsStructural:
+                    AddCollision(AddSource(tileSet, material, ImageTexture.CreateFromImage(CreateImage(1, 1))));
+                    break;
                 case MaterialPhase.Solid:
                     AddSolid(tileSet, material, outlines);
                     break;
@@ -84,6 +88,9 @@ public static class MaterialTileSet
 
     public static Vector2I GasTile => Vector2I.Zero;
 
+    /// <summary>The invisible tile that structural materials collide with.</summary>
+    public static Vector2I StructuralTile => Vector2I.Zero;
+
     private static TileSetAtlasSource AddSource(TileSet tileSet, TileMaterial material, Texture2D texture)
     {
         var source = new TileSetAtlasSource
@@ -107,15 +114,23 @@ public static class MaterialTileSet
 
     private static void AddSolid(TileSet tileSet, TileMaterial material, Texture2D outlines)
     {
-        const float Half = Size / 2f;
-        Vector2[] square = [new(-Half, -Half), new(Half, -Half), new(Half, Half), new(-Half, Half)];
-
         var source = AddSource(tileSet, material, outlines);
+        AddCollision(source);
         var surface = LoadSurface(material);
         for (var i = 0; i < source.GetTilesCount(); i++)
         {
+            source.GetTileData(source.GetTileId(i), 0).Material = surface;
+        }
+    }
+
+    /// <summary>Makes every tile of a source solid to its edges.</summary>
+    private static void AddCollision(TileSetAtlasSource source)
+    {
+        const float Half = Size / 2f;
+        Vector2[] square = [new(-Half, -Half), new(Half, -Half), new(Half, Half), new(-Half, Half)];
+        for (var i = 0; i < source.GetTilesCount(); i++)
+        {
             var data = source.GetTileData(source.GetTileId(i), 0);
-            data.Material = surface;
             data.AddCollisionPolygon(0);
             data.SetCollisionPolygonPoints(0, 0, square);
         }

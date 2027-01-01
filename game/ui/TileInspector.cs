@@ -1,24 +1,31 @@
 using System.Text;
 using Abyssal.Building;
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 using Godot;
 
 namespace Abyssal.Ui;
 
-/// <summary>Lists what is in the tile under the pointer.</summary>
+/// <summary>Names the fixture and lists what is in the tile under the pointer.</summary>
 public partial class TileInspector : PanelContainer
 {
-    private Label _label = null!;
+    private Label _name = null!;
+    private Label _description = null!;
+    private Label _contents = null!;
+    private ResearchBase _base = null!;
     private TileWorld _world = null!;
     private TilePressure _pressure = null!;
     private BuildTool _buildTool = null!;
     private TilePosition? _shownTile;
     private long _shownRevision = -1;
 
-    public void Setup(TileWorld world, TilePressure pressure, BuildTool buildTool)
+    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool)
     {
-        _label = GetNode<Label>("Label");
+        _name = GetNode<Label>("Rows/Name");
+        _description = GetNode<Label>("Rows/Description");
+        _contents = GetNode<Label>("Rows/Contents");
         _world = world;
+        _base = researchBase;
         _pressure = pressure;
         _buildTool = buildTool;
     }
@@ -36,12 +43,16 @@ public partial class TileInspector : PanelContainer
         Visible = tile is not null;
         if (tile is { } position)
         {
-            _label.Text = Describe(position);
+            var fixture = _base.FixtureAt(position)?.Definition;
+            _name.Visible = _description.Visible = fixture is not null;
+            _name.Text = fixture?.Name;
+            _description.Text = fixture?.Description;
+            _contents.Text = DescribeContents(position);
             ResetSize();
         }
     }
 
-    private string Describe(TilePosition position)
+    private string DescribeContents(TilePosition position)
     {
         var tile = _world[position];
         var text = new StringBuilder();

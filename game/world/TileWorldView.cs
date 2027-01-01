@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Abyssal.Gameplay.Base;
 using Abyssal.Simulation.World;
 using Godot;
 
@@ -7,7 +8,7 @@ namespace Abyssal.World;
 
 /// <summary>
 /// Draws a <see cref="TileWorld"/> with one tile map layer per phase, in front of a <see cref="BackWall"/>,
-/// updating only changed tiles.
+/// updating only changed tiles. Structural materials are left to its <see cref="HullView"/>.
 /// </summary>
 public partial class TileWorldView : Node2D
 {
@@ -30,8 +31,13 @@ public partial class TileWorldView : Node2D
     private TileMapLayer _gas = null!;
     private TileMapLayer _liquid = null!;
     private TileMapLayer _solid = null!;
+    private HullView _hull = null!;
+    private BackWall _wallBehind = null!;
     private TileWorld? _world;
     private Func<TilePosition, TileMaterial?> _solidAt = null!;
+
+    /// <summary>Raised after tiles changed and were drawn, with their positions. The list is reused.</summary>
+    public event Action<IReadOnlyList<TilePosition>>? TilesChanged;
 
     public override void _Ready()
     {
@@ -39,13 +45,14 @@ public partial class TileWorldView : Node2D
         _gas = GetNode<TileMapLayer>("Gas");
         _liquid = GetNode<TileMapLayer>("Liquid");
         _solid = GetNode<TileMapLayer>("Solid");
+        _hull = GetNode<HullView>("Hull");
     }
 
     /// <summary>
     /// Starts showing a new world. All of its tiles count as changed after it is generated, so the
     /// first update draws the whole map.
     /// </summary>
-    public void Show(TileWorld world, BackWall backWall)
+    public void Show(TileWorld world, BackWall backWall, WaterLock waterLock)
     {
         var tileSet = MaterialTileSet.Create(world.Materials);
         foreach (var layer in new[] { _backWall, _gas, _liquid, _solid })
@@ -55,7 +62,9 @@ public partial class TileWorldView : Node2D
         }
 
         _world = world;
-        _solidAt = position => SolidAt(world, position);
+        _wallBehind = backWall;
+        _solidAt = world.SolidAt;
+        _hull.Setup(world, backWall, [waterLock.InnerHatch, waterLock.OuterHatch]);
         DrawBackWall(world, backWall);
         DrawChanges(world);
     }
@@ -95,8 +104,11 @@ public partial class TileWorldView : Node2D
             if (world.Contains(position))
             {
                 DrawSolid(world, position);
+                _hull.Redraw(position);
             }
         }
+
+        TilesChanged?.Invoke(_changes);
     }
 
     private void DrawFluids(TileWorld world, TilePosition position)
@@ -106,13 +118,19 @@ public partial class TileWorldView : Node2D
 
         var liquid = tile.Main(MaterialPhase.Liquid, world.Materials);
         var fraction = tile.FractionOf(MaterialPhase.Liquid, world.Materials);
-        SetCell(_liquid, position, liquid, MaterialTileSet.LiquidTile(fraction));
+
+        // The ocean behind the world already looks like water, so full tiles in front of it add nothing.
+        var isOpenOcean = fraction >= 1 && _wallBehind[position] is null;
+        SetCell(_liquid, position, isOpenOcean ? null : liquid, MaterialTileSet.LiquidTile(fraction));
     }
 
     private void DrawSolid(TileWorld world, TilePosition position)
     {
-        var solid = SolidAt(world, position);
-        SetCell(_solid, position, solid, SolidTile(world, position, solid, _solidAt));
+        var solid = world.SolidAt(position);
+        var tile = solid is { IsStructural: true }
+            ? MaterialTileSet.StructuralTile
+            : SolidTile(world, position, solid, _solidAt);
+        SetCell(_solid, position, solid, tile);
     }
 
     private void DrawBackWall(TileWorld world, BackWall backWall)
@@ -124,7 +142,7 @@ public partial class TileWorldView : Node2D
             {
                 // Outlined like the solids that started in front of it, so that it never shows around them.
                 var position = new TilePosition(x, y);
-                var material = backWall[position];
+                var material = backWall[position] is { IsStructural: false } natural ? natural : null;
                 SetCell(_backWall, position, material, SolidTile(world, position, material, wallAt));
             }
         }
@@ -163,13 +181,11 @@ public partial class TileWorldView : Node2D
 
     /// <summary>
     /// A solid is outlined against open space, and against materials listed before it in the data
-    /// file. That way only one of two touching materials draws the line between them.
+    /// file. That way only one of two touching materials draws the line between them. Structure has no
+    /// line of its own, so what touches it draws one.
     /// </summary>
     private static bool IsOutlined(TileMaterial solid, TileMaterial? neighbor) =>
-        neighbor is null || neighbor.Index < solid.Index;
-
-    private static TileMaterial? SolidAt(TileWorld world, TilePosition position) =>
-        world[position].Main(MaterialPhase.Solid, world.Materials);
+        neighbor is null || neighbor.IsStructural || neighbor.Index < solid.Index;
 
     private static void SetCell(TileMapLayer layer, TilePosition position, TileMaterial? material, Vector2I tile)
     {

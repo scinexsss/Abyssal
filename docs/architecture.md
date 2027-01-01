@@ -1,6 +1,6 @@
 # Architecture
 
-These are the design decisions for Abyssal. The project structure exists; the tile world is built, and the other systems listed below are planned.
+These are the design decisions for Abyssal. The project structure exists; the tile world and the starting base are built, and the other systems listed below are planned.
 
 ## The most important rule
 
@@ -37,15 +37,33 @@ Presentation reads simulation state and never owns it.
 - Placing a block pushes out only the liquid and gas that no longer fit. `TryPlace` and `TryDig` return what left the tile. The game currently discards it, so mass is lost there until an inventory and flowing water exist.
 - `BuildTool` limits editing to a fixed number of tiles around the character, whatever the zoom or window size.
 
+## Starting base
+
+- `BaseLayout` reads the plan in `starting_base.json` and builds it over the flattest stretch of seabed, on legs that reach down to the ground. It checks the plan first, for example that every fixture has a floor.
+- Hull and air are ordinary tiles. Machines and furniture are fixtures: `ResearchBase` holds them, and they are not tiles. There are few of them, so each one is a sprite node.
+- `ResearchBase.IsReserved` protects tiles that must not be dug or filled, because a fixture needs them or they belong to the water lock.
+- `WaterLock` never has both hatches open. It moves its air into a tank while it floods, so no air is lost. Its water comes from the open sea, which counts as endless. A closed hatch is not a solid tile, so a future flow simulation must ask the lock whether a hatch is open.
+- A `Fixture` is made of parts, such as `Upkeep`, `Reactor`, `Battery`, `OxygenSynthesizer` and `PlantPot`. It gets the parts that its entry in `fixtures.json` lists, so a larger battery or another reactor is only a new entry.
+- `Fixture.State` says whether a machine is off, idle, operating or broken. It is worked out in the simulation, and views only read it.
+- `PowerGrid` is the batteries together: reactors store energy in it and machines draw from it. There are no wires yet.
+- `BaseAir` counts the oxygen of all rooms as one supply, because gas does not flow yet. The tiles hold it, and are updated only after a change of 1%, since every changed tile is drawn and lit again. The gas simulation should replace this class.
+- `PlayerState` holds the character's health, breath, suit tank and organic material. The Godot character only shows it.
+- `Main` advances the base from Godot's fixed physics step, 60 times a second.
+- The character walks where `TileContents.IsDry` is true and swims elsewhere. An empty tile counts as wet, because water would rush in once it flows.
+
 ## Data files
 
-Materials, map settings and balancing values are JSON files embedded in the assembly that uses them, in its `Data/` folder. `DataFile` reads them and rejects unknown or missing fields. Tuning for a Godot node, such as the character's speed, is an exported property on that node.
+Materials, map settings and balancing values are JSON files embedded in the assembly that uses them, in its `Data/` folder or beside the feature it belongs to. `DataFile` reads them and rejects unknown or missing fields. Tuning for a Godot node, such as the character's speed, is an exported property on that node.
 
 ## Displaying tiles
 
 - `TileWorldView` has one layer each for gas, liquid and solid, in front of a layer for the back wall. `BackWall` is the rock seen inside caves. It is scenery worked out from the world's starting state, so digging reveals it and never changes it. Tiles without a back wall show the open ocean.
 - Solids are painted by `solid.gdshader`. The surface texture runs on across tiles, and the outline and rounded corners come from a shared atlas that holds one tile for each combination of eight neighbors. Between two solids, the one listed later in `materials.json` draws the line.
-- Collision stays square. Only the drawing is rounded.
+- Materials marked `structural` are drawn by `HullView` instead, a quarter of a tile at a time. Each quarter picks its piece by what is beside it, above or below it and past its corner: more structure, a room or the sea. Quarters need 11 shapes, where whole tiles would need one for each combination of eight neighbors. An open tile with a structural back wall is a room, and everything else that is not structure is the sea.
+- `HullView` also draws the panels behind rooms, the shadows of solids on them, and trim such as braces and lamps, which is in front of characters. `HullTileSet` describes the sheets and must match the scripts in `art/blender` that render them.
+- Collision stays square and with the solid layer. Only the drawing is shaped.
+- A changed tile redraws itself and its eight neighbors. On a cloud machine, a debug build took 0.1 ms for an edit and 100 ms for the whole map at the start.
+- `SeabedScenery` scatters plants and rocks that are pictures only. It listens to `TileWorldView.TilesChanged` to remove what loses its ground.
 - Use several `TileMapLayer` nodes, one per visual purpose, such as background, walls and pipes.
 - Godot already batches `TileMapLayer` updates at the end of each frame. Avoid calling `update_internals()`, which forces an immediate and expensive update.
 - Update changed cells only, never the whole map.
@@ -53,10 +71,16 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 
 ## Light and ocean
 
-- `WorldLighting` lights the tiles in view and a margin around them, then `lighting.gdshader` multiplies everything drawn below the interface by the result. Artwork is therefore painted as if fully lit.
+- `WorldLighting` lights the tiles in view and a margin around them, and hands the result to all shaders as a small texture. Every shader that draws something in the world includes `light.gdshaderinc` and applies the light itself, so artwork is painted as if fully lit. Anything drawn without such a shader, such as a screen, glows.
+- Surfaces with a relief texture catch light from the direction in which it gets brighter. Use `lit.tres` for ordinary sprites and `swaying.tres` for plants.
 - `TileLight` spreads the light tile by tile, so lamps need no light nodes and there is no limit on their number. It runs only when a tile, the character or the view changes, and took 2 to 4 ms in a debug build on a cloud machine at normal and lowest zoom. If larger views make that too slow, relight only the changed part.
-- Any material with a `light` color in `materials.json` is a lamp. The character's helmet is the other light, and the ocean lights every tile that has no back wall and no solid.
+- Any material with a `light` color in `materials.json` is a lamp. A `LightPoint` node is a light that can move or switch off, such as a helmet lamp or a machine's screen. The ocean lights every tile that has no back wall and no solid.
 - `ocean.gdshader` draws the whole ocean background from the camera position. It is scenery, and its vents have no effect on the simulation.
+
+## Characters and machines
+
+- `CharacterRig` draws a person from jointed parts, and any outfit with the same parts works with every movement. It only shows what it is told, so crew members can use it as the player does.
+- `BaseView` shows `base/fixtures/<id>.tscn` for each fixture. A scene whose root is a `FixtureArt` is told what the fixture does: `MachineArt` turns a machine's state into moving parts, flames, screens and an indicator lamp, and `PlantPotArt` grows the plants.
 
 ## Crew
 

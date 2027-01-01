@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://base/MachineArt.cs" id="1"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor_relief.png" id="4"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor_rotor.png" id="5"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor_rotor_relief.png" id="6"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor_glow.png" id="7"]
+[ext_resource type="Texture2D" path="res://base/fixtures/organic_reactor_fire.png" id="8"]
+[ext_resource type="Texture2D" path="res://base/fixtures/indicator.tres" id="9"]
+[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="10"]
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
+
+[sub_resource type="CanvasTexture" id="Rotor"]
+diffuse_texture = ExtResource("5")
+normal_texture = ExtResource("6")
+
+[node name="OrganicReactor" type="Node2D" node_paths=PackedStringArray("Rotor", "Glow", "Flame", "Indicator", "Light")]
+script = ExtResource("1")
+Rotor = NodePath("Rotor")
+Glow = NodePath("Glow")
+Flame = NodePath("Flame")
+Indicator = NodePath("Indicator")
+Light = NodePath("Light")
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -384)
+
+[node name="Rotor" type="Sprite2D" parent="."]
+material = ExtResource("2")
+position = Vector2(105.28, -23.04)
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Rotor")
+
+[node name="Glow" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("7")
+centered = false
+offset = Vector2(0, -384)
+
+[node name="Flame" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("8")
+centered = false
+offset = Vector2(0, -384)
+
+[node name="Indicator" type="Sprite2D" parent="."]
+position = Vector2(112.96, -45.76)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("9")
+
+[node name="Light" type="Node2D" parent="."]
+position = Vector2(56, -36.8)
+script = ExtResource("10")
+Color = Color(1, 0.5, 0.2, 1)
+Brightness = 0.9

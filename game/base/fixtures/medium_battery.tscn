@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://base/MachineArt.cs" id="1"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="2"]
+[ext_resource type="Texture2D" path="res://base/fixtures/medium_battery.png" id="3"]
+[ext_resource type="Texture2D" path="res://base/fixtures/medium_battery_relief.png" id="4"]
+[ext_resource type="Texture2D" path="res://base/fixtures/medium_battery_glow.png" id="5"]
+[ext_resource type="Texture2D" path="res://base/fixtures/indicator.tres" id="6"]
+[ext_resource type="Script" path="res://lighting/LightPoint.cs" id="7"]
+
+[sub_resource type="CanvasTexture" id="Body"]
+diffuse_texture = ExtResource("3")
+normal_texture = ExtResource("4")
+
+[node name="MediumBattery" type="Node2D" node_paths=PackedStringArray("Charge", "Indicator", "Light")]
+script = ExtResource("1")
+Charge = NodePath("Charge")
+Indicator = NodePath("Indicator")
+Light = NodePath("Light")
+
+[node name="Body" type="Sprite2D" parent="."]
+material = ExtResource("2")
+scale = Vector2(0.25, 0.25)
+texture = SubResource("Body")
+centered = false
+offset = Vector2(0, -256)
+
+[node name="Charge" type="Sprite2D" parent="."]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("5")
+centered = false
+offset = Vector2(0, -256)
+region_enabled = true
+
+[node name="Indicator" type="Sprite2D" parent="."]
+position = Vector2(21.76, -50.56)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("6")
+
+[node name="Light" type="Node2D" parent="."]
+position = Vector2(16, -25.6)
+script = ExtResource("7")
+Color = Color(0.35, 0.8, 0.85, 1)
+Brightness = 0.3

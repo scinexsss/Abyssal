@@ -3,8 +3,8 @@
     { "id": "basalt", "name": "Basalt", "phase": "solid", "density": 2900, "placedFraction": 1.0, "color": "#565b66" },
     { "id": "dirt", "name": "Dirt", "phase": "solid", "density": 2650, "placedFraction": 0.72, "color": "#7a5e48" },
     { "id": "sand", "name": "Sand", "phase": "solid", "density": 2600, "placedFraction": 0.6, "color": "#a89670" },
-    { "id": "steel", "name": "Steel", "phase": "solid", "density": 7850, "placedFraction": 1.0, "color": "#7d868e" },
-    { "id": "lamp", "name": "Lamp", "phase": "solid", "density": 7850, "placedFraction": 1.0, "color": "#f0a040", "light": "#ff9c48" },
+    { "id": "steel", "name": "Steel", "phase": "solid", "density": 7850, "placedFraction": 1.0, "structural": true, "color": "#7d868e" },
+    { "id": "lamp", "name": "Lamp", "phase": "solid", "density": 7850, "placedFraction": 1.0, "structural": true, "color": "#f0a040", "light": "#ffc790" },
     { "id": "seawater", "name": "Seawater", "phase": "liquid", "density": 1025, "color": "#0e3a49" },
     { "id": "oxygen", "name": "Oxygen", "phase": "gas", "molarMass": 0.032, "color": "#9fc4d6" },
     { "id": "carbon_dioxide", "name": "Carbon dioxide", "phase": "gas", "molarMass": 0.044, "color": "#8a8378" }
