@@ -91,22 +91,22 @@ public class CrewSkillsTests
     }
 
     [Fact]
-    public void ExplorationRaisesOxygenCapacityAndSwimSpeed()
+    public void ExplorationRaisesOxygenCapacityAndSeabedSpeed()
     {
         var member = Crew.AddMember("Ada", At(0));
-        var (swim, walk) = (member.MoveSpeed(underwater: true), member.MoveSpeed(underwater: false));
+        var (seabed, walk) = (member.MoveSpeed(underwater: true), member.MoveSpeed(underwater: false));
 
         _colony.Teach(member, "diving", "deepLungs");
         _colony.Run(10);
 
-        Assert.True(member.MoveSpeed(underwater: true) > swim);
+        Assert.True(member.MoveSpeed(underwater: true) > seabed);
         Assert.Equal(walk, member.MoveSpeed(underwater: false));
         Assert.Equal(1.25 * CrewMember.FullLevel, member.NeedCapacity("oxygen"));
         Assert.Equal(member.NeedCapacity("oxygen"), member.NeedLevel("oxygen"), 6);
     }
 
     [Fact]
-    public void SwimmingTakesLongerThanWalking()
+    public void WalkingTheSeabedTakesLongerThanWalkingInside()
     {
         _colony.World.WaterStartsAt = 0;
         var member = Crew.AddMember("Ada", At(0));
@@ -114,7 +114,7 @@ public class CrewSkillsTests
 
         _colony.Run(20);
 
-        Assert.Equal(30, member.Position.X, 1.0);
+        Assert.Equal(24, member.Position.X, 1.0);
     }
 
     [Fact]

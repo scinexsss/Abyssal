@@ -6,8 +6,9 @@ using Abyssal.Simulation.World;
 namespace Abyssal.Gameplay.Crew;
 
 /// <summary>
-/// How a person can get around: walking, climbing ladders and steps of one tile in air, and swimming in
-/// every direction in water, which takes a suit. Nobody jumps down more than one tile.
+/// How a person can get around on foot: walking, climbing ladders, and climbing ledges. Water, which takes
+/// a suit, carries part of their weight, so ledges there can be two tiles high instead of one. Nobody
+/// goes down further than they can climb, so there is always a way back.
 /// </summary>
 internal sealed class PathFinder(TileWorld world, ResearchBase researchBase)
 {
@@ -21,14 +22,7 @@ internal sealed class PathFinder(TileWorld world, ResearchBase researchBase)
     {
         while (!routes.Reaches(target) && routes.Open.TryDequeue(out var tile))
         {
-            if (IsWet(tile))
-            {
-                ExploreWater(tile, routes);
-            }
-            else
-            {
-                ExploreAir(tile, routes);
-            }
+            Explore(tile, routes);
         }
 
         return routes.Reaches(target);
@@ -41,45 +35,23 @@ internal sealed class PathFinder(TileWorld world, ResearchBase researchBase)
     public bool CanEnter(TilePosition tile, bool wearsSuit) =>
         !IsSolid(tile) && !IsSolid(Above(tile)) && (wearsSuit || (!IsWet(tile) && !IsInLock(tile)));
 
-    private void ExploreWater(TilePosition tile, RouteMap routes)
+    private void Explore(TilePosition tile, RouteMap routes)
     {
-        for (var y = -1; y <= 1; y++)
+        var isSupported = IsSupported(tile);
+        if (!isSupported || researchBase.IsClimbable(tile) || researchBase.IsClimbable(Below(tile)))
         {
-            for (var x = -1; x <= 1; x++)
-            {
-                var next = new TilePosition(tile.X + x, tile.Y + y);
-                if (!world.Contains(next) || routes.Reaches(next))
-                {
-                    continue;
-                }
-
-                // Cutting a corner needs room on both sides of it.
-                var isDiagonal = x != 0 && y != 0;
-                if (!isDiagonal
-                    || (CanEnter(Beside(tile, x), true) && CanEnter(tile with { Y = next.Y }, true) && IsWet(next)))
-                {
-                    TryReach(tile, next, routes);
-                }
-            }
-        }
-    }
-
-    private void ExploreAir(TilePosition tile, RouteMap routes)
-    {
-        var below = Below(tile);
-        if (!IsSupported(tile) || researchBase.IsClimbable(tile) || researchBase.IsClimbable(below) || IsWet(below))
-        {
-            TryReach(tile, below, routes);
+            TryReach(tile, Below(tile), routes);
         }
 
-        if (!IsSupported(tile))
-        {
-            return;
-        }
-
-        if (researchBase.IsClimbable(tile))
+        if (isSupported && (researchBase.IsClimbable(tile) || (IsWet(tile) && IsBelowHighLedge(tile))))
         {
             TryReach(tile, Above(tile), routes);
+        }
+
+        // Someone on the way up a high ledge, or down from one, can only step onto it or sink.
+        if (!isSupported && !IsWet(tile))
+        {
+            return;
         }
 
         foreach (var side in (ReadOnlySpan<int>)[-1, 1])
@@ -93,12 +65,31 @@ internal sealed class PathFinder(TileWorld world, ResearchBase researchBase)
                     TryReach(tile, Above(beside), routes);
                 }
             }
-            else if (IsWet(beside) || IsSupported(beside) || IsSupported(Below(beside)))
+            else if (isSupported && HasGroundNear(beside))
             {
                 TryReach(tile, beside, routes);
             }
         }
     }
+
+    /// <summary>Whether a ledge of two tiles starts beside a tile, which takes rising one tile first.</summary>
+    private bool IsBelowHighLedge(TilePosition tile)
+    {
+        foreach (var side in (ReadOnlySpan<int>)[-1, 1])
+        {
+            var beside = Beside(tile, side);
+            if (IsSolid(beside) && IsSolid(Above(beside)) && !IsSolid(Above(Above(beside))))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Whether the drop from a tile is low enough to climb back up.</summary>
+    private bool HasGroundNear(TilePosition tile) =>
+        IsSupported(tile) || IsSupported(Below(tile)) || (IsWet(tile) && IsSupported(Below(Below(tile))));
 
     private void TryReach(TilePosition from, TilePosition tile, RouteMap routes)
     {
@@ -109,7 +100,7 @@ internal sealed class PathFinder(TileWorld world, ResearchBase researchBase)
     }
 
     private bool IsSupported(TilePosition tile) =>
-        IsSolid(Below(tile)) || researchBase.IsClimbable(tile) || researchBase.IsClimbable(Below(tile)) || IsWet(Below(tile));
+        IsSolid(Below(tile)) || researchBase.IsClimbable(tile) || researchBase.IsClimbable(Below(tile));
 
     /// <summary>The lock's chamber counts as dry, because its floor is the way through at any water level.</summary>
     private bool IsWet(TilePosition tile) =>

@@ -50,6 +50,11 @@ public partial class BaseView : Node2D
         var art = GD.Load<PackedScene>($"res://base/fixtures/{fixture.Definition.Id}.tscn").Instantiate<Node2D>();
         art.Position = new Vector2(area.Position.X, area.End.Y);
         AddChild(art);
+        if (art is LadderArt ladder)
+        {
+            ladder.Show(fixture.Area.Height);
+        }
+
         if (art is FixtureArt changing)
         {
             _changing.Add((fixture, changing));

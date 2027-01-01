@@ -31,7 +31,7 @@ public sealed class CrewMember : IPerson
     private readonly HashSet<string> _unlockedSkills = [];
     private readonly HashSet<string> _abilities = [];
     private readonly NeedDefinition _leisureNeed;
-    private double _swimSpeedFactor = 1;
+    private double _seabedSpeedFactor = 1;
     private double _experience;
     private int _pointsEarned;
 
@@ -176,7 +176,7 @@ public sealed class CrewMember : IPerson
         }
 
         _abilities.UnionWith(skill.Abilities);
-        _swimSpeedFactor += skill.SwimSpeedBonus;
+        _seabedSpeedFactor += skill.SeabedSpeedBonus;
     }
 
     /// <summary>Whether a task is open to them and their skills give them everything it needs.</summary>
@@ -190,7 +190,7 @@ public sealed class CrewMember : IPerson
 
     public double MoveSpeed(bool underwater) =>
         underwater
-            ? _definitions.Settings.SwimTilesPerSecond * _swimSpeedFactor
+            ? _definitions.Settings.SeabedTilesPerSecond * _seabedSpeedFactor
             : _definitions.Settings.WalkTilesPerSecond;
 
     /// <summary>How well their skills suit a type of work, where 1 is unskilled.</summary>

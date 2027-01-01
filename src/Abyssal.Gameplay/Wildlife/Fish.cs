@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Abyssal.Gameplay.Wildlife;
 
-/// <summary>One fish. It wanders between places near it, and swims away from a swimmer who comes close.</summary>
+/// <summary>One fish. It wanders between places near it, and swims away from a diver who comes close.</summary>
 public sealed class Fish
 {
     private const float NearEnough = 0.5f;
@@ -26,9 +26,9 @@ public sealed class Fish
     /// <summary>Tiles per second.</summary>
     public Vector2 Velocity { get; private set; }
 
-    internal void Advance(OceanLife ocean, Vector2? swimmer, float seconds)
+    internal void Advance(OceanLife ocean, Vector2? diver, float seconds)
     {
-        var wanted = ChooseVelocity(ocean, swimmer, seconds);
+        var wanted = ChooseVelocity(ocean, diver, seconds);
         var change = wanted - Velocity;
         var most = Species.Acceleration * seconds;
         Velocity = change.Length() <= most ? wanted : Velocity + Vector2.Normalize(change) * most;
@@ -62,9 +62,9 @@ public sealed class Fish
         }
     }
 
-    private Vector2 ChooseVelocity(OceanLife ocean, Vector2? swimmer, float seconds)
+    private Vector2 ChooseVelocity(OceanLife ocean, Vector2? diver, float seconds)
     {
-        if (swimmer is { } danger && Vector2.Distance(danger, Position) is > 0 and var distance
+        if (diver is { } danger && Vector2.Distance(danger, Position) is > 0 and var distance
             && distance < Species.FleeDistance)
         {
             _secondsUntilNewGoal = 0;

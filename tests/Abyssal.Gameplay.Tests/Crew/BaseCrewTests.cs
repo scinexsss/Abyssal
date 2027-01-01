@@ -37,8 +37,8 @@ public class BaseCrewTests
     {
         get
         {
-            var station = _site.Find("oxygen_refill_station").Area;
-            return new TilePosition(station.X + 6, station.Y - 4);
+            var x = _site.Find("oxygen_refill_station").Area.X + 6;
+            return new TilePosition(x, _site.World.GroundRow(x) - 1);
         }
     }
 
@@ -187,10 +187,62 @@ public class BaseCrewTests
         }
     }
 
+    [Fact]
+    public void TheyStayOnTheGroundOutside()
+    {
+        for (var i = 0; i < 300 / Step; i++)
+        {
+            Advance();
+
+            // Climbing a ledge of two tiles takes them one tile off the ground.
+            var feet = Tomas.Position;
+            Assert.Contains([1, 2], height =>
+                _site.World.SolidAt(feet with { Y = feet.Y + height }) is not null || _site.Base.IsClimbable(feet));
+        }
+    }
+
+    [Fact]
+    public void WildPlantsInTheirReachCanBeWalkedTo()
+    {
+        RunUntil(() => Tomas.WearsSuit && !_site.Base.IsInside(Tomas.Position), 120);
+        var world = new BaseCrewWorld(
+            CrewDefinitions.LoadDefault(), PlayerSettings.Load(), _site.World, _site.Base, _site.Breathing, _lock);
+        var start = _site.Base.WaterLock.OuterHatch.X;
+        var near = _ocean.Plants.Where(wild => wild.Tile.X > start && wild.Tile.X < start + 35).ToArray();
+
+        Assert.NotEmpty(near);
+        Assert.All(near, wild => Assert.NotNull(world.PathLength(Tomas, wild.Tile)));
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public void TheyClimbLedgesOfTwoTilesOutside(int height, bool canClimb)
+    {
+        Tomas.Suit.PutOn();
+        Tomas.Position = Outside;
+        var top = new TilePosition(Outside.X + 1, Outside.Y - height);
+        for (var y = Outside.Y; y > top.Y; y--)
+        {
+            _site.World.TryPlace(top with { Y = y }, _site.World.Materials["basalt"], out _);
+        }
+
+        // Further on, the ground must not offer a way around.
+        for (var y = top.Y; y > top.Y - 20; y--)
+        {
+            _site.World.TryPlace(new TilePosition(top.X + 1, y), _site.World.Materials["basalt"], out _);
+        }
+
+        var world = new BaseCrewWorld(
+            CrewDefinitions.LoadDefault(), PlayerSettings.Load(), _site.World, _site.Base, _site.Breathing, _lock);
+
+        Assert.Equal(canClimb, world.PathLength(Tomas, top) is not null);
+    }
+
     private void Advance()
     {
         _site.Base.Advance(Step);
-        _ocean.Advance(default, isSwimming: false, Step);
+        _ocean.Advance(default, isInWater: false, Step);
         _crew.Advance(Step);
     }
 
