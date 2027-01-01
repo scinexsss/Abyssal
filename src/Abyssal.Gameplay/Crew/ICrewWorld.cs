@@ -27,7 +27,7 @@ public interface ICrewWorld
     /// </summary>
     StepResult TryStep(CrewMember member, TilePosition to, out TilePosition next);
 
-    /// <summary>Whether a tile is filled with water, so that crew swim there and underwater skills count.</summary>
+    /// <summary>Whether a tile is filled with water, so that crew are slower there and underwater skills count.</summary>
     bool IsUnderwater(TilePosition position);
 
     /// <summary>

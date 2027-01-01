@@ -28,6 +28,15 @@ The machines need regular maintenance. Zach's words could mean the reactor and b
 
 All of it works, except that the player cannot use a bed yet.
 
+### Moving outside
+
+The planet has more gravity than Earth. Even in water people sink, but slowly and with a floaty feel, so in the first diving suits everyone walks the sea floor. Later the player gets advanced suits and propulsion devices, and swims with those.
+
+- Outside, people are about half as fast as inside. They jump, or climb ledges, up to two tiles high. A ladder leads from the deck down to the ground. These numbers are first guesses.
+- The base's legs close off the ground below it, so the far side can only be reached by digging or building a way.
+
+### The crew at the start
+
 The two crew live in the base with the player. They sleep, eat, drink and take breaks, maintain the machines, harvest the pots for the reactor, and the one who can dive gathers kelp outside when the pots are not enough. These choices fill gaps in the description:
 
 - Their names, Mara and Tomas, are placeholders.
@@ -148,7 +157,7 @@ The player controls a customizable character, who can interact with crew members
 | Tree | Focus | Examples |
 | --- | --- | --- |
 | Engineering | Building the base and digging | A welder to build the base with, a pickaxe |
-| Exploration | Diving outside the habitats and underwater stations | Better diving suits, gear, weapons, oxygen capacity, swim speed, scanner |
+| Exploration | Diving outside the habitats and underwater stations | Better diving suits, gear, weapons, oxygen capacity, swim speed (speed on the sea floor until people can swim), scanner |
 | Maintenance | Every task inside the station | Maintaining, building inside, using stations |
 
 Zach will specify which tools, gear and stations are unlocked. Those in `crew.json` are placeholders until then.

@@ -8,14 +8,11 @@ using Godot;
 namespace Abyssal.Player;
 
 /// <summary>
-/// The player's character. It walks, jumps and climbs ladders in air, swims in every direction in
-/// water, and the camera follows it.
+/// The player's character. It walks, jumps and climbs ladders, and the camera follows it. In water it
+/// sinks and walks the seabed, slower and with floatier jumps than in air.
 /// </summary>
 public partial class PlayerCharacter : CharacterBody2D, IPerson
 {
-    /// <summary>Top speed in water, in meters per second.</summary>
-    [Export] public float SwimSpeed { get; set; } = 7;
-
     /// <summary>Top speed on foot, in meters per second.</summary>
     [Export] public float WalkSpeed { get; set; } = 5;
 
@@ -28,7 +25,22 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
     /// <summary>Fall acceleration in air, in meters per second, each second.</summary>
     [Export] public float Gravity { get; set; } = 15;
 
-    /// <summary>Change of walking or swimming speed in meters per second, each second.</summary>
+    /// <summary>Top speed on foot in water, in meters per second.</summary>
+    [Export] public float SeabedSpeed { get; set; } = 2.6f;
+
+    /// <summary>Upward speed at the start of a jump in water, in meters per second. The default clears two tiles.</summary>
+    [Export] public float SeabedJumpSpeed { get; set; } = 4.3f;
+
+    /// <summary>Fall acceleration in water, in meters per second, each second.</summary>
+    [Export] public float SinkGravity { get; set; } = 4;
+
+    /// <summary>Fastest fall in water, in meters per second.</summary>
+    [Export] public float SinkSpeed { get; set; } = 2.5f;
+
+    /// <summary>Change of walking speed in water, in meters per second, each second.</summary>
+    [Export] public float SeabedAcceleration { get; set; } = 6;
+
+    /// <summary>Change of walking speed in air, in meters per second, each second.</summary>
     [Export] public float Acceleration { get; set; } = 30;
 
     [Export] public float MinZoom { get; set; } = 0.5f;
@@ -75,7 +87,7 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
 
     public bool WearsSuit => State.WearsSuit;
 
-    /// <summary>Whether the character is swimming outside the base.</summary>
+    /// <summary>Whether the character is in the water outside the base.</summary>
     public bool IsInOpenWater => !_base.IsInside(Tile) && !_world[Tile].IsDry(_world.Materials);
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
@@ -97,15 +109,7 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
             return;
         }
 
-        if (_world[Tile].IsDry(_world.Materials))
-        {
-            MoveInAir(direction, (float)delta);
-        }
-        else
-        {
-            Swim(direction, (float)delta);
-        }
-
+        Move(direction, (float)delta);
         _rig.Face(direction.X);
         MoveAndSlide();
         StayInsideTheWorld();
@@ -149,11 +153,7 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
     private void ShowMovement()
     {
         var velocity = Velocity / WorldScale.PixelsPerTile;
-        if (MotionMode == MotionModeEnum.Floating)
-        {
-            _rig.Swim(velocity / SwimSpeed);
-        }
-        else if (IsOnFloor() && Mathf.Abs(velocity.X) > SlowestStep)
+        if (IsOnFloor() && Mathf.Abs(velocity.X) > SlowestStep)
         {
             _rig.Show(CharacterPose.Walk, Mathf.Abs(velocity.X) / WalkSpeed);
         }
@@ -171,19 +171,12 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         }
     }
 
-    private void Swim(Vector2 direction, float seconds)
+    private void Move(Vector2 direction, float seconds)
     {
-        MotionMode = MotionModeEnum.Floating;
-        Velocity = Velocity.MoveToward(
-            direction * SwimSpeed * WorldScale.PixelsPerTile,
-            Acceleration * WorldScale.PixelsPerTile * seconds);
-    }
-
-    private void MoveInAir(Vector2 direction, float seconds)
-    {
-        MotionMode = MotionModeEnum.Grounded;
+        var isInWater = !_world[Tile].IsDry(_world.Materials);
+        var (walkSpeed, acceleration) = isInWater ? (SeabedSpeed, SeabedAcceleration) : (WalkSpeed, Acceleration);
         var velocity = Velocity / WorldScale.PixelsPerTile;
-        velocity.X = Mathf.MoveToward(velocity.X, direction.X * WalkSpeed, Acceleration * seconds);
+        velocity.X = Mathf.MoveToward(velocity.X, direction.X * walkSpeed, acceleration * seconds);
         if (_base.IsClimbable(Tile))
         {
             velocity.Y = direction.Y * ClimbSpeed;
@@ -196,7 +189,11 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         }
         else if (IsOnFloor() && Input.IsActionPressed("move_up"))
         {
-            velocity.Y = -JumpSpeed;
+            velocity.Y = isInWater ? -SeabedJumpSpeed : -JumpSpeed;
+        }
+        else if (isInWater)
+        {
+            velocity.Y = Mathf.MoveToward(velocity.Y, SinkSpeed, SinkGravity * seconds);
         }
         else
         {

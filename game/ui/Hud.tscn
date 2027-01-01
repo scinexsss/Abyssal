@@ -124,7 +124,7 @@ theme = ExtResource("4")
 [node name="Text" type="RichTextLabel" parent="Controls"]
 mouse_filter = 2
 bbcode_enabled = true
-text = "[color=#dcb27a]A D[/color] walk    [color=#dcb27a]W[/color] jump or climb    [color=#dcb27a]W A S D[/color] swim    [color=#dcb27a]E[/color] use    [color=#dcb27a]Hold R[/color] maintain
+text = "[color=#dcb27a]A D[/color] walk    [color=#dcb27a]W S[/color] climb    [color=#dcb27a]W[/color] jump    [color=#dcb27a]E[/color] use    [color=#dcb27a]Hold R[/color] maintain
 [color=#dcb27a]Left click[/color] dig    [color=#dcb27a]Right click[/color] place    [color=#dcb27a]1 to 5[/color] material    [color=#dcb27a]Wheel[/color] zoom"
 fit_content = true
 autowrap_mode = 0

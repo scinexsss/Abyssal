@@ -19,7 +19,7 @@ public sealed record CrewSettings
 {
     public required double DecisionIntervalSeconds { get; init; }
     public required double WalkTilesPerSecond { get; init; }
-    public required double SwimTilesPerSecond { get; init; }
+    public required double SeabedTilesPerSecond { get; init; }
     public required double DistancePenaltyPerTile { get; init; }
     public required double ExperiencePerWorkSecond { get; init; }
     public required double ExperiencePerSkillPoint { get; init; }
@@ -95,7 +95,7 @@ public sealed record SkillDefinition
     /// <summary>Extra work speed that only counts for tasks in water.</summary>
     public IReadOnlyDictionary<string, double> UnderwaterWorkSpeedBonuses { get; init; } = NoBonuses;
     public IReadOnlyDictionary<string, double> NeedCapacityBonuses { get; init; } = NoBonuses;
-    public double SwimSpeedBonus { get; init; }
+    public double SeabedSpeedBonus { get; init; }
 
     [JsonIgnore]
     public bool IsHybrid => Trees.Count > 1;
@@ -125,7 +125,7 @@ public sealed record CrewDefinitions
     {
         Require(Settings.DecisionIntervalSeconds > 0, "decisionIntervalSeconds must be above 0.");
         Require(Settings.WalkTilesPerSecond > 0, "walkTilesPerSecond must be above 0.");
-        Require(Settings.SwimTilesPerSecond > 0, "swimTilesPerSecond must be above 0.");
+        Require(Settings.SeabedTilesPerSecond > 0, "seabedTilesPerSecond must be above 0.");
         Require(
             Settings.StartingSkillPoints >= 0 && Settings.StartingSkillPoints <= Settings.MaxSkillPoints,
             "startingSkillPoints must be between 0 and maxSkillPoints.");
@@ -187,7 +187,7 @@ public sealed record CrewDefinitions
         foreach (var skill in Skills)
         {
             Require(skill.Cost > 0, $"Skill '{skill.Id}' must cost at least 1 point.");
-            Require(skill.SwimSpeedBonus >= 0, $"Skill '{skill.Id}' has a negative swim speed bonus.");
+            Require(skill.SeabedSpeedBonus >= 0, $"Skill '{skill.Id}' has a negative seabed speed bonus.");
             Require(
                 skill.Trees.Count > 0 && skill.Trees.All(treeIds.Contains),
                 $"Skill '{skill.Id}' must belong to known skill trees.");
