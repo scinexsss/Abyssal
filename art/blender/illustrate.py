@@ -13,13 +13,19 @@ from PIL import Image
 import studio
 
 # Pictures are drawn this many times larger than they are saved, which keeps the lines fine and even.
-OVERSIZE = 4
+OVERSIZE = 3
+# Pixels of a meter in the saved pictures of people, twice those of the base. It keeps faces sharp up close.
+PIXELS_PER_METER = 256
 LIGHT = (-0.34, -0.80, 0.78)
 INK = np.array((0.055, 0.060, 0.070))
+# The light from behind that sets people apart from dark rooms and water.
+RIM = np.array((0.80, 0.30, 0.52))
 
-# Color of the light left in shade and in creases, as shares of the full light.
-SHADE = np.array((0.46, 0.50, 0.60))
-CREASE = np.array((0.50, 0.50, 0.56))
+# Color of the light left in shade, where light turns into shade, and in creases, as shares of the full light.
+SHADE = np.array((0.40, 0.45, 0.60))
+TURNING = np.array((1.10, 0.93, 0.86))
+CREASE = np.array((0.52, 0.48, 0.55))
+RIM_COLOR = np.array((0.62, 0.80, 0.86))
 
 
 def reset():
@@ -49,7 +55,8 @@ def reset():
 _passes = {}
 
 
-# Materials from this number on are parts of a face, which get no ink between them. The third is the eyes.
+# Materials from this number on are parts of a face, which get no ink between them. The second
+# is a beard and the third the eyes.
 FACE = 50
 
 
@@ -244,33 +251,64 @@ def _illustrate(shots, scale, tints):
             usual = max(np.median(tone[here]), 0.02)
             color[here] = np.array(tint) * ((tone[here] / usual).clip(0.3, 2.2) ** contrast)[:, None]
 
-    light = blurred(shots["light"][..., 0], 0.0018 * scale)
-    tone = 0.80 * step(0.20, 0.42, light) + 0.20 * step(0.55, 0.95, light)
-    crease = step(0.35, 0.85, blurred(shots["crease"][..., 0], 0.003 * scale))
+    beard = number == FACE + 1
+    if beard.any():
+        # Hair thins out into the skin around it, in strokes that run down.
+        skin = (number == FACE) | beard
+        near = blurred(beard.astype(float), 0.007 * scale) / np.maximum(blurred(skin.astype(float), 0.007 * scale), 1e-3)
+        rough = np.random.default_rng(1).normal(size=number.shape)
+        for _ in range(round(0.006 * scale)):
+            rough = (rough + np.roll(rough, 1, 0)) / 2
+        rough /= rough.std()
+        bare = blurred(color * (number == FACE)[..., None], 0.02 * scale)
+        bare /= np.maximum(blurred((number == FACE).astype(float), 0.02 * scale), 1e-3)[..., None]
+        thick = step(0.25, 0.80, near + 0.10 * rough)[..., None] * 0.9
+        hair = np.median(color[beard], 0) * (1 + 0.10 * rough[..., None])
+        plain = np.where(beard[..., None], bare, color)
+        color = np.where(skin[..., None], plain * (1 - thick) + hair * thick, color)
+        number = np.where(beard, FACE, number)
+
+    normal = blurred(shots["normal"][..., :3] * alpha[..., None], 0.0025 * scale) * 2 - alpha[..., None]
+    skin = number >= FACE
+    light = blurred(shots["light"][..., 0], 0.0035 * scale)
+    lit = step(0.24, 0.40, light)
+    tone = (0.90 * lit + 0.10 * step(0.55, 0.95, light))[..., None]
+    crease = step(0.30, 0.85, blurred(shots["crease"][..., 0], 0.004 * scale))[..., None]
     # Eyes keep their own light, or they would be lost under the brows at the size of the game.
-    tone[number == FACE + 2] = crease[number == FACE + 2] = 1
-    painted = color * (SHADE + (1 - SHADE) * tone[..., None]) * (CREASE + (1 - CREASE) * crease[..., None])
+    eyes = number == FACE + 2
+    tone[eyes] = crease[eyes] = 1
+    turning = (4 * lit * (1 - lit))[..., None] * np.where(skin, 1.0, 0.45)[..., None]
+    painted = color * (SHADE + (1 - SHADE) * tone) * (CREASE + (1 - CREASE) * crease)
+    painted *= 1 + (TURNING - 1) * turning
 
-    ink = _ink(number, depth, shots["normal"], alpha, scale)
-    painted = painted * (1 - ink[..., None]) + (painted * 0.22 + INK * 0.35) * ink[..., None]
-    return {"color": painted, "alpha": alpha, "normal": shots["normal"][..., :3], "ink": ink}
+    grazing = 1 + normal[..., 1]
+    rim = step(0.42, 0.62, grazing) * step(0.25, 0.55, normal @ RIM) * step(0.35, 0.8, crease[..., 0]) * ~eyes
+    painted += (RIM_COLOR * (0.10 + 0.45 * color)) * rim[..., None]
+
+    ink = _ink(number, depth, alpha, scale)[..., None]
+    painted = painted * (1 - ink) + _line(painted) * ink
+    return {"color": painted, "alpha": alpha, "normal": shots["normal"][..., :3]}
 
 
-def _ink(number, depth, normal, alpha, scale):
-    """Lines where something nearer ends, and thinner ones between materials and along sharp folds."""
+def _line(color):
+    """The color of a line on a surface: a deeper, richer version of its own."""
+    gray = color.mean(-1, keepdims=True)
+    return np.clip(gray + (color - gray) * 1.25, 0, 1) * 0.34 + INK * 0.25
+
+
+def _ink(number, depth, alpha, scale):
+    """Fine lines where something nearer ends, and fainter ones between materials."""
     number = np.minimum(number, FACE)
     face = number == FACE
-    nearer, between, fold = (np.zeros(number.shape) for _ in range(3))
+    nearer, between = np.zeros(number.shape), np.zeros(number.shape)
     for y, x in ((0, 1), (0, -1), (1, 0), (-1, 0)):
         other = np.roll(depth, (y, x), (0, 1))
-        nearer = np.maximum(nearer, (other - depth > np.where(face, 0.045, 0.022)) & (alpha > 0) & (other < 4))
-        between = np.maximum(between, (np.roll(number, (y, x), (0, 1)) != number) & (alpha > 0) & (other < 4))
-        turn = 1 - ((np.roll(normal, (y, x), (0, 1)) * 2 - 1)[..., :3] * (normal * 2 - 1)[..., :3]).sum(-1)
-        fold = np.maximum(fold, step(0.25, 0.8, turn) * np.where(face, 0.35, 1) * (other < 4) * (alpha > 0))
-    width = 0.0026 * scale
-    lines = np.maximum(nearer, 0.75 * between)
-    spread = np.minimum(1, blurred(lines, width) * width * 2.6)
-    return np.maximum(spread, 0.5 * np.minimum(1, blurred(fold, width * 0.6) * width)) * (alpha > 0)
+        inside = (alpha > 0) & (other < 4)
+        nearer = np.maximum(nearer, (other - depth > np.where(face, 0.045, 0.026)) & inside)
+        between = np.maximum(between, (np.roll(number, (y, x), (0, 1)) != number) & inside)
+    width = 0.0016 * scale
+    lines = np.maximum(nearer, 0.6 * between)
+    return np.minimum(1, blurred(lines, width) * width * 2.4) * (alpha > 0)
 
 
 def holdout():
@@ -289,17 +327,15 @@ def _reduce(values):
     return values.reshape(height, OVERSIZE, width, OVERSIZE, -1).mean((1, 3))
 
 
-def finish(drawn, fade=None, edge=True):
+def finish(drawn, fade=None, edge=1.0):
     """Brings a drawing down to its saved size and returns its color and relief.
 
-    `fade` is the share of each point that stays, and `edge` adds the dark contour around the whole.
+    `fade` is the share of each point that stays, and `edge` how strong the dark contour around it is.
     """
     alpha, color = drawn["alpha"], drawn["color"]
     fade = np.ones_like(alpha) if fade is None else np.broadcast_to(fade, alpha.shape)
-    contour = np.zeros_like(alpha)
-    if edge:
-        # Less than one pixel of ink, and none where the layer runs on into another.
-        contour = np.clip(blurred(alpha, OVERSIZE * 0.55) * 2.6, 0, 1) * (1 - alpha) * 0.85 * fade ** 2
+    # Less than one pixel of ink, and none where the layer runs on into another.
+    contour = np.clip(blurred(alpha, OVERSIZE * 0.5) * 2.4, 0, 1) * (1 - alpha) * 0.8 * fade ** 2 * edge
     share = _reduce(alpha * fade + contour)
     flat = _reduce((color * (alpha * fade)[..., None]) + INK * 0.6 * contour[..., None]) / np.maximum(share, 1e-6)
     picture = np.concatenate([np.clip(flat, 0, 1), share], -1)
@@ -312,8 +348,18 @@ def finish(drawn, fade=None, edge=True):
             Image.fromarray((np.clip(relief, 0, 1) * 255).round().astype(np.uint8), "RGB"))
 
 
-def save(folder, name, drawn, fade=None):
-    studio.save(folder, name, *finish(drawn, fade))
+def smoothed(drawn, radius):
+    """Rounds the edges of a drawing over `radius` meters, for hair cut out by a coarse texture."""
+    scale = PIXELS_PER_METER * OVERSIZE * radius
+    alpha = drawn["alpha"]
+    near = blurred(alpha, scale)
+    around = blurred(drawn["color"] * alpha[..., None], scale) / np.maximum(near, 1e-3)[..., None]
+    color = np.where(alpha[..., None] > 0, drawn["color"], around)
+    return {**drawn, "color": color, "alpha": step(0.35, 0.65, near)}
+
+
+def save(folder, name, drawn, fade=None, edge=1.0):
+    studio.save(folder, name, *finish(drawn, fade, edge))
 
 
 def save_sheet(folder, name, frames, columns):

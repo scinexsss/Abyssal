@@ -66,13 +66,14 @@ This describes a concept picture that Zach shared as roughly the look they want.
 
 People are drawn in a mature, semi-stylized illustration style. An earlier cartoon version was rejected as childish and visibly built from shapes. Zach asked for:
 
-- About 4.5 to 5 heads tall, with small eyes, natural posture and anatomical contours
+- About 4.5 to 5 heads tall, with a visible neck, small eyes, natural posture and anatomical contours
 - Restrained faces, without exaggerated expressions
 - Believable, worn clothing with folds and practical equipment, in muted industrial colors with few accents
 - Silhouettes that hold together: no visible joints, no stacked shapes, and directional shading in place of gradients and bevels
 - Separate layers for hair, face, clothing, equipment and body, so that looks can be combined
 - Diving suits that read as industrial deep-sea equipment, at the same proportions as the people in them
 - Figures that stay readable at the normal camera distance
+- A finish that matches current high-end 2D games: sharp detail, fine colored lines in place of black outlines, calm fabric, clear shapes of light and shade, and a cool light along the edges
 
 What people show follows their real state in the simulation, such as rest and stress. Who they are is a first version. The player wears a field jacket with a bag and a radio. Mara, who looks after the machines, wears overalls and a tool belt, and has tied-up hair. Tomas, the diver, is broad and bearded, in a work shirt with a radio.
 

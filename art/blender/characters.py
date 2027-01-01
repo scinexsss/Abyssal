@@ -4,7 +4,7 @@ Name one or more people or outfits to draw only those:
 
     python art/blender/characters.py mara diving_suit
 
-People are four and three quarter heads tall and stand turned toward the right, with their limbs hanging
+People are about five heads tall and stand turned toward the right, with their limbs hanging
 straight down. Every layer is a picture of the same canvas, CANVAS, so layers lie exactly on top of each
 other, and every body has its joints at the places in JOINTS. That lets everyone wear every outfit and
 use every movement. CharacterRig.tscn has its joints at the same places. A layer can be painted over or
@@ -32,7 +32,7 @@ from studio import Matrix, Vector, box, cylinder, loft
 # Left, bottom, right and top in meters, from the ground between the feet.
 CANVAS = (-0.5, -0.0625, 0.5, 1.9375)
 # The part of the canvas with the face, drawn once for each expression.
-FACE = (-0.125, 1.3125, 0.25, 1.6875)
+FACE = (-0.125, 1.34375, 0.25, 1.71875)
 FACE_COLUMNS = 4
 
 # How far people turn from the viewer toward the right.
@@ -41,8 +41,8 @@ TURN = math.radians(42)
 # Joints of the left side in meters, for someone who faces the viewer.
 JOINTS = {
     "hip": (0.088, 0, 0.82), "knee": (0.094, -0.012, 0.44), "ankle": (0.098, 0.01, 0.085),
-    "shoulder": (0.152, 0, 1.258), "elbow": (0.184, 0.012, 1.01), "wrist": (0.190, -0.02, 0.785),
-    "fingertip": (0.182, -0.05, 0.6), "neck": (0, 0, 1.33), "head": (0, -0.02, 1.392),
+    "shoulder": (0.150, 0, 1.235), "elbow": (0.180, 0.012, 0.99), "wrist": (0.186, -0.02, 0.765),
+    "fingertip": (0.178, -0.05, 0.58), "neck": (0, 0, 1.315), "head": (0, -0.03, 1.475),
 }
 
 ARM = ("upper_arm", "lower_arm", "hand")
@@ -62,7 +62,7 @@ class Person:
     brows: str = "eyebrow001"
     eyes: str = "brown"
     bulk: float = 1.1
-    head: float = 1.36
+    head: float = 1.40
     beard: bool = False
 
 
@@ -91,15 +91,15 @@ PEOPLE = {
     "player": Person(
         {"macrodetails/caucasian-male-young": 0.65, "macrodetails/asian-male-young": 0.35,
          f"{MALE}-averagemuscle-averageweight": 0.5, f"{MALE}-maxmuscle-averageweight": 0.5},
-        "young_caucasian_male", "short04", (0.17, 0.135, 0.115)),
+        "young_caucasian_male", "short04", (0.20, 0.155, 0.13), eyes="darkbrown"),
     "mara": Person(
         {"macrodetails/african-female-young": 0.7, "macrodetails/caucasian-female-young": 0.3,
          f"{FEMALE}-averagemuscle-averageweight": 0.5, f"{FEMALE}-maxmuscle-averageweight": 0.5},
-        "young_african_female", "rehmanpolanski_hair_bun_brown", (0.125, 0.10, 0.10), "eyebrow009", "darkbrown", 1.08),
+        "young_african_female", "rehmanpolanski_hair_bun_brown", (0.145, 0.115, 0.115), "eyebrow009", "darkbrown", 1.08),
     "tomas": Person(
         {"macrodetails/caucasian-male-young": 0.6, "macrodetails/caucasian-male-old": 0.4,
          f"{MALE}-maxmuscle-averageweight": 0.5, f"{MALE}-averagemuscle-maxweight": 0.5},
-        "middleage_caucasian_male", "short01", (0.31, 0.215, 0.15), "eyebrow006", "grey", 1.14, beard=True),
+        "middleage_caucasian_male", "short01", (0.31, 0.215, 0.15), "eyebrow006", "deepblue", 1.14, beard=True),
 }
 
 
@@ -189,7 +189,7 @@ class Drawing:
         self._tints = {}
         self._hard = {}
 
-    def surface(self, tint=None, contrast=0.5, picture=None, folds=None, cut=False, strength=1.3, seen=True, face=False, one_sided=False):
+    def surface(self, tint=None, contrast=0.5, picture=None, folds=None, cut=False, strength=0.75, seen=True, face=False, one_sided=False):
         number = illustrate.FACE + sum(n >= illustrate.FACE for n in self._tints) if face else len(self._tints) + 1
         self._tints[number] = (tint, contrast)
         textures = assets() / "textures"
@@ -243,7 +243,7 @@ class Drawing:
             bpy.data.objects.remove(thing)
 
     def draw(self, area=CANVAS):
-        return illustrate.render(area, studio.PIXELS_PER_METER, self._tints)
+        return illustrate.render(area, illustrate.PIXELS_PER_METER, self._tints)
 
 
 def _seen(share, least):
@@ -271,7 +271,9 @@ def _layers(drawing, pieces):
     shoulder, hip = JOINTS["shoulder"][2], JOINTS["hip"][2]
     arms = [_limb(piece, ARM, "L") + _limb(piece, ARM, "R") for piece, _, _ in pieces]
     legs = [_limb(piece, LEG, "L") + _limb(piece, LEG, "R") for piece, _, _ in pieces]
-    shares = {"torso": [_seen(1 - arm, 0.12) * (leg < 0.97) for arm, leg in zip(arms, legs)]}
+    # The torso keeps the top of the sleeves, which the arms then fade out over.
+    shares = {"torso": [np.maximum(_seen(1 - arm, 0.12), piece.points[:, 2] > shoulder - 0.075) * (leg < 0.97)
+                        for (piece, _, _), arm, leg in zip(pieces, arms, legs)]}
     for name, side in (("near", "R"), ("far", "L")):
         shares[f"{name}_arm"] = [_seen(_limb(piece, ARM, side), 0.3) for piece, _, _ in pieces]
         shares[f"{name}_leg"] = [_seen(_limb(piece, LEG, side), 0.12) for piece, _, _ in pieces]
@@ -283,7 +285,7 @@ def _layers(drawing, pieces):
         if layer == "torso":
             fade = _height_fade(drawn, hip - 0.13, hip - 0.05)
         elif "arm" in layer:
-            fade = 1 - _height_fade(drawn, shoulder - 0.045, shoulder + 0.035)
+            fade = 1 - _height_fade(drawn, shoulder - 0.05, shoulder + 0.02)
         else:
             fade = 1 - _height_fade(drawn, hip + 0.06, hip + 0.12)
         yield layer, drawn, fade
@@ -373,7 +375,7 @@ def satchel(wearer):
     """A bag at the hip on a strap across the chest, and a radio."""
     wearer.strap([(around, 0.93 + 0.0033 * (around + 70)) for around in range(-70, 46, 8)], 0.032, "leather", 0.012)
     wearer.mount(-64, 0.865, pouch(0.15, 0.13, 0.05), 0.02)
-    wearer.mount(-38, 1.19, radio, 0.006)
+    wearer.mount(-16, 1.165, radio, 0.006)
 
 
 def tool_belt(wearer):
@@ -393,7 +395,7 @@ def chest_rig(wearer):
 # --- Diving suit -----------------------------------------------------------------------------------
 
 # Middle and half sizes of the helmet's shell, in meters, and its window in angles from straight ahead.
-HELMET = (0, 0.008, 1.540)
+HELMET = (0, 0.008, 1.585)
 SHELL = (0.162, 0.180, 0.190)
 WINDOW = (math.radians(64), math.radians(39))
 
@@ -451,15 +453,15 @@ def helmet():
         studio.bolt(place.x, place.z, place.y, 0.009)
     # Only what the viewer can see: the other side would show through the window.
     _hose([_shell(math.radians(a), math.radians(98), 1.012) for a in range(90, 201, 10)], 0.009, "hull")
-    cylinder(-0.162, 1.53, 0.046, 0.03, "X", 0.045, "hull", 0.006)
-    cylinder(-0.176, 1.53, 0.031, 0.02, "X", 0.045, "brass", 0.004)
-    box(-0.137, 1.692, -0.075, 1.745, -0.12, -0.01, "hull", 0.012)
-    cylinder(0, 1.366, 0.140, 0.045, surface="brass", depth=0.01)
-    cylinder(0, 1.342, 0.152, 0.02, surface="hull", depth=0.01)
+    cylinder(-0.162, 1.575, 0.046, 0.03, "X", 0.045, "hull", 0.006)
+    cylinder(-0.176, 1.575, 0.031, 0.02, "X", 0.045, "brass", 0.004)
+    box(-0.137, 1.737, -0.075, 1.790, -0.12, -0.01, "hull", 0.012)
+    cylinder(0, 1.411, 0.140, 0.045, surface="brass", depth=0.01)
+    cylinder(0, 1.387, 0.152, 0.02, surface="hull", depth=0.01)
 
 
 def helmet_lamp():
-    cylinder(-0.106, 1.718, 0.021, 0.012, studio.FRONT, -0.124, "warm", 0.002)
+    cylinder(-0.106, 1.763, 0.021, 0.012, studio.FRONT, -0.124, "warm", 0.002)
 
 
 def helmet_back():
@@ -474,8 +476,8 @@ def diving_gear(wearer):
         cylinder(side * 0.078, 1.325, 0.022, 0.06, depth=0.235, surface="brass", bevel=0.004)
     box(-0.14, 0.96, 0.14, 1.0, 0.15, 0.31, "hull", 0.008)
     box(-0.14, 1.17, 0.14, 1.205, 0.15, 0.31, "hull", 0.008)
-    _hose([(-0.078, 0.235, 1.35), (-0.13, 0.22, 1.39), (-0.185, 0.14, 1.42), (-0.19, 0.06, 1.50)], 0.014)
-    loft([(1.235, 0, 0.165, 0.150), (1.27, 0, 0.160, 0.155), (1.315, 0, 0.138, 0.140), (1.35, 0, 0.130, 0.130)], "steel")
+    _hose([(-0.078, 0.235, 1.35), (-0.13, 0.22, 1.40), (-0.185, 0.14, 1.45), (-0.19, 0.06, 1.545)], 0.014)
+    loft([(1.235, 0, 0.165, 0.150), (1.27, 0, 0.160, 0.155), (1.32, 0, 0.138, 0.140), (1.395, 0, 0.128, 0.130)], "steel")
     for side in (-1, 1):
         wearer.strap([(side * around, height) for around, height in
                       ((40, 1.30), (36, 1.26), (32, 1.21), (30, 1.15), (31, 1.08), (34, 1.0), (38, 0.94))], 0.036, "leather", 0.012)
@@ -512,15 +514,15 @@ def overalls_part(u, v):
 OUTFITS = {
     "field_jacket": Outfit(
         "player", "male_casualsuit05", "shoes04",
-        {"jacket": ((0.36, 0.445, 0.43), 0.7), "shirt": ((0.66, 0.53, 0.38), 0.12), "trousers": ((0.385, 0.37, 0.35), 0.4)},
+        {"jacket": ((0.29, 0.385, 0.395), 0.3), "shirt": ((0.70, 0.52, 0.34), 0.1), "trousers": ((0.325, 0.36, 0.415), 0.15)},
         field_jacket_part, gear=satchel, skirted=("jacket", "shirt")),
     "overalls": Outfit(
         "mara", "male_worksuit01", "shoes04",
-        {"overalls": ((0.34, 0.415, 0.485), 0.5), "shirt": ((0.60, 0.365, 0.265), 0.2)},
+        {"overalls": ((0.30, 0.385, 0.465), 0.3), "shirt": ((0.60, 0.37, 0.28), 0.12)},
         overalls_part, gear=tool_belt, skirted=("shirt",)),
     "work_shirt": Outfit(
         "tomas", "male_casualsuit01", "shoes04",
-        {"shirt": ((0.53, 0.51, 0.42), 0.5), "belt": ((0.20, 0.15, 0.11), 0.4), "trousers": ((0.345, 0.32, 0.30), 0.4)},
+        {"shirt": ((0.50, 0.485, 0.395), 0.25), "belt": ((0.20, 0.15, 0.11), 0.4), "trousers": ((0.30, 0.285, 0.285), 0.15)},
         work_shirt_part, gear=chest_rig, skirted=("shirt", "belt")),
     "diving_suit": Outfit(
         "player", "male_casualsuit01", "shoes04",
@@ -535,7 +537,7 @@ def face_surfaces(drawing, person):
     brow = tuple(c * 0.8 for c in person.hair_color)
     skin = f"skin_{person.skin}.jpg"
     return (drawing.surface(None, 0.5, skin, face=True),
-            drawing.surface(tuple(c * 1.15 for c in person.hair_color), 0.5, skin, face=True),
+            drawing.surface(tuple(c * 1.05 for c in person.hair_color), 0.5, skin, face=True),
             drawing.surface(None, 0, f"eyes_{person.eyes}.png", cut=True, seen=False, face=True),
             drawing.surface(brow, 0.2, f"eyebrows_{person.brows}.png", cut=True, seen=False, face=True),
             drawing.surface((0.10, 0.07, 0.06), 0, "eyelashes_eyelashes01.png", cut=True, seen=False, face=True))
@@ -544,7 +546,7 @@ def face_surfaces(drawing, person):
 def add_head(drawing, person, surfaces, human, moves):
     skin, beard, *others = surfaces
     head = human.body().posed(moves)
-    drawing.add(head, [skin, beard], _seen(head.share("head"), 0.5), _bearded(human) if person.beard else None)
+    drawing.add(head, [skin, beard], _seen(head.share("head"), 0.22), _bearded(human) if person.beard else None)
     for worn, surface in zip(("eyes_high-poly", f"eyebrows_{person.brows}", "eyelashes_eyelashes01"), others):
         drawing.add(human.wear(worn).posed(moves), [surface], smooth=0)
 
@@ -556,7 +558,7 @@ def _bearded(human):
     x, y, z = np.array([body.points[face].mean(0) for face in body.faces]).T
     tall = eyes[2] - mouth[2]
     back = y - mouth[1]
-    below = z < mouth[2] + 0.22 * tall + back * 0.28
+    below = z < mouth[2] + 0.10 * tall + back * 0.24
     lips = (np.abs(x) < 0.45 * tall) & (np.abs(z - mouth[2] + 0.07 * tall) < 0.15 * tall)
     return (below & ~lips & (back < 2.2 * tall) & (body.share("head")[body.faces].mean(1) > 0.5)).astype(int)
 
@@ -572,7 +574,7 @@ def draw_person(name):
     for layer, drawn, fade in _layers(drawing, [(body, skin, None)]):
         if "leg" not in layer:
             # Bare arms end lower than sleeves, or the skin would show through where a sleeve fades out.
-            bare = 1 - _height_fade(drawn, 1.13, 1.19) if "arm" in layer else _height_fade(drawn, 1.16, 1.20)
+            bare = 1 - _height_fade(drawn, 1.13, 1.19) if "arm" in layer else _height_fade(drawn, 1.06, 1.11)
             illustrate.save(folder, {"torso": "neck"}.get(layer, layer), drawn, bare)
 
     surfaces = face_surfaces(drawing, person)
@@ -584,17 +586,18 @@ def draw_person(name):
             add_head(drawing, person, surfaces, shown, moves)
             if not frames:
                 whole = drawing.draw()
-                illustrate.save(folder, "head", whole)
-            frames.append(illustrate.finish(drawing.draw(FACE), edge=False))
+                # The jaw runs on into the neck of the layer below without a line.
+                illustrate.save(folder, "head", whole, edge=_height_fade(whole, 1.47, 1.52))
+            frames.append(illustrate.finish(drawing.draw(FACE), edge=0))
             drawing.clear()
     illustrate.save_sheet(folder, "face", frames, FACE_COLUMNS)
 
-    hair = drawing.surface(person.hair_color, 0.75, f"hair_{person.hair}.png", cut=True, seen=False)
+    hair = drawing.surface(person.hair_color, 0.4, f"hair_{person.hair}.png", cut=True, seen=False)
     # The head hides the hair behind it.
     head = human.body().posed(moves)
     drawing.add(head, [illustrate.holdout()], _seen(head.share("head", "neck"), 0.5))
     drawing.add(human.wear(f"hair_{person.hair}").posed(moves).swelled(0.006), [hair])
-    illustrate.save(folder, "hair", drawing.draw())
+    illustrate.save(folder, "hair", illustrate.smoothed(drawing.draw(), 0.0028))
 
 
 def draw_outfit(name):
@@ -606,6 +609,10 @@ def draw_outfit(name):
     clothes = human.wear(f"outfit_{outfit.clothes}")
     middles = np.array([clothes.uvs[seam].mean(0) for seam in clothes.seams])
     chosen = np.array([names.index(outfit.part(u, 1 - v)) for u, v in middles])
+    if "trousers" in names:
+        # Patches and seams of the legs have places of their own on the texture.
+        below = np.array([clothes.points[face, 2].mean() for face in clothes.faces]) < human.joint("upperleg01.L____head")[2] - 0.2
+        chosen[below] = names.index("trousers")
     hanging = np.unique(clothes.faces[np.isin(chosen, [names.index(part) for part in outfit.skirted])])
     for side in "LR":
         for part in LEG:
@@ -616,8 +623,11 @@ def draw_outfit(name):
              for part in names]
     leather = [drawing.surface(outfit.shoe_color, 0.5, f"outfit_{outfit.shoes}.jpg", f"outfit_{outfit.shoes}_normal.jpg")]
     moves = _pose(human, person)
+    shoes = human.wear(f"shoes_{outfit.shoes}").posed(moves)
+    # Their socks reach up inside the trousers and would show through thin ones.
+    shoes = shoes.only(shoes.points[shoes.faces, 2].max(1) < JOINTS["ankle"][2] + 0.06)
     pieces = [(clothes.posed(moves).swelled(outfit.padding), cloth, chosen),
-              (human.wear(f"shoes_{outfit.shoes}").posed(moves).swelled(outfit.padding * 0.7), leather, None)]
+              (shoes.swelled(outfit.padding * 0.7), leather, None)]
     if outfit.gloves:
         hands = human.body()
         hands = hands.only(hands.share("hand.L", "hand.R")[hands.faces].min(1) > 0.1)

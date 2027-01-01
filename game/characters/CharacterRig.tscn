@@ -38,7 +38,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [0.0]
+"values": [-0.0175]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -50,7 +50,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [Vector2(0, 0)]
+"values": [Vector2(0, 0.384)]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -62,7 +62,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0175, -0.0087]
+"values": [0.0524, 0.0175]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -74,7 +74,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector2(0, -5.76), Vector2(0, -5.984)]
+"values": [Vector2(0, -5.76), Vector2(0, -6.016)]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -86,7 +86,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [-0.0175, 0.0175]
+"values": [-0.0175, 0.0349]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -98,7 +98,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [-0.0349]
+"values": [0.1222]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -122,7 +122,7 @@ tracks/7/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [-0.0175]
+"values": [-0.1745]
 }
 tracks/8/type = "value"
 tracks/8/imported = false
@@ -134,7 +134,7 @@ tracks/8/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [-0.1222]
+"values": [-0.2618]
 }
 tracks/9/type = "value"
 tracks/9/imported = false
@@ -146,7 +146,7 @@ tracks/9/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [0.1745]
+"values": [0.2269]
 }
 tracks/10/type = "value"
 tracks/10/imported = false
@@ -158,7 +158,7 @@ tracks/10/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [-0.0524]
+"values": [0.0349]
 }
 tracks/11/type = "value"
 tracks/11/imported = false
@@ -170,7 +170,7 @@ tracks/11/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0524, 0.0698]
+"values": [0.1571, 0.192]
 }
 tracks/12/type = "value"
 tracks/12/imported = false
@@ -182,7 +182,7 @@ tracks/12/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [-0.2094, -0.2443]
+"values": [-0.4189, -0.4712]
 }
 tracks/13/type = "value"
 tracks/13/imported = false
@@ -194,7 +194,7 @@ tracks/13/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [-0.0873, -0.1047]
+"values": [-0.2094, -0.2443]
 }
 tracks/14/type = "value"
 tracks/14/imported = false
@@ -206,7 +206,7 @@ tracks/14/keys = {
 "times": PackedFloat32Array(0, 1.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [-0.2793, -0.3142]
+"values": [-0.4538, -0.5061]
 }
 
 [sub_resource type="Animation" id="Walk"]
@@ -2149,16 +2149,16 @@ position = Vector2(0, -5.76)
 use_parent_material = true
 
 [node name="FarArm" type="Node2D" parent="Lean/Body/Chest"]
-position = Vector2(3.615, -8.256)
+position = Vector2(3.567, -7.52)
 
 [node name="Lower" type="Node2D" parent="Lean/Body/Chest/FarArm"]
-position = Vector2(0.504, 7.936)
+position = Vector2(0.456, 7.84)
 
 [node name="NearArm" type="Node2D" parent="Lean/Body/Chest"]
-position = Vector2(-3.615, -8.256)
+position = Vector2(-3.567, -7.52)
 
 [node name="Lower" type="Node2D" parent="Lean/Body/Chest/NearArm"]
-position = Vector2(-1.018, 7.936)
+position = Vector2(-0.97, 7.84)
 
 [node name="FarLeg" type="Node2D" parent="Lean/Body"]
 position = Vector2(2.093, 0)
@@ -2179,13 +2179,13 @@ position = Vector2(0.114, 12.16)
 position = Vector2(-0.566, 11.36)
 
 [node name="Head" type="Node2D" parent="Lean/Body/Chest"]
-position = Vector2(0.428, -12.544)
+position = Vector2(0.642, -15.2)
 use_parent_material = true
 
 [node name="HelmetBack" type="Sprite2D" parent="Lean/Body/Chest/Head"]
 use_parent_material = true
-position = Vector2(-0.428, 14.544)
-scale = Vector2(0.25, 0.25)
+position = Vector2(-0.642, 17.2)
+scale = Vector2(0.125, 0.125)
 unique_name_in_owner = true
 visible = false
 texture = SubResource("HelmetBack")
@@ -2196,14 +2196,14 @@ use_parent_material = true
 
 [node name="Skull" type="Sprite2D" parent="Lean/Body/Chest/Head/Person"]
 use_parent_material = true
-position = Vector2(-0.428, 14.544)
-scale = Vector2(0.25, 0.25)
+position = Vector2(-0.642, 17.2)
+scale = Vector2(0.125, 0.125)
 unique_name_in_owner = true
 
 [node name="Face" type="Sprite2D" parent="Lean/Body/Chest/Head/Person"]
 use_parent_material = true
-position = Vector2(1.572, -3.456)
-scale = Vector2(0.25, 0.25)
+position = Vector2(1.358, -1.8)
+scale = Vector2(0.125, 0.125)
 unique_name_in_owner = true
 hframes = 4
 vframes = 4
@@ -2211,14 +2211,14 @@ script = ExtResource("7")
 
 [node name="Hair" type="Sprite2D" parent="Lean/Body/Chest/Head/Person"]
 use_parent_material = true
-position = Vector2(-0.428, 14.544)
-scale = Vector2(0.25, 0.25)
+position = Vector2(-0.642, 17.2)
+scale = Vector2(0.125, 0.125)
 unique_name_in_owner = true
 
 [node name="Helmet" type="Sprite2D" parent="Lean/Body/Chest/Head"]
 use_parent_material = true
-position = Vector2(-0.428, 14.544)
-scale = Vector2(0.25, 0.25)
+position = Vector2(-0.642, 17.2)
+scale = Vector2(0.125, 0.125)
 unique_name_in_owner = true
 visible = false
 texture = SubResource("Helmet")
@@ -2227,7 +2227,7 @@ texture = SubResource("Helmet")
 texture = ExtResource("4")
 
 [node name="Lamp" type="Node2D" parent="Lean/Body/Chest/Head/Helmet"]
-position = Vector2(0.537, -99.904)
+position = Vector2(1.075, -211.328)
 script = ExtResource("5")
 Color = Color(1, 0.86, 0.68, 1)
 Brightness = 0.75

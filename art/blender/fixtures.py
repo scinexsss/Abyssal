@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image, ImageDraw
 
+import illustrate
 import studio
 from studio import ball, bolt, box, cylinder, loft, prism, tube
 
@@ -483,7 +484,7 @@ def _hang_suit(color, relief, middle, size=0.9, height=0.13):
     worn = studio.GAME / "characters/outfits/diving_suit"
     layers = [Image.open(worn / f"{name}.png").convert("RGBA") for name in SUIT_LAYERS]
     reliefs = [Image.open(worn / f"{name}_relief.png") for name in SUIT_LAYERS]
-    small = tuple(round(side * size) for side in layers[0].size)
+    small = tuple(round(side * size * studio.PIXELS_PER_METER / illustrate.PIXELS_PER_METER) for side in layers[0].size)
     # The suit's canvas reaches a little below its feet.
     place = (round(middle * studio.PIXELS_PER_METER) - small[0] // 2,
              color.height - small[1] - round((height - 0.0625 * size) * studio.PIXELS_PER_METER))

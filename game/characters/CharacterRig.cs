@@ -46,7 +46,7 @@ public partial class CharacterRig : Node2D
     private const float LeanSpeed = 4;
 
     // The helmet is not much larger than a head, so the face is drawn smaller to show whole in its window.
-    private static readonly Transform2D PersonInHelmet = new(0, new Vector2(0.84f, 0.84f), 0, new Vector2(0.4f, -2.2f));
+    private static readonly Transform2D PersonInHelmet = new(0, new Vector2(0.86f, 0.86f), 0, new Vector2(0.4f, -1.5f));
 
     private AnimationPlayer _animation = null!;
     private Node2D _lean = null!;
