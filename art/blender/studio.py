@@ -12,7 +12,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from PIL import Image
 
 PIXELS_PER_METER = 128
@@ -82,10 +82,6 @@ SURFACES = {
     "cloth": ((0.052, 0.070, 0.082), 0.00, 0.92, 0.00),
     "cloth_dark": ((0.026, 0.032, 0.038), 0.00, 0.92, 0.00),
     "leather": ((0.040, 0.027, 0.019), 0.00, 0.60, 0.10),
-    "skin": ((0.480, 0.260, 0.165), 0.00, 0.60, 0.00),
-    "hair": ((0.030, 0.018, 0.011), 0.00, 0.55, 0.00),
-    "suit": ((0.250, 0.225, 0.180), 0.00, 0.80, 0.25),
-    "visor": ((0.020, 0.075, 0.090), 0.70, 0.12, 0.00),
     "rock": ((0.090, 0.098, 0.105), 0.00, 0.90, 0.25),
     "weed": ((0.030, 0.095, 0.060), 0.00, 0.80, 0.00),
     "silver": ((0.200, 0.270, 0.280), 0.35, 0.38, 0.00),

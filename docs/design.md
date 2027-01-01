@@ -71,7 +71,30 @@ This describes a concept picture that Zach shared as roughly the look they want.
 
 - Detailed 2D illustration with dark outlines and painted shading, not pixel art
 - Heavy industrial shapes: thick hull plates, beveled corners, exposed pipes, bolts and ladders
-- Realistic proportions. Crew are small, simple figures in dark uniforms, readable by silhouette. A room is a little under twice a crew member's height, which is about 3 tiles.
+- A room is a little under twice a crew member's height, which is about 3 tiles.
+
+### People
+
+The crew are professional industrial astronauts at the bottom of a hostile ocean. Zach supplied a reference picture on 2027-01-01 that is the quality target, and the current art is cut from it. It replaces all earlier directions. Zach asked for:
+
+- A semi-realistic, stylized look: two or three shading tones, subtle outlines, simple folds and muted industrial colors
+- Slightly large heads, hands and boots, and large, clear shapes, so that people read at the normal camera distance
+- The same colony uniform for everyone: a navy jumpsuit with reinforced shoulders, gray reflective strips, orange shoulder accents, the colony insignia, a belt with pouches, cargo pockets and dark work boots
+- People who differ by hair, beard, skin, face, build and the details of their uniform, such as gloves, knee pads and a radio
+- Later: glasses, name tags, department insignia, sleeve variations, more equipment and uniforms to unlock
+- A diving suit between a spacesuit and an atmospheric diving suit: much bulkier than the uniform, with a round helmet and visible face, work light, heavy collar, plated joints, a life-support backpack and weighted boots. Not a wetsuit, and not combat armor.
+- Outside, slow and heavy movement with a floaty feel. Inside, light and quick movement.
+
+| Material | Color |
+| --- | --- |
+| Uniform | Navy, `#252E43` |
+| Secondary fabric | Slate blue, `#39465E` |
+| Plating | Industrial gray, `#666A73` |
+| Helmet | Muted metallic gray, `#8C8984` |
+| Gloves and boots | Charcoal, `#25282E` |
+| Safety markings | Orange, `#D17B32`, used sparingly |
+
+What people show follows their real state in the simulation, such as rest and stress.
 
 ### Color
 

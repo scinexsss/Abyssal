@@ -54,6 +54,8 @@ public partial class MachineArt : FixtureArt
 
         if (Charge is not null && fixture.Battery is { } battery)
         {
+            // A broken battery keeps its charge, but the base cannot use it.
+            Charge.Visible = fixture.State != MachineState.Broken;
             ShowCharge(Charge, battery.Kilojoules / battery.Capacity);
         }
     }

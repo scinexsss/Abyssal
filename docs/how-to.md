@@ -67,13 +67,25 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 | Seabed plants, coral and rocks | First finished set |
 | Fish that can be caught | First version, to be improved |
 | Distant ocean with fish and jellyfish, rock, dirt and sand | First finished set |
-| Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
+| The player, Mara, Tomas and the diving suit | Cut from Zach's reference picture, for Zach to review |
 | Interface panels, icons and font | First finished set |
 | Large sea life | Missing, to be made by an artist |
 
 ## Change who the crew are, or when they work on the base
 
 Edit `src/Abyssal.Gameplay/Crew/base_crew.json` and rebuild. It holds each member's name, first skill and starting needs, and the limits at which they maintain machines and gather fuel. Every member needs a bed in the base.
+
+## Add a person
+
+The layers in `game/characters` are the original art of the crew, and are painted by hand or cut from a picture. No script makes them.
+
+1. Make a folder in `game/characters/people` with `head`, `hair`, `face`, `near_arm` and `far_arm`, each with a `_relief` picture. Start from copies of someone else's, because every layer must keep its canvas and its place on it. The canvas is 230 by 540 pixels, at 297 pixels per meter.
+2. `face` holds 16 frames of 48 by 52 pixels: the expressions in the order of `FaceExpression`, then the same ones with closed eyes.
+3. For a new variation of the uniform, make a folder in `game/characters/outfits` with `torso`, `near_arm`, `far_arm`, `near_leg` and `far_leg` in the same way. The arms end at the cuffs.
+4. Add a `look.tres` to the person's folder. It names the body, hair and outfit, and each can come from someone else.
+5. Use the folder's name as the `Person` of a `CharacterRig`. `CrewView` lists the looks of the crew in order.
+
+Limbs bend at the joints in `UniformFigure.tscn` and `SuitFigure.tscn`. Each layer needs some art hidden under its neighbor, such as the top of a leg under the belt, so that no gap opens when it moves. The diving suit is on a canvas of 270 by 620 pixels. After changing it, run `python art/blender/fixtures.py suit_locker`, which hangs it in the locker.
 
 ## Change crew needs, skills or task types
 

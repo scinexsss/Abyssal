@@ -19,6 +19,8 @@ import studio
 from studio import ball, bolt, box, cylinder, loft, prism, tube
 
 FOLDER = "base/fixtures"
+SUIT_LAYERS = ("far_arm", "pack", "far_leg", "near_leg", "helmet_back", "helmet", "torso", "near_arm")
+SUIT_PIXELS_PER_METER = 297
 
 
 def shoot(name, x0, z0, x1, z1, outline=True):
@@ -457,7 +459,8 @@ def coffee_table():
 
 
 def suit_locker():
-    """Three open bays, each with a suit on its hanger. Three tiles wide and two high."""
+    """Three open bays, each with a suit on its hanger. Three tiles wide and two high. Uses the
+    pictures of the diving suit that the characters wear."""
     box(0.03, 0.0, 2.97, 0.12, -0.40, 0.40, "dark", 0.015)
     box(0.05, 0.12, 2.95, 1.96, 0.20, 0.34, "dark", 0.01)
     box(0.03, 1.80, 2.97, 1.97, -0.38, 0.34, "hull", 0.025)
@@ -469,25 +472,25 @@ def suit_locker():
         middle = 0.55 + i * 0.95
         box(middle - 0.32, 1.765, middle + 0.32, 1.80, -0.30, -0.14, "warm", 0)
         box(middle - 0.16, 1.85, middle + 0.16, 1.905, -0.39, -0.3, "amber", 0.004)
-        # The suit, seen from the front.
-        for side in (-1, 1):
-            loft([(0.20, middle + side * 0.10, 0.078, 0.08), (0.50, middle + side * 0.10, 0.09, 0.09),
-                  (0.84, middle + side * 0.085, 0.10, 0.10)], "suit")
-            box(middle + side * 0.10 - 0.085, 0.12, middle + side * 0.10 + 0.085, 0.24, -0.20, 0.10, "rubber", 0.03)
-            loft([(0.70, middle + side * 0.295, 0.050, 0.055), (1.0, middle + side * 0.275, 0.062, 0.065),
-                  (1.26, middle + side * 0.215, 0.068, 0.07)], "suit")
-            loft([(0.60, middle + side * 0.30, 0.03, 0.03), (0.70, middle + side * 0.295, 0.05, 0.05)], "rubber")
-            cylinder(middle + side * 0.295, 0.71, 0.058, 0.035, surface="brass")
-        loft([(0.78, middle, 0.17, 0.12), (1.0, middle, 0.185, 0.13), (1.22, middle, 0.20, 0.13), (1.33, middle, 0.13, 0.11)], "suit")
-        loft([(0.82, middle, 0.19, 0.14), (0.87, middle, 0.19, 0.14)], "hull")
-        box(middle - 0.09, 0.98, middle + 0.09, 1.10, -0.18, -0.08, "hull", 0.012)
-        cylinder(middle, 1.345, 0.14, 0.05, surface="brass")
-        ball(middle, 1.50, 0.175, surface="suit")
-        ball(middle, 1.50, 0.145, -0.065, "visor", (1, 0.9, 0.9))
-        studio.bpy.ops.mesh.primitive_torus_add(
-            major_radius=0.125, minor_radius=0.018, location=(middle, -0.145, 1.50), rotation=(math.pi / 2, 0, 0))
-        studio.finish(studio.bpy.context.object, "brass")
-    shoot("suit_locker", 0, 0, 3, 2)
+    color, relief, glow = studio.render(0, 0, 3, 2)
+    color = studio.outlined(color)
+    for i in range(3):
+        _hang_suit(color, relief, 0.55 + i * 0.95)
+    studio.save(FOLDER, "suit_locker", color, relief, glow)
+
+
+def _hang_suit(color, relief, middle, size=0.84, height=0.12):
+    """Puts the diving suit that the characters wear into a bay of the locker, without anyone in it."""
+    worn = studio.GAME / "characters/outfits/diving_suit"
+    layers = [Image.open(worn / f"{name}.png").convert("RGBA") for name in SUIT_LAYERS]
+    reliefs = [Image.open(worn / f"{name}_relief.png") for name in SUIT_LAYERS]
+    small = tuple(round(side * size * studio.PIXELS_PER_METER / SUIT_PIXELS_PER_METER) for side in layers[0].size)
+    place = (round(middle * studio.PIXELS_PER_METER) - small[0] // 2,
+             color.height - small[1] - round(height * studio.PIXELS_PER_METER))
+    for layer, shape in zip(layers, reliefs):
+        layer, shape = layer.resize(small, Image.LANCZOS), shape.resize(small, Image.LANCZOS)
+        color.alpha_composite(layer, place)
+        relief.paste(shape, place, layer.split()[3])
 
 
 def lock_panel():

@@ -50,6 +50,12 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
     // Below this speed, in meters per second, the character stands.
     private const float SlowestStep = 0.2f;
 
+    // Breath or health, from 0 to 100, below which the character looks worried.
+    private const double WorryBelow = 50;
+
+    // Falling faster than this, in meters per second, shows on the face.
+    private const float StartlingFall = 3;
+
     private Camera2D _camera = null!;
     private CollisionShape2D _shape = null!;
     private CharacterRig _rig = null!;
@@ -103,6 +109,8 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         State.Advance(Tile, delta);
         _isSitting &= direction == Vector2.Zero;
         _rig.WearSuit(State.WearsSuit);
+        _rig.IsSubmerged = !_world[Tile].IsDry(_world.Materials);
+        _rig.Feel(Feeling());
         if (_isSitting)
         {
             _rig.Show(CharacterPose.Sit);
@@ -149,13 +157,19 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         Position = new Vector2(area.GetCenter().X, area.End.Y - _shape.Shape.GetRect().Size.Y / 2);
     }
 
+    private FaceExpression Feeling() =>
+        State.Breath < WorryBelow || State.Health < WorryBelow ? FaceExpression.Stressed
+        : _isSitting ? FaceExpression.Happy
+        : MotionMode == MotionModeEnum.Grounded && Velocity.Y > StartlingFall * WorldScale.PixelsPerTile ? FaceExpression.Surprised
+        : FaceExpression.Calm;
+
     /// <summary>Shows the movement that actually happened, so walking into a wall looks like standing.</summary>
     private void ShowMovement()
     {
         var velocity = Velocity / WorldScale.PixelsPerTile;
         if (IsOnFloor() && Mathf.Abs(velocity.X) > SlowestStep)
         {
-            _rig.Show(CharacterPose.Walk, Mathf.Abs(velocity.X) / WalkSpeed);
+            _rig.Walk(Mathf.Abs(velocity.X));
         }
         else if (IsOnFloor())
         {
