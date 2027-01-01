@@ -57,7 +57,7 @@ public partial class WorldLighting : ColorRect
 
     public override void _Process(double delta)
     {
-        var area = FindArea();
+        var area = WorldScale.TilesInView(this, Margin);
         var pointsChanged = UpdatePoints();
         if (_light is not null && area == _litArea && _world.Revision == _litRevision && !pointsChanged)
         {
@@ -90,17 +90,6 @@ public partial class WorldLighting : ColorRect
         }
 
         return changed;
-    }
-
-    /// <summary>The tiles in view and a margin around them.</summary>
-    private Rect2I FindArea()
-    {
-        var view = GetViewport().GetCanvasTransform().AffineInverse() * GetViewportRect();
-        var first = WorldScale.TileAt(view.Position);
-
-        // The size depends only on the zoom, so that moving does not allocate a new texture.
-        var size = (Vector2I)(view.Size / WorldScale.PixelsPerTile).Ceil() + Vector2I.One * (2 * Margin + 1);
-        return new Rect2I(first.X - Margin, first.Y - Margin, size);
     }
 
     private void Resize(Vector2I size)
