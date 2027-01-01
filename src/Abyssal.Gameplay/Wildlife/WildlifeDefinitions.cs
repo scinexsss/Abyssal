@@ -24,7 +24,7 @@ public sealed record FishSpecies
     public required float CruiseSpeed { get; init; }
     public required float FleeSpeed { get; init; }
 
-    /// <summary>How near a swimmer can come before it flees.</summary>
+    /// <summary>How near a diver can come before it flees.</summary>
     public required float FleeDistance { get; init; }
 
     public required float Acceleration { get; init; }

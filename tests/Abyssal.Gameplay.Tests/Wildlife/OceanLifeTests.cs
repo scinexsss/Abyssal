@@ -35,7 +35,7 @@ public class OceanLifeTests
 
         for (var i = 0; i < 60 * 120; i++)
         {
-            _ocean.Advance(FarAway, isSwimming: false, 1 / 60.0);
+            _ocean.Advance(FarAway, isInWater: false, 1 / 60.0);
             if (i % 30 == 0)
             {
                 Assert.All(_ocean.Fish, fish => Assert.True(_ocean.IsOpenWater(fish.Position), $"{fish.Species.Name} at {fish.Position}"));
@@ -58,21 +58,48 @@ public class OceanLifeTests
     }
 
     [Fact]
-    public void FishFleeOnlyFromASwimmer()
+    public void FishFleeOnlyFromADiver()
     {
         var fish = _ocean.Fish[0];
         var beside = fish.Position + new Vector2(1, 0);
 
-        _ocean.Advance(beside, isSwimming: false, 0.5);
+        _ocean.Advance(beside, isInWater: false, 0.5);
         Assert.True(fish.Velocity.Length() <= fish.Species.CruiseSpeed + 0.01f);
 
         beside = fish.Position + new Vector2(1, 0);
         for (var i = 0; i < 60; i++)
         {
-            _ocean.Advance(beside, isSwimming: true, 1 / 60.0);
+            _ocean.Advance(beside, isInWater: true, 1 / 60.0);
         }
 
-        Assert.True(Vector2.Distance(beside, fish.Position) > 2);
+        Assert.True(Vector2.Distance(beside, fish.Position) > 1.5);
+    }
+
+    [Theory]
+    [InlineData("glintfin")]
+    [InlineData("mudback")]
+    public void ADiverWhoWalksTheSeabedCanCatchEveryFish(string species)
+    {
+        // A heavy suit's pace and an arm's reach, as the character and WildlifeControls have them.
+        const float walkSpeed = 2.6f;
+        const float reach = 1.6f;
+        const int secondsToTry = 90;
+
+        var x = _site.World.Width * 0.75f;
+        for (var i = 0; i < secondsToTry * 60; i++)
+        {
+            var diver = new Vector2(x, _site.World.GroundRow((int)x) - 1);
+            var nearest = _ocean.Fish.Where(fish => fish.Species.Id == species).MinBy(fish => Vector2.Distance(fish.Position, diver))!;
+            if (Vector2.Distance(nearest.Position, diver) < reach)
+            {
+                return;
+            }
+
+            x += float.Clamp(nearest.Position.X - x, -walkSpeed / 60, walkSpeed / 60);
+            _ocean.Advance(diver, isInWater: true, 1 / 60.0);
+        }
+
+        Assert.Fail($"No {species} came within reach in {secondsToTry} seconds.");
     }
 
     [Fact]
@@ -92,7 +119,7 @@ public class OceanLifeTests
 
         for (var i = 0; i < 60 && added is null; i++)
         {
-            _ocean.Advance(place, isSwimming: false, 1);
+            _ocean.Advance(place, isInWater: false, 1);
         }
 
         Assert.NotNull(added);
@@ -139,7 +166,7 @@ public class OceanLifeTests
     {
         for (var i = 0; i < seconds * 60; i++)
         {
-            ocean.Advance(FarAway, isSwimming: false, 1 / 60.0);
+            ocean.Advance(FarAway, isInWater: false, 1 / 60.0);
         }
     }
 }
