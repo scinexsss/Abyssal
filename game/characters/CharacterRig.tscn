@@ -5,6 +5,11 @@
 [ext_resource type="Texture2D" path="res://characters/suit/torso_glow.png" id="3"]
 [ext_resource type="Texture2D" path="res://characters/suit/head_glow.png" id="4"]
 [ext_resource type="Script" path="res://lighting/LightPoint.cs" id="5"]
+[ext_resource type="Texture2D" path="res://characters/bubble.svg" id="6"]
+
+[sub_resource type="Gradient" id="BubbleFade"]
+offsets = PackedFloat32Array(0, 0.15, 0.7, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.8, 1, 1, 1, 0)
 
 [sub_resource type="Animation" id="Stand"]
 resource_name = "Stand"
@@ -966,6 +971,25 @@ use_parent_material = true
 position = Vector2(0, 6)
 scale = Vector2(0.25, 0.25)
 metadata/part = "lower_arm"
+
+[node name="Bubbles" type="CPUParticles2D" parent="Lean/Body/Head"]
+unique_name_in_owner = true
+position = Vector2(-3, -5)
+emitting = false
+amount = 14
+lifetime = 2.6
+randomness = 0.6
+local_coords = false
+texture = ExtResource("6")
+direction = Vector2(0, -1)
+spread = 18.0
+gravity = Vector2(0, -16)
+initial_velocity_min = 10.0
+initial_velocity_max = 26.0
+scale_amount_min = 0.05
+scale_amount_max = 0.16
+color = Color(0.72, 0.9, 0.95, 0.6)
+color_ramp = SubResource("BubbleFade")
 
 [node name="Animation" type="AnimationPlayer" parent="."]
 libraries = {

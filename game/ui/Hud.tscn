@@ -14,6 +14,12 @@
 [ext_resource type="Texture2D" path="res://ui/icons/breath.svg" id="12"]
 [ext_resource type="Texture2D" path="res://ui/icons/suit_oxygen.svg" id="13"]
 [ext_resource type="Texture2D" path="res://ui/icons/organic_material.svg" id="14"]
+[ext_resource type="Script" path="res://ui/OverlayBar.cs" id="15"]
+[ext_resource type="Texture2D" path="res://ui/icons/pressure.svg" id="16"]
+[ext_resource type="Shader" path="res://overlays/legend.gdshader" id="17"]
+
+[sub_resource type="ShaderMaterial" id="Scale"]
+shader = ExtResource("17")
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1")
@@ -36,7 +42,7 @@ theme_type_variation = &"Caption"
 
 [node name="Contents" type="Label" parent="TileInspector/Rows"]
 
-[node name="MaterialBar" type="PanelContainer" parent="."]
+[node name="Tools" type="VBoxContainer" parent="."]
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
@@ -44,17 +50,59 @@ offset_left = 16.0
 offset_top = -16.0
 offset_bottom = -16.0
 grow_vertical = 0
+mouse_filter = 2
 texture_filter = 4
 theme = ExtResource("4")
+theme_override_constants/separation = 8
+
+[node name="OverlayBar" type="PanelContainer" parent="Tools"]
+size_flags_horizontal = 0
+script = ExtResource("15")
+
+[node name="Rows" type="VBoxContainer" parent="Tools/OverlayBar"]
+
+[node name="Buttons" type="HBoxContainer" parent="Tools/OverlayBar/Rows"]
+
+[node name="Pressure" type="Button" parent="Tools/OverlayBar/Rows/Buttons"]
+focus_mode = 0
+toggle_mode = true
+text = "F1  Pressure"
+icon = ExtResource("16")
+
+[node name="Oxygen" type="Button" parent="Tools/OverlayBar/Rows/Buttons"]
+focus_mode = 0
+toggle_mode = true
+text = "F2  Oxygen"
+icon = ExtResource("8")
+
+[node name="Legend" type="VBoxContainer" parent="Tools/OverlayBar/Rows"]
+visible = false
+theme_override_constants/separation = 2
+
+[node name="Scale" type="ColorRect" parent="Tools/OverlayBar/Rows/Legend"]
+material = SubResource("Scale")
+custom_minimum_size = Vector2(0, 8)
+
+[node name="Ends" type="HBoxContainer" parent="Tools/OverlayBar/Rows/Legend"]
+
+[node name="Low" type="Label" parent="Tools/OverlayBar/Rows/Legend/Ends"]
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+
+[node name="High" type="Label" parent="Tools/OverlayBar/Rows/Legend/Ends"]
+theme_type_variation = &"Caption"
+
+[node name="MaterialBar" type="PanelContainer" parent="Tools"]
+size_flags_horizontal = 0
 script = ExtResource("3")
 
-[node name="Rows" type="VBoxContainer" parent="MaterialBar"]
+[node name="Rows" type="VBoxContainer" parent="Tools/MaterialBar"]
 theme_override_constants/separation = 6
 
-[node name="Name" type="Label" parent="MaterialBar/Rows"]
+[node name="Name" type="Label" parent="Tools/MaterialBar/Rows"]
 theme_type_variation = &"Title"
 
-[node name="Items" type="HBoxContainer" parent="MaterialBar/Rows"]
+[node name="Items" type="HBoxContainer" parent="Tools/MaterialBar/Rows"]
 
 [node name="Controls" type="PanelContainer" parent="."]
 anchors_preset = 3

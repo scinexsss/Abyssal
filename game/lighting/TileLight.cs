@@ -62,6 +62,35 @@ public sealed class TileLight
         }
     }
 
+    /// <summary>Lights the tiles in a cone, up to and including the first solid ones.</summary>
+    /// <param name="from">Where the beam starts, in tiles.</param>
+    /// <param name="angle">Its direction in radians, where 0 is right and a quarter turn is down.</param>
+    /// <param name="width">Angle between its edges, in radians.</param>
+    /// <param name="length">Distance, in tiles, at which it has faded out.</param>
+    /// <param name="light">The light where it starts.</param>
+    public void Beam(Vector2 from, float angle, float width, float length, Vector4 light)
+    {
+        // Neighboring rays are half a tile apart where they end, so they leave no gaps.
+        const float Step = 0.5f;
+        var rays = Math.Max(1, (int)MathF.Ceiling(width * length / Step));
+        for (var i = 0; i <= rays; i++)
+        {
+            var across = 2f * i / rays - 1;
+            var (sin, cos) = MathF.SinCos(angle + across * width / 2);
+            var edge = 1 - across * across * across * across;
+            for (var distance = 0f; distance < length; distance += Step)
+            {
+                var x = (int)MathF.Floor(from.X + cos * distance);
+                var y = (int)MathF.Floor(from.Y + sin * distance);
+                Brighten(x, y, light * (edge * (1 - distance / length)));
+                if (IsSolid(x, y))
+                {
+                    break;
+                }
+            }
+        }
+    }
+
     /// <summary>Spreads the light from every tile to the tiles around it.</summary>
     public void Spread()
     {
@@ -84,6 +113,8 @@ public sealed class TileLight
             }
         }
     }
+
+    private bool IsSolid(int x, int y) => (uint)x < (uint)Width && (uint)y < (uint)Height && _solid[IndexOf(x, y)];
 
     /// <summary>Takes light from the four neighbors that this pass has already visited.</summary>
     private void Gather(int index, int direction)

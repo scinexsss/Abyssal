@@ -39,6 +39,9 @@ public partial class TileWorldView : Node2D
     /// <summary>Raised after tiles changed and were drawn, with their positions. The list is reused.</summary>
     public event Action<IReadOnlyList<TilePosition>>? TilesChanged;
 
+    /// <summary>The part that draws structure.</summary>
+    public HullView Hull => _hull;
+
     public override void _Ready()
     {
         _backWall = GetNode<TileMapLayer>("BackWall");

@@ -18,5 +18,16 @@ public static class WorldScale
     public static Rect2 RectOf(TileArea area) =>
         new(area.X * PixelsPerTile, area.Y * PixelsPerTile, area.Width * PixelsPerTile, area.Height * PixelsPerTile);
 
+    /// <summary>The tiles that a canvas item's camera can see, and a margin of tiles around them.</summary>
+    public static Rect2I TilesInView(CanvasItem item, int margin)
+    {
+        var view = item.GetViewport().GetCanvasTransform().AffineInverse() * item.GetViewportRect();
+        var first = TileAt(view.Position);
+
+        // The size depends only on the zoom, so that moving does not change it.
+        var size = (Vector2I)(view.Size / PixelsPerTile).Ceil() + Vector2I.One * (2 * margin + 1);
+        return new Rect2I(first.X - margin, first.Y - margin, size);
+    }
+
     public static Vector2 CenterOf(TilePosition tile) => RectOf(tile).GetCenter();
 }

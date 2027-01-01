@@ -3,16 +3,17 @@ game/world/textures.
 
 Needs Python 3 with numpy and Pillow. Run it from any folder: python3 art/make_tile_textures.py
 Textures are painted as if fully lit, because the game's lighting darkens them. A texture covers
-8 by 8 tiles, and the game adds outlines and rounded corners by itself.
+16 by 16 tiles, and the game adds outlines and rounded corners by itself. Each has a <name>_relief.png,
+a normal map that lets it catch light from the side.
 """
 
+from multiprocessing import Pool
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
 
-SIZE = 256
-TILE = 32
+SIZE = 1024
 OUTPUT = Path(__file__).resolve().parent.parent / "game" / "world" / "textures"
 
 Y, X = np.mgrid[0:SIZE, 0:SIZE].astype(float)
@@ -70,45 +71,70 @@ def save(name, pixels):
     Image.fromarray(np.clip(pixels, 0, 255).astype(np.uint8)).save(OUTPUT / f"{name}.png", optimize=True)
 
 
+def save_relief(name, height):
+    """Turns heights, in pixels, into a normal map with green pointing up."""
+    right = (np.roll(height, 1, 1) - np.roll(height, -1, 1)) / 2
+    up = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) / 2
+    normal = np.stack([right, up, np.ones_like(height)], -1)
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    save(f"{name}_relief", normal * 127.5 + 127.5)
+
+
 def rock(seed, color, columns, rows, contrast, crack_width, crack_darkness):
+    """Broken stone in painterly strokes. Returns its pixels, its heights and its random numbers."""
     rng = np.random.default_rng(seed)
-    crack, shade, slope = stones(rng, columns, rows, warp=9)
-    # Shading in a few flat steps looks painted. Smooth shading looks like plastic.
-    light = 0.78 + contrast * (shade - 0.5) + contrast * np.round(slope * 3) / 3
-    light += 0.22 * (np.round(layered_noise(rng, 8) * 6) / 6 - 0.5)
-    ink = np.clip(crack / (crack_width * (0.4 + 1.2 * noise(rng, 16))), 0, 1)
-    light *= 1 - crack_darkness * (1 - ink)
-    return paint(color, light), rng
+    crack, shade, slope = stones(rng, columns, rows, warp=34)
+    strokes = layered_noise(rng, 24, 4)
+    light = 0.80 + contrast * (shade - 0.5) + contrast * 0.55 * np.tanh(slope * 1.6)
+    # Broad strokes of a few tones, with soft edges, look painted. Fine noise alone looks like static.
+    light += 0.26 * (0.6 * np.round(strokes * 7) / 7 + 0.4 * strokes - 0.5)
+    ink = np.clip(crack / (crack_width * (0.3 + 1.4 * noise(rng, 32))), 0, 1)
+    light *= 1 - crack_darkness * (1 - ink) ** 1.5
+    # A thin worn edge beside each crack.
+    light += 0.13 * np.exp(-(((crack - crack_width * 1.9) / (crack_width * 0.6)) ** 2)) * (slope > 0.1)
+    tint = (layered_noise(rng, 6, 3) - 0.5)[..., None] * np.array((16, 2, -16))
+    height = 9 * np.tanh(crack / 14) + 7 * (strokes - 0.5)
+    return paint(color, light) + tint, height, rng
 
 
 def basalt():
-    pixels, _ = rock(3, (112, 118, 128), 6, 8, 0.34, 3.4, 0.8)
+    """Lava that cracked into columns as it cooled."""
+    pixels, height, _ = rock(3, (94, 101, 111), 15, 6, 0.30, 5, 0.66)
     save("basalt", pixels)
+    save_relief("basalt", height)
 
 
 def dirt():
-    pixels, rng = rock(5, (128, 101, 80), 7, 10, 0.20, 3.0, 0.5)
-    for _ in range(46):
-        cx, cy, radius = rng.uniform(0, SIZE), rng.uniform(0, SIZE), rng.uniform(2, 5)
+    """Packed soil with faint clods and scattered pebbles."""
+    pixels, height, rng = rock(5, (106, 84, 67), 13, 19, 0.09, 6, 0.16)
+    for _ in range(110):
+        cx, cy, radius = rng.uniform(0, SIZE), rng.uniform(0, SIZE), rng.uniform(5, 15)
         dx = (X - cx + SIZE / 2) % SIZE - SIZE / 2
-        dy = ((Y - cy + SIZE / 2) % SIZE - SIZE / 2) * 1.4
-        distance = np.hypot(dx, dy)
-        pixels[distance < radius + 1.5] *= 0.5
-        pixels[distance < radius] = np.array((140, 124, 108)) * rng.uniform(0.7, 1)
-        pixels[(distance < radius) & (dx + dy > radius * 0.3)] *= 0.7
+        dy = ((Y - cy + SIZE / 2) % SIZE - SIZE / 2) * rng.uniform(1.2, 1.7)
+        distance = np.hypot(dx, dy) + 5 * (noise(rng, 64) - 0.5)
+        inside = np.clip((radius - distance) / 2, 0, 1)[..., None]
+        shadow = np.clip((radius + 4 - np.hypot(dx - 1, dy - 3)) / 4, 0, 1)[..., None]
+        pebble = np.array((128, 117, 104)) * rng.uniform(0.65, 1) * (1 - 0.30 * np.tanh((dx + dy) / radius))[..., None]
+        pixels = pixels * (1 - 0.4 * shadow) * (1 - inside) + pebble * inside
+        height += 5 * np.sqrt(np.clip(1 - distance / radius, 0, 1))
     save("dirt", pixels)
+    save_relief("dirt", height)
 
 
 def sand():
     rng = np.random.default_rng(7)
-    bend = layered_noise(rng, 4, 3) * 60
-    band = np.sin((Y + bend) * 2 * np.pi * 12 / SIZE)
-    light = 0.80 + 0.07 * np.round(band * 2) / 2
-    light += 0.16 * (np.round(layered_noise(rng, 8) * 6) / 6 - 0.5)
-    light *= 1 - 0.35 * (band < -0.95) * (noise(rng, 16) > 0.45)
-    speck = rng.random((SIZE, SIZE))
-    light *= np.where(speck > 0.985, 0.7, np.where(speck < 0.01, 1.2, 1))
-    save("sand", paint((168, 150, 122), light))
+    bend = layered_noise(rng, 5, 4) * 300
+    layers = (Y + bend) / SIZE * 14
+    band = np.sin(layers * 2 * np.pi)
+    strokes = layered_noise(rng, 24, 4)
+    light = 0.80 + 0.08 * band + 0.18 * (np.round(strokes * 7) / 7 - 0.5)
+    # Thin dark seams where one layer of sediment ends, broken here and there.
+    light *= 1 - 0.30 * np.clip((-band - 0.93) / 0.05, 0, 1) * np.clip((noise(rng, 20) - 0.42) * 6, 0, 1)
+    grain = rng.random((SIZE, SIZE))
+    light *= 1 + 0.10 * (grain - 0.5)
+    tint = (layered_noise(rng, 6, 3) - 0.5)[..., None] * np.array((18, 2, -18))
+    save("sand", paint((150, 134, 110), light) + tint)
+    save_relief("sand", 7 * band + 9 * (strokes - 0.5))
 
 
 def grime():
@@ -117,13 +143,14 @@ def grime():
     stains = layered_noise(rng, 4, 5)
     # Drips are much taller than wide.
     streaks = noise(rng, 64)
-    for shift in range(1, 24):
-        streaks = np.maximum(streaks, np.roll(streaks, 1, axis=0) * 0.985)
+    for _ in range(96):
+        streaks = np.maximum(streaks, np.roll(streaks, 1, axis=0) * 0.996)
     scuffs = layered_noise(rng, 16, 3)
-    light = 0.5 + 0.55 * (stains - 0.5) - 0.12 * np.clip((streaks - 0.8) * 5, 0, 1) + 0.12 * (scuffs - 0.5)
+    light = 0.5 + 0.55 * (stains - 0.5) - 0.05 * np.clip((streaks - 0.8) * 5, 0, 1) + 0.12 * (scuffs - 0.5)
     save("grime", paint((255, 252, 246), light))
 
 
 if __name__ == "__main__":
-    for draw in (basalt, dirt, sand, grime):
-        draw()
+    with Pool() as pool:
+        for done in [pool.apply_async(draw) for draw in (basalt, dirt, sand, grime)]:
+            done.get()

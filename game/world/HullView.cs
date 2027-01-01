@@ -49,6 +49,9 @@ public partial class HullView : Node2D
         }
     }
 
+    /// <summary>Colors the glow of every lamp in the structure. White shows it as it was drawn.</summary>
+    public void TintLamps(Color tint) => ((ShaderMaterial)_trim.Material).SetShaderParameter("glow_tint", tint);
+
     /// <summary>Draws a tile again after it or one of the eight around it changed.</summary>
     public void Redraw(TilePosition position)
     {
@@ -81,7 +84,7 @@ public partial class HullView : Node2D
     private void DrawWall(TilePosition position, TileMaterial? solid)
     {
         var cell = new Vector2I(position.X, position.Y);
-        if (solid is not null || _backWall[position] is not { IsStructural: true })
+        if (solid is not null || _backWall[position] is not { IsStructural: true } || _backWall.IsWindow(position))
         {
             _walls.EraseCell(cell);
             return;

@@ -2,6 +2,7 @@ using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Player;
+using Abyssal.Overlays;
 using Abyssal.Simulation.World;
 using Abyssal.Wildlife;
 using Godot;
@@ -18,10 +19,12 @@ public partial class Hud : CanvasLayer
         TilePressure pressure,
         BuildTool buildTool,
         FixtureControls controls,
-        WildlifeControls wildlifeControls)
+        WildlifeControls wildlifeControls,
+        OverlayView overlay)
     {
         GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool);
-        GetNode<MaterialBar>("MaterialBar").Setup(buildTool);
+        GetNode<OverlayBar>("Tools/OverlayBar").Setup(overlay);
+        GetNode<MaterialBar>("Tools/MaterialBar").Setup(buildTool);
         GetNode<PromptPanel>("Prompt").Setup(controls, wildlifeControls);
         GetNode<StatusPanel>("Status").Setup(researchBase, player);
     }

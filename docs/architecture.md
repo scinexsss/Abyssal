@@ -66,7 +66,7 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 ## Displaying tiles
 
 - `TileWorldView` has one layer each for gas, liquid and solid, in front of a layer for the back wall. `BackWall` is the rock seen inside caves. It is scenery worked out from the world's starting state, so digging reveals it and never changes it. Tiles without a back wall show the open ocean.
-- Solids are painted by `solid.gdshader`. The surface texture runs on across tiles, and the outline and rounded corners come from a shared atlas that holds one tile for each combination of eight neighbors. Between two solids, the one listed later in `materials.json` draws the line.
+- Solids are painted by `solid.gdshader`. The surface texture runs on across tiles, and the outline and rounded corners come from a shared atlas that holds one tile for each combination of eight neighbors. Between two solids, the one listed later in `materials.json` draws the line. Each surface has a relief texture that shapes the light on it.
 - Materials marked `structural` are drawn by `HullView` instead, a quarter of a tile at a time. Each quarter picks its piece by what is beside it, above or below it and past its corner: more structure, a room or the sea. Quarters need 11 shapes, where whole tiles would need one for each combination of eight neighbors. An open tile with a structural back wall is a room, and everything else that is not structure is the sea.
 - `HullView` also draws the panels behind rooms, the shadows of solids on them, and trim such as braces and lamps, which is in front of characters. `HullTileSet` describes the sheets and must match the scripts in `art/blender` that render them.
 - Collision stays square and with the solid layer. Only the drawing is shaped.
@@ -82,8 +82,17 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 - `WorldLighting` lights the tiles in view and a margin around them, and hands the result to all shaders as a small texture. Every shader that draws something in the world includes `light.gdshaderinc` and applies the light itself, so artwork is painted as if fully lit. Anything drawn without such a shader, such as a screen, glows.
 - Surfaces with a relief texture catch light from the direction in which it gets brighter. Use `lit.tres` for ordinary sprites and `swaying.tres` for plants.
 - `TileLight` spreads the light tile by tile, so lamps need no light nodes and there is no limit on their number. It runs only when a tile, the character or the view changes, and took 2 to 4 ms in a debug build on a cloud machine at normal and lowest zoom. If larger views make that too slow, relight only the changed part.
-- Any material with a `light` color in `materials.json` is a lamp. A `LightPoint` node is a light that can move or switch off, such as a helmet lamp or a machine's screen. The ocean lights every tile that has no back wall and no solid.
+- Any material with a `light` color in `materials.json` is a lamp. A `LightPoint` node is a light that can move or switch off, such as a helmet lamp or a machine's screen, and with a `BeamLength` it is a beam, such as a floodlight. The ocean lights every tile that has no back wall and no solid, and comes in through windows.
+- `PowerLights` turns the lamps to dim red while the base has no power, and hides every node in the group `needs_power`. It only changes what is seen: lamps use no power.
 - `ocean.gdshader` draws the whole ocean background from the camera position. It is scenery, and its vents have no effect on the simulation.
+- `SeaLife` draws the distant fish and jellyfish, each kind in one batch. They are scenery too, far behind the world. Animals that the player can reach belong to the gameplay layer.
+
+## Overlays
+
+- `OverlayView` colors the tiles in view by one value, such as pressure. It passes the values to `overlay.gdshader` as a small texture, and fills that again only when the view or the world changes.
+- Each overlay has its own pattern as well as its own colors, so they can be told apart without color: pressure has contour lines and oxygen has dots that grow. `scale.gdshaderinc` holds the color scales, which the legend shares.
+- An overlay shows simulated values only. Wires, pipes, heat and vents get theirs when those simulations exist.
+- To add one, extend the `Overlay` enum, give it a value and scale in `OverlayView`, a look in the shaders, an input action and a button in `OverlayBar`.
 
 ## Characters and machines
 

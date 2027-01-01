@@ -1,3 +1,4 @@
+using System.Linq;
 using Abyssal.Base;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
@@ -6,6 +7,7 @@ using Abyssal.Gameplay.Player;
 using Abyssal.Gameplay.Wildlife;
 using Abyssal.Lighting;
 using Abyssal.Ocean;
+using Abyssal.Overlays;
 using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.Ui;
@@ -33,6 +35,7 @@ public partial class Main : Node2D
         var layout = BaseLayout.Load();
         _base = layout.Build(world, materials[map.Ocean], FixtureCatalog.Load());
         backWall.Cover(_base.Structure, materials[layout.Hull]);
+        backWall.Glaze(_base.Fixtures.Where(fixture => fixture.Definition.Window).SelectMany(fixture => fixture.Area.Tiles()));
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
 
         _oceanLife = new OceanLife(WildlifeDefinitions.Load(), world, _base);
@@ -48,14 +51,18 @@ public partial class Main : Node2D
         GetNode<WildlifeView>("Wildlife").Show(_oceanLife);
         GetNode<BaseView>("Base").Show(_base);
         GetNode<OceanBackground>("Ocean").Setup(_player.Position.Y);
-        GetNode<WorldLighting>("Lighting").Setup(world, backWall);
+        var lighting = GetNode<WorldLighting>("Lighting");
+        lighting.Setup(world, backWall);
+        GetNode<PowerLights>("PowerLights").Setup(_base.Power, lighting, view.Hull);
         var controls = GetNode<FixtureControls>("FixtureControls");
         controls.Setup(_base, _player);
         var wildlifeControls = GetNode<WildlifeControls>("WildlifeControls");
         wildlifeControls.Setup(_oceanLife, _player, controls);
         var buildTool = GetNode<BuildTool>("BuildTool");
         buildTool.Setup(world, _base, _player);
-        GetNode<Hud>("Hud").Setup(world, _base, _player.State, pressure, buildTool, controls, wildlifeControls);
+        var overlay = GetNode<OverlayView>("Overlay");
+        overlay.Setup(world, pressure, materials[layout.Oxygen]);
+        GetNode<Hud>("Hud").Setup(world, _base, _player.State, pressure, buildTool, controls, wildlifeControls, overlay);
     }
 
     public override void _PhysicsProcess(double delta)
