@@ -17,5 +17,8 @@ public sealed class Upkeep
     /// <summary>Restores the condition by some seconds of maintenance.</summary>
     public void Maintain(double seconds) => Condition = Math.Min(1, Condition + seconds / _definition.SecondsToRestore);
 
+    /// <summary>How long it takes to restore it from its present condition.</summary>
+    public double SecondsToRestore => (1 - Condition) * _definition.SecondsToRestore;
+
     internal void Wear(double seconds) => Condition = Math.Max(0, Condition - seconds / _definition.SecondsToWearOut);
 }

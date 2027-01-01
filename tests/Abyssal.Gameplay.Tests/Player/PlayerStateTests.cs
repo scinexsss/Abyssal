@@ -13,7 +13,7 @@ public class PlayerStateTests
     private readonly PlayerState _player;
 
     public PlayerStateTests() => _player = new PlayerState(
-        PlayerSettings.Load(), CrewDefinitions.LoadDefault(), _site.World, _site.World.Materials["oxygen"], _site.Base);
+        PlayerSettings.Load(), CrewDefinitions.LoadDefault(), _site.Breathing, _site.Base);
 
     private TilePosition Outside => new(_site.Find("oxygen_refill_station").Area.X, _site.Find("oxygen_refill_station").Area.Y);
 

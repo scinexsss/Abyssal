@@ -18,7 +18,7 @@ public class CrewWorkTests
         var member = Crew.AddMember("Ada", At(0));
         var task = Crew.AddTask("install", At(4), 10);
         CrewTask? completed = null;
-        Crew.TaskCompleted += finished => completed = finished;
+        Crew.TaskCompleted += (finished, _) => completed = finished;
 
         _colony.Run(11.5);
         Assert.Null(completed);
@@ -35,7 +35,7 @@ public class CrewWorkTests
     {
         Crew.AddMember("Ada", At(0));
         Crew.AddTask("dig", At(0), 1);
-        Crew.TaskCompleted += _ =>
+        Crew.TaskCompleted += (_, _) =>
         {
             Crew.AddTask("install", At(0), 1000);
             Crew.AddMember("Ben", At(0));

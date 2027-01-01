@@ -49,7 +49,7 @@ Presentation reads simulation state and never owns it.
 - `BaseAir` counts the oxygen of all rooms as one supply, because gas does not flow yet. The tiles hold it, and are updated only after a change of 1%, since every changed tile is drawn and lit again. The gas simulation should replace this class.
 - `PlayerState` holds the character's health, breath, suit tank and organic material. The Godot character only shows it.
 - `Main` advances the base and the wildlife from Godot's fixed physics step, 60 times a second.
-- The character walks where `TileContents.IsDry` is true and swims elsewhere. An empty tile counts as wet, because water would rush in once it flows.
+- The character walks everywhere. Where `TileContents.IsDry` is false it is in water, where it is slower and sinks and jumps more gently. An empty tile counts as wet, because water would rush in once it flows.
 
 ## Wildlife
 
@@ -101,10 +101,16 @@ Materials, map settings and balancing values are JSON files embedded in the asse
 
 ## Crew
 
-`CrewSystem` owns every crew member and task. The crew is not connected to the game yet: that needs an `ICrewWorld` for the real map, and a caller that runs `Advance` from the shared fixed timestep.
+`CrewSystem` owns every crew member and task. `BaseCrew` puts two of them in the research base and advances everything they need from the shared fixed timestep. Who they are, and when they look after the base, is in `base_crew.json`.
 
 - **World access.** The crew reach the world only through `ICrewWorld`, which finds paths and sources, and removes what is consumed. A need rises by exactly what was removed, so resources are conserved.
-- **Decisions.** Condition, movement and work advance every step. Choices are made at a slower interval set in the data, because they compare every free member with every open task. If path finding makes this expensive, the place to improve is `ICrewWorld.PathLength`, for example with a distance map per member.
+- **The real map.** `BaseCrewWorld` is the `ICrewWorld` of the game. `PathFinder` walks and climbs from a member outward and stops as soon as it finds the place asked for, because most places are near and the sea is large. Routes are kept for a second, and every step checks that its tile is still free. Places outside are reached by way of the suit locker, where the member changes.
+- **On foot outside.** Nobody swims. In water a member can climb a ledge of two tiles, by way of the tile above them, and in air a ledge of one. They never go down further than they can climb, so they always have a way back. `BaseLayout` makes the ladder from the deck to the ground as long as the site needs.
+- **Movement.** A member moves from tile to tile. A step that has started always finishes, so nobody stops between two tiles, and `CrewMemberView` shows them in between. They do not collide with the player.
+- **Sharing with the player.** `Breathing` and `DivingSuit` are the same for both. `LockOperator` decides when the water lock is safe to change for everyone in it, and lets one crew member at a time have it. Everyone who can be in the lock must be given to `LockOperator.Watch`.
+- **Chores.** `CrewChores` turns worn machines, grown plants and a low reactor into tasks, and applies their results. It cancels what is no longer needed, for example because the player did it. New upkeep work belongs there.
+- **Supplies.** A fixture with a `crewSupply` in `fixtures.json` refills needs, such as a bed or a couch. One person fits in each of its places. Members without anything to do go where the `leisureNeed` of `crew.json` is refilled.
+- **Decisions.** Condition, movement and work advance every step. Choices are made at a slower interval set in the data, because they compare every free member with every open task.
 - **Choosing a task.** Low needs come first, then an order from the player, then the member's priorities. Within a priority, the best score wins: skill speed minus a small penalty for distance. All pairs are compared before any are assigned, so a task goes to the member it suits best. A member finishes a task before looking for another.
 - **Skills.** All trees are open to every member, and a skill that requires nothing is a starting point. A skill can raise a statistic or give an ability, which is a tool, suit or station they may use. A hybrid skill belongs to several trees and requires a skill from each. A limit on points per member keeps builds distinct.
 - **Abilities.** A task type can need an ability, and a single task can need another, such as hard rock that needs a pickaxe. Only qualified members take such a task or can be ordered to. Other systems, such as stations, should check `CrewMember.Abilities`.

@@ -45,6 +45,7 @@ public sealed record FixtureDefinition
     public OxygenSynthesizerDefinition? OxygenSynthesizer { get; init; }
     public PlantDefinition? PlantPot { get; init; }
     public SuitRefillDefinition? SuitRefill { get; init; }
+    public CrewSupplyDefinition? CrewSupply { get; init; }
 }
 
 /// <summary>Every kind of fixture. The shipped ones are in fixtures.json.</summary>
@@ -67,6 +68,7 @@ public sealed class FixtureCatalog
             definition.OxygenSynthesizer?.Validate(definition.Id);
             Definition.Require(definition.PlantPot?.IsValid ?? true, definition.Id, "plantPot");
             definition.SuitRefill?.Validate(definition.Id);
+            definition.CrewSupply?.Validate(definition.Id, definition.Width);
             if (!_byId.TryAdd(definition.Id, definition))
             {
                 throw new InvalidDataException($"Fixture '{definition.Id}' is defined twice.");

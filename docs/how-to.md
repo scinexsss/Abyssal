@@ -45,7 +45,7 @@ A solid is drawn in its plain `color` until it has its own art. To add art, save
 
 ## Change the starting base or add a fixture
 
-Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
+Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms. `groundLadder` leads from an opening in the outside deck to the ground, as deep as it is there.
 
 A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Copy `small_plant_pot.tscn` for something that grows. Add `window` to let the ocean show through the back wall behind it. Put screens and lamps that go dark with the base's power in the node group `needs_power`, unless the machine's own state already controls them.
 
@@ -70,6 +70,10 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 | Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
 | Interface panels, icons and font | First finished set |
 | Large sea life | Missing, to be made by an artist |
+
+## Change who the crew are, or when they work on the base
+
+Edit `src/Abyssal.Gameplay/Crew/base_crew.json` and rebuild. It holds each member's name, first skill and starting needs, and the limits at which they maintain machines and gather fuel. Every member needs a bed in the base.
 
 ## Change crew needs, skills or task types
 

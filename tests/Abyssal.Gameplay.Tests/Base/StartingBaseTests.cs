@@ -25,13 +25,13 @@ public class StartingBaseTests
         Assert.Equal(count, _site.Base.Fixtures.Count(placed => placed.Definition.Id == fixture));
 
     [Fact]
-    public void OnlyTheRefillStationTheFloodlightsAndOneLockPanelAreOutside()
+    public void OnlyTheRefillStationTheFloodlightsALadderAndOneLockPanelAreOutside()
     {
         var outside = _site.Base.Fixtures
             .Where(fixture => !fixture.Area.Tiles().All(IsDry))
             .Select(fixture => fixture.Definition.Id);
 
-        Assert.Equal(["floodlight", "floodlight", "lock_panel", "oxygen_refill_station"], outside.Order());
+        Assert.Equal(["floodlight", "floodlight", "ladder", "lock_panel", "oxygen_refill_station"], outside.Order());
     }
 
     [Fact]

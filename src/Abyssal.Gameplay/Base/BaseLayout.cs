@@ -38,6 +38,9 @@ public sealed record BaseLayout
     /// <summary>Columns where a leg goes down to solid ground.</summary>
     public required int[] LegColumns { get; init; }
 
+    /// <summary>The way between the deck outside and the ground, which people in heavy suits cannot jump up to.</summary>
+    public required GroundLadderPlan GroundLadder { get; init; }
+
     /// <summary>'#' is hull, '*' is a lamp in the hull, '.' is air and '~' is sea.</summary>
     public required string[] Rows { get; init; }
 
@@ -77,7 +80,10 @@ public sealed record BaseLayout
             .Select(OnSite);
         return new ResearchBase(
             new TileArea(0, 0, Width, Rows.Length).Tiles().Where(tile => At(tile) != SeaTile).Select(OnSite),
-            Fixtures.Select(fixture => new Fixture(catalog[fixture.Fixture], fixture.Area(catalog).Offset(origin))).ToArray(),
+            [
+                .. Fixtures.Select(fixture => new Fixture(catalog[fixture.Fixture], fixture.Area(catalog).Offset(origin))),
+                new Fixture(catalog[GroundLadder.Fixture], GroundLadderArea(world, origin)),
+            ],
             waterLock,
             new BaseAir(world, world.Materials[Oxygen], roomTiles),
             OnSite(PlayerStart));
@@ -147,6 +153,21 @@ public sealed record BaseLayout
         }
     }
 
+    /// <summary>From a little above the deck, through the opening in it, to the ground.</summary>
+    private TileArea GroundLadderArea(TileWorld world, TilePosition origin)
+    {
+        var x = origin.X + GroundLadder.Column;
+        var deck = origin.Y + Rows.Length - 1;
+        var top = deck - GroundLadder.RowsAboveDeck;
+        var ground = deck;
+        while (ground < world.Height - 1 && world.SolidAt(new TilePosition(x, ground)) is null)
+        {
+            ground++;
+        }
+
+        return new TileArea(x, top, 1, ground - top);
+    }
+
     private void Validate(FixtureCatalog catalog)
     {
         Require(Rows.Length > 0 && Width > 0, "The plan is empty.");
@@ -158,6 +179,14 @@ public sealed record BaseLayout
 
         Require(LegColumns.All(column => column >= 0 && column < Width), "A leg is outside the plan.");
         Require(IsAll(new TileArea(PlayerStart.X, PlayerStart.Y, 1, 1), AirTile), "The player must start in air.");
+
+        Require(
+            IsAll(
+                new TileArea(
+                    GroundLadder.Column, Rows.Length - 1 - GroundLadder.RowsAboveDeck, 1, GroundLadder.RowsAboveDeck + 1),
+                SeaTile),
+            "The ground ladder must go through an opening in the deck, with sea above it.");
+        Require(catalog[GroundLadder.Fixture].Climbable, "The ground ladder must be climbable.");
 
         Require(Air.Any(part => part.Material == Oxygen), "The air must have oxygen in it.");
         ValidateLock();
@@ -220,6 +249,14 @@ public sealed record BaseLayout
         public required int Y { get; init; }
 
         internal TileArea Area(FixtureCatalog catalog) => new(X, Y, catalog[Fixture].Width, catalog[Fixture].Height);
+    }
+
+    /// <summary>A ladder that is as long as the site needs.</summary>
+    public sealed record GroundLadderPlan
+    {
+        public required string Fixture { get; init; }
+        public required int Column { get; init; }
+        public required int RowsAboveDeck { get; init; }
     }
 
     public sealed record WaterLockPlan

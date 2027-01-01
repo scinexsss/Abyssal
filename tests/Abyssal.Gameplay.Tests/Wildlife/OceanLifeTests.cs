@@ -160,7 +160,7 @@ public class OceanLifeTests
     private OceanLife CreateOcean() => new(WildlifeDefinitions.Load(), _site.World, _site.Base);
 
     private PlayerState CreatePlayer() => new(
-        PlayerSettings.Load(), CrewDefinitions.LoadDefault(), _site.World, _site.World.Materials["oxygen"], _site.Base);
+        PlayerSettings.Load(), CrewDefinitions.LoadDefault(), _site.Breathing, _site.Base);
 
     private static void Run(OceanLife ocean, int seconds)
     {

@@ -2,7 +2,7 @@
   "settings": {
     "decisionIntervalSeconds": 1.0,
     "walkTilesPerSecond": 2.0,
-    "swimTilesPerSecond": 1.5,
+    "seabedTilesPerSecond": 1.2,
     "distancePenaltyPerTile": 0.01,
     "experiencePerWorkSecond": 1.0,
     "experiencePerSkillPoint": 300.0,
@@ -12,12 +12,14 @@
     "stressRecoveryPerSecond": 0.1,
     "stressBreakStartsAt": 100.0,
     "stressBreakEndsAt": 50.0,
-    "workSpeedLostAtFullStress": 0.5
+    "workSpeedLostAtFullStress": 0.5,
+    "leisureNeed": "comfort"
   },
   "needs": [
     {
       "id": "oxygen",
       "name": "Oxygen",
+      "activity": "Catching breath",
       "source": "surroundings",
       "depletionPerSecond": 1.0,
       "refillPerSecond": 20.0,
@@ -29,6 +31,7 @@
     {
       "id": "water",
       "name": "Water",
+      "activity": "Drinking",
       "source": "supplies",
       "depletionPerSecond": 0.1,
       "refillPerSecond": 10.0,
@@ -40,6 +43,7 @@
     {
       "id": "food",
       "name": "Food",
+      "activity": "Eating",
       "source": "supplies",
       "depletionPerSecond": 0.08,
       "refillPerSecond": 5.0,
@@ -47,6 +51,30 @@
       "stressfulBelow": 20.0,
       "stressPerSecond": 0.1,
       "damagePerSecondWhenEmpty": 0.1
+    },
+    {
+      "id": "rest",
+      "name": "Rest",
+      "activity": "Sleeping",
+      "source": "supplies",
+      "depletionPerSecond": 0.08,
+      "refillPerSecond": 1.2,
+      "seekBelow": 30.0,
+      "stressfulBelow": 15.0,
+      "stressPerSecond": 0.1,
+      "damagePerSecondWhenEmpty": 0.0
+    },
+    {
+      "id": "comfort",
+      "name": "Comfort",
+      "activity": "Taking a break",
+      "source": "supplies",
+      "depletionPerSecond": 0.1,
+      "refillPerSecond": 2.0,
+      "seekBelow": 25.0,
+      "stressfulBelow": 10.0,
+      "stressPerSecond": 0.05,
+      "damagePerSecondWhenEmpty": 0.0
     }
   ],
   "abilities": [
@@ -85,19 +113,19 @@
     { "id": "structuralWelding", "name": "Structural welding", "trees": ["engineering"], "cost": 2, "requires": ["baseConstruction"], "abilities": ["advancedWelder"], "workSpeedBonuses": { "build": 0.25 } },
     { "id": "heavyExcavation", "name": "Heavy excavation", "trees": ["engineering"], "cost": 2, "requires": ["excavation"], "abilities": ["heavyDrill"], "workSpeedBonuses": { "dig": 0.5 } },
     { "id": "reinforcedHulls", "name": "Reinforced hulls", "trees": ["engineering"], "cost": 3, "requires": ["structuralWelding"], "workSpeedBonuses": { "build": 0.5 } },
-    { "id": "diving", "name": "Diving", "trees": ["exploration"], "cost": 1, "requires": [], "abilities": ["divingSuit"], "swimSpeedBonus": 0.1 },
-    { "id": "strongSwimmer", "name": "Strong swimmer", "trees": ["exploration"], "cost": 1, "requires": ["diving"], "swimSpeedBonus": 0.25 },
+    { "id": "diving", "name": "Diving", "trees": ["exploration"], "cost": 1, "requires": [], "abilities": ["divingSuit"], "seabedSpeedBonus": 0.1 },
+    { "id": "seaLegs", "name": "Sea legs", "trees": ["exploration"], "cost": 1, "requires": ["diving"], "seabedSpeedBonus": 0.25 },
     { "id": "deepLungs", "name": "Deep lungs", "trees": ["exploration"], "cost": 1, "requires": ["diving"], "needCapacityBonuses": { "oxygen": 0.25 } },
     { "id": "sonarScanning", "name": "Sonar scanning", "trees": ["exploration"], "cost": 2, "requires": ["diving"], "abilities": ["scanner"], "workSpeedBonuses": { "explore": 0.5 } },
     { "id": "advancedDiving", "name": "Advanced diving", "trees": ["exploration"], "cost": 2, "requires": ["deepLungs"], "abilities": ["advancedDivingSuit"], "needCapacityBonuses": { "oxygen": 0.5 } },
-    { "id": "harpooning", "name": "Harpooning", "trees": ["exploration"], "cost": 2, "requires": ["strongSwimmer"], "abilities": ["harpoon"] },
+    { "id": "harpooning", "name": "Harpooning", "trees": ["exploration"], "cost": 2, "requires": ["seaLegs"], "abilities": ["harpoon"] },
     { "id": "stationCare", "name": "Station care", "trees": ["maintenance"], "cost": 1, "requires": [], "abilities": ["toolkit"], "workSpeedBonuses": { "repair": 0.1, "operate": 0.1 } },
     { "id": "interiorFitting", "name": "Interior fitting", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "workSpeedBonuses": { "install": 0.25, "haul": 0.25 } },
     { "id": "repairs", "name": "Repairs", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "workSpeedBonuses": { "repair": 0.25 } },
     { "id": "stationOperation", "name": "Station operation", "trees": ["maintenance"], "cost": 1, "requires": ["stationCare"], "abilities": ["advancedStations"], "workSpeedBonuses": { "operate": 0.25, "research": 0.25 } },
     { "id": "systemsExpert", "name": "Systems expert", "trees": ["maintenance"], "cost": 3, "requires": ["repairs", "stationOperation"], "workSpeedBonuses": { "repair": 0.5, "operate": 0.5, "research": 0.25 } },
     { "id": "underwaterConstruction", "name": "Underwater construction", "trees": ["engineering", "exploration"], "cost": 2, "requires": ["structuralWelding", "deepLungs"], "abilities": ["underwaterWelder"], "underwaterWorkSpeedBonuses": { "build": 0.75, "dig": 0.5 } },
-    { "id": "fieldTechnician", "name": "Field technician", "trees": ["exploration", "maintenance"], "cost": 2, "requires": ["strongSwimmer", "repairs"], "abilities": ["remoteStations"], "underwaterWorkSpeedBonuses": { "repair": 0.75, "operate": 0.5 } },
+    { "id": "fieldTechnician", "name": "Field technician", "trees": ["exploration", "maintenance"], "cost": 2, "requires": ["seaLegs", "repairs"], "abilities": ["remoteStations"], "underwaterWorkSpeedBonuses": { "repair": 0.75, "operate": 0.5 } },
     { "id": "damageControl", "name": "Damage control", "trees": ["engineering", "maintenance"], "cost": 2, "requires": ["structuralWelding", "repairs"], "abilities": ["hullPatcher"], "workSpeedBonuses": { "build": 0.25, "repair": 0.5 } }
   ]
 }

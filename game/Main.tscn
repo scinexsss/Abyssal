@@ -18,6 +18,8 @@
 [ext_resource type="Script" path="res://base/PowerLights.cs" id="16"]
 [ext_resource type="Script" path="res://wildlife/WildlifeView.cs" id="17"]
 [ext_resource type="Script" path="res://wildlife/WildlifeControls.cs" id="18"]
+[ext_resource type="Script" path="res://crew/CrewView.cs" id="19"]
+[ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="20"]
 
 [sub_resource type="ShaderMaterial" id="Overlay"]
 shader = ExtResource("15")
@@ -58,6 +60,10 @@ script = ExtResource("17")
 texture_filter = 4
 script = ExtResource("8")
 HatchScene = ExtResource("9")
+
+[node name="Crew" type="Node2D" parent="."]
+script = ExtResource("19")
+MemberScene = ExtResource("20")
 
 [node name="Player" parent="." instance=ExtResource("3")]
 

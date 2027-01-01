@@ -18,6 +18,8 @@ public sealed class Reactor
 
     public double FuelKilograms { get; private set; }
 
+    public double FuelCapacityKilograms => _definition.FuelCapacityKilograms;
+
     internal MachineState State =>
         FuelKilograms <= 0 ? MachineState.Off : _isRunning ? MachineState.Operating : MachineState.Idle;
 
