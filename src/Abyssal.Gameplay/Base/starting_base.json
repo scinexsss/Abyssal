@@ -9,7 +9,7 @@
   "groundClearance": 2,
   "edgeMargin": 16,
   "legColumns": [2, 13, 24, 34, 46],
-  "groundLadder": { "fixture": "ladder", "column": 47, "rowsAboveDeck": 2 },
+  "groundLadder": { "fixture": "ladder", "column": 48, "rowsAboveDeck": 2 },
   "rows": [
     "####*######*####*####*#####*###~~~~~~~~~~~~~~~~~~",
     "#.............#...#...........#~~~~~~~~~~~~~~~~~~",
@@ -19,7 +19,7 @@
     "#.............#...#...........#.....#....#~~~~~~~",
     "#........................................~~~~~~~~",
     "#........................................~~~~~~~~",
-    "#############################################*#~#"
+    "#############################################*##~"
   ],
   "fixtures": [
     { "fixture": "bed", "x": 2, "y": 3 },
@@ -45,7 +45,7 @@
     { "fixture": "lock_panel", "x": 42, "y": 6 },
     { "fixture": "oxygen_refill_station", "x": 45, "y": 6 },
     { "fixture": "floodlight", "x": 40, "y": 2 },
-    { "fixture": "floodlight", "x": 48, "y": 6 }
+    { "fixture": "floodlight", "x": 47, "y": 6 }
   ],
   "waterLock": {
     "chamber": { "x": 37, "y": 5, "width": 4, "height": 3 },

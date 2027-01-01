@@ -44,10 +44,12 @@ The two crew live in the base with the player. They sleep, eat, drink and take b
 - There is no day and night, so each of them sleeps when tired.
 - Only crew with the diving skill go outside. They return for air, or use the refill station.
 
+### Food for the reactor, and machines
+
 The reactor burns sea grass from the pots, and kelp and fish from the open ocean. These details of the wildlife fill gaps and are easy to change:
 
 - There are two kinds of kelp and two kinds of fish: the small, quick glintfin and the heavy mudback, which stays near the seabed. The names are placeholders.
-- Fish flee from a swimmer who comes close, but the player is faster and catches them by hand.
+- Fish stay near the seabed and notice a diver only within arm's reach, so someone who walks the sea floor can catch them by hand. The glintfin is faster than a walking diver and must be grabbed at once, and the mudback is slower.
 - Cut kelp grows back. A caught fish is replaced after a while by another one out of sight, so the ocean never runs empty.
 
 These rules fill gaps in the description and are easy to change:

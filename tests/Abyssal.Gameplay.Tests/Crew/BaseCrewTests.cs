@@ -242,7 +242,7 @@ public class BaseCrewTests
     private void Advance()
     {
         _site.Base.Advance(Step);
-        _ocean.Advance(default, isSwimming: false, Step);
+        _ocean.Advance(default, isInWater: false, Step);
         _crew.Advance(Step);
     }
 

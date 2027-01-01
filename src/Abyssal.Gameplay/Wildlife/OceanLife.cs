@@ -76,9 +76,9 @@ public sealed class OceanLife
 
     /// <summary>Advances everything by one fixed simulation step.</summary>
     /// <param name="player">The middle of the player's character, in tiles.</param>
-    /// <param name="isSwimming">Whether the player is in the water, where fish notice them.</param>
+    /// <param name="isInWater">Whether the player is in the water, where fish notice them.</param>
     /// <param name="seconds">Length of the step.</param>
-    public void Advance(Vector2 player, bool isSwimming, double seconds)
+    public void Advance(Vector2 player, bool isInWater, double seconds)
     {
         if (_checkedRevision != _world.Revision)
         {
@@ -93,7 +93,7 @@ public sealed class OceanLife
 
         foreach (var fish in _fish)
         {
-            fish.Advance(this, isSwimming ? player : null, (float)seconds);
+            fish.Advance(this, isInWater ? player : null, (float)seconds);
         }
 
         ReplaceMissing(player, seconds);

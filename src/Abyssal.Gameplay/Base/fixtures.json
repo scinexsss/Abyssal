@@ -37,6 +37,6 @@
     },
     { "id": "observation_window", "name": "Observation window", "width": 3, "height": 2, "placement": "wall", "window": true, "description": "Thick glass with a view of the ocean." },
     { "id": "floodlight", "name": "Floodlight", "width": 1, "height": 2, "description": "Lights the seabed while the base has power." },
-    { "id": "ladder", "name": "Ladder", "width": 1, "height": 7, "placement": "wall", "climbable": true, "description": "Joins the two decks." }
+    { "id": "ladder", "name": "Ladder", "width": 1, "height": 7, "placement": "wall", "climbable": true, "description": "For climbing between levels." }
   ]
 }
