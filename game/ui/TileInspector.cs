@@ -18,6 +18,7 @@ public partial class TileInspector : PanelContainer
     private BuildTool _buildTool = null!;
     private TilePosition? _shownTile;
     private long _shownRevision = -1;
+    private int _shownDecorations;
 
     public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool)
     {
@@ -33,23 +34,36 @@ public partial class TileInspector : PanelContainer
     public override void _Process(double delta)
     {
         var tile = _buildTool.Hovered;
-        if (tile == _shownTile && _world.Revision == _shownRevision)
+        var decorations = _base.Decorations.All.Count;
+        if (tile == _shownTile && _world.Revision == _shownRevision && decorations == _shownDecorations)
         {
             return;
         }
 
         _shownTile = tile;
         _shownRevision = _world.Revision;
+        _shownDecorations = decorations;
         Visible = tile is not null;
         if (tile is { } position)
         {
-            var fixture = _base.FixtureAt(position)?.Definition;
-            _name.Visible = _description.Visible = fixture is not null;
-            _name.Text = fixture?.Name;
-            _description.Text = fixture?.Description;
+            var (name, description) = DescribeObject(position);
+            _name.Visible = _description.Visible = name is not null;
+            _name.Text = name;
+            _description.Text = description;
             _contents.Text = DescribeContents(position);
             ResetSize();
         }
+    }
+
+    private (string? Name, string? Description) DescribeObject(TilePosition position)
+    {
+        if (_base.FixtureAt(position)?.Definition is { } fixture)
+        {
+            return (fixture.Name, fixture.Description);
+        }
+
+        var decoration = _base.Decorations.At(position)?.Definition;
+        return (decoration?.Name, decoration?.Description);
     }
 
     private string DescribeContents(TilePosition position)

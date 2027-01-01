@@ -122,6 +122,7 @@ Strong color is saved for things that matter, such as green for plants and red f
 - Rooms are clearly separated compartments stacked on several decks, joined by a lit central ladder shaft.
 - Each room's purpose is readable at a glance from its furniture and machines.
 - Hulls are thick and navy, with rounded outer corners and clamps at intervals. Rooms have pale frames with cut corners and dark, recessed wall panels. Everything is drawn as flat plates with dark lines, in muted colors with amber and cyan accents.
+- The outside carries an antenna dish and mast, roof units, tanks, vents, pipes and a railing. For now they are only decoration, and the player can destroy each one. The dish reaches nobody.
 - The base stands on columns with cast footings that are sunk into the seabed and follow its slopes, with cross braces between them.
 
 ### Ocean background

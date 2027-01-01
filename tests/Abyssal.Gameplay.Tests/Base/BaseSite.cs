@@ -13,7 +13,7 @@ internal sealed class BaseSite
         var materials = MaterialCatalog.Load();
         var map = TestMap.Load();
         World = map.Generate(materials);
-        Base = BaseLayout.Load().Build(World, materials[map.Ocean], FixtureCatalog.Load());
+        Base = BaseLayout.Load().Build(World, materials[map.Ocean], FixtureCatalog.Load(), DecorationCatalog.Load());
     }
 
     public TileWorld World { get; }

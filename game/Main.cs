@@ -35,7 +35,7 @@ public partial class Main : Node2D
         // The back wall continues the ground downward, so it must not see the hull as ground.
         var backWall = new BackWall(world);
         var layout = BaseLayout.Load();
-        _base = layout.Build(world, materials[map.Ocean], FixtureCatalog.Load());
+        _base = layout.Build(world, materials[map.Ocean], FixtureCatalog.Load(), DecorationCatalog.Load());
         backWall.Cover(_base.Structure, materials[layout.Hull]);
         backWall.Glaze(_base.Fixtures.Where(fixture => fixture.Definition.Window).SelectMany(fixture => fixture.Area.Tiles()));
         var pressure = new TilePressure(world, map.PressureAtTop(materials), map.TemperatureKelvin);
@@ -58,6 +58,7 @@ public partial class Main : Node2D
         var view = GetNode<TileWorldView>("World");
         var sediment = GetNode<SedimentView>("World/Sediment");
         sediment.Setup(world, view);
+        GetNode<DecorationView>("World/Decorations").Setup(_base.Decorations, view);
         GetNode<FoundationView>("World/Foundations").Setup(
             new Foundations(FoundationSettings.Load(), world, _base.IsInside), view);
         view.Show(world, backWall, _base.WaterLock);

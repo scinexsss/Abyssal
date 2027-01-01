@@ -50,6 +50,8 @@ Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count
 
 A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Copy `small_plant_pot.tscn` for something that grows. Add `window` to let the ocean show through the back wall behind it. Put screens and lamps that go dark with the base's power in the node group `needs_power`, unless the machine's own state already controls them.
 
+Equipment that only decorates the outside needs an entry in `decorations.json`, with the side of the hull that holds it as `mount`, a place under `decorations` in the plan, and a picture at `game/base/decorations/<id>.png` with its relief. Draw it in `art/drawing/decorations.py`.
+
 A new fish or wild plant needs an entry in `src/Abyssal.Gameplay/Wildlife/wildlife.json` and a scene at `game/wildlife/species/<id>.tscn`. Copy `mudback.tscn` or `kelp_tall.tscn`.
 
 Values for the character, such as how long a suit's oxygen lasts, are in `src/Abyssal.Gameplay/Player/player.json`.
@@ -71,6 +73,7 @@ The interface takes all colors, fonts and borders from `game/ui/theme.tres`. Pic
 | Art | State |
 | --- | --- |
 | Hull, rooms, supports, lamps, windows, ladder, hatches, furniture, floodlights, machines and plant pots | Finished set in the look that Zach approved |
+| Decorations outside the base | First finished set |
 | Seabed plants, coral and rocks | First finished set |
 | Fish that can be caught | First version, to be improved |
 | Distant ocean with fish and jellyfish, rock, dirt and sand | First finished set |
