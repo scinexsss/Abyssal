@@ -3,7 +3,7 @@ using Godot;
 
 namespace Abyssal.Characters;
 
-/// <summary>What a character's face shows. The order is that of EXPRESSIONS in art/blender/characters.py.</summary>
+/// <summary>What a character's face shows. The order is that of the frames in every face picture.</summary>
 public enum FaceExpression
 {
     Calm,

@@ -97,6 +97,7 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         State.Advance(Tile, delta);
         _isSitting &= direction == Vector2.Zero;
         _rig.WearSuit(State.WearsSuit);
+        _rig.IsSubmerged = !_world[Tile].IsDry(_world.Materials);
         _rig.Feel(Feeling());
         if (_isSitting)
         {
@@ -168,7 +169,7 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
         }
         else if (IsOnFloor() && Mathf.Abs(velocity.X) > SlowestStep)
         {
-            _rig.Show(CharacterPose.Walk, Mathf.Abs(velocity.X) / WalkSpeed);
+            _rig.Walk(Mathf.Abs(velocity.X));
         }
         else if (IsOnFloor())
         {

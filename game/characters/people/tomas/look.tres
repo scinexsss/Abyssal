@@ -6,5 +6,4 @@
 script = ExtResource("1")
 Body = "tomas"
 Hair = "tomas"
-Outfit = "work_shirt"
-Gear = "work_shirt"
+Outfit = "uniform_padded"

@@ -18,8 +18,8 @@ public partial class CrewMemberView : Node2D
     private TileWorld _world = null!;
     private ResearchBase _base = null!;
 
-    /// <summary>Speed, in meters per second, at which the rig's walking and climbing look right.</summary>
-    [Export] public float AnimatedSpeed { get; set; } = 4;
+    /// <summary>Speed, in meters per second, at which the rig's climbing looks right.</summary>
+    [Export] public float AnimatedClimbSpeed { get; set; } = 4;
 
     /// <summary>Speed, in meters per second, that looks like swimming with full strength.</summary>
     [Export] public float FullSwimSpeed { get; set; } = 2.5f;
@@ -51,6 +51,7 @@ public partial class CrewMemberView : Node2D
         var velocity = (position - Position) / WorldScale.PixelsPerTile / (float)delta;
         Position = position;
         _rig.WearSuit(_member.WearsSuit);
+        _rig.IsSubmerged = !_world[_member.Position].IsDry(_world.Materials);
         _rig.Face(velocity.X);
         ShowPose(velocity);
         _rig.Feel(Feeling());
@@ -99,10 +100,13 @@ public partial class CrewMemberView : Node2D
         {
             _rig.Show(IsTired ? CharacterPose.Slump : CharacterPose.Stand);
         }
+        else if (velocity.X == 0)
+        {
+            _rig.Show(CharacterPose.Climb, velocity.Length() / AnimatedClimbSpeed);
+        }
         else
         {
-            var pose = velocity.X == 0 ? CharacterPose.Climb : IsTired ? CharacterPose.Trudge : CharacterPose.Walk;
-            _rig.Show(pose, velocity.Length() / AnimatedSpeed);
+            _rig.Walk(velocity.Length(), IsTired);
         }
     }
 

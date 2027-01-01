@@ -15,12 +15,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from PIL import Image, ImageDraw
 
-import illustrate
 import studio
 from studio import ball, bolt, box, cylinder, loft, prism, tube
 
 FOLDER = "base/fixtures"
-SUIT_LAYERS = ("far_arm", "far_leg", "near_leg", "torso", "gear", "helmet_back", "helmet", "near_arm")
+SUIT_LAYERS = ("far_arm", "pack", "far_leg", "near_leg", "helmet_back", "helmet", "torso", "near_arm")
+SUIT_PIXELS_PER_METER = 297
 
 
 def shoot(name, x0, z0, x1, z1, outline=True):
@@ -459,8 +459,8 @@ def coffee_table():
 
 
 def suit_locker():
-    """Three open bays, each with a suit on its hanger. Three tiles wide and two high. Needs the pictures of
-    the diving suit from characters.py."""
+    """Three open bays, each with a suit on its hanger. Three tiles wide and two high. Uses the
+    pictures of the diving suit that the characters wear."""
     box(0.03, 0.0, 2.97, 0.12, -0.40, 0.40, "dark", 0.015)
     box(0.05, 0.12, 2.95, 1.96, 0.20, 0.34, "dark", 0.01)
     box(0.03, 1.80, 2.97, 1.97, -0.38, 0.34, "hull", 0.025)
@@ -479,15 +479,14 @@ def suit_locker():
     studio.save(FOLDER, "suit_locker", color, relief, glow)
 
 
-def _hang_suit(color, relief, middle, size=0.9, height=0.13):
-    """Puts the diving suit that characters.py draws into a bay of the locker, without anyone in it."""
+def _hang_suit(color, relief, middle, size=0.84, height=0.12):
+    """Puts the diving suit that the characters wear into a bay of the locker, without anyone in it."""
     worn = studio.GAME / "characters/outfits/diving_suit"
     layers = [Image.open(worn / f"{name}.png").convert("RGBA") for name in SUIT_LAYERS]
     reliefs = [Image.open(worn / f"{name}_relief.png") for name in SUIT_LAYERS]
-    small = tuple(round(side * size * studio.PIXELS_PER_METER / illustrate.PIXELS_PER_METER) for side in layers[0].size)
-    # The suit's canvas reaches a little below its feet.
+    small = tuple(round(side * size * studio.PIXELS_PER_METER / SUIT_PIXELS_PER_METER) for side in layers[0].size)
     place = (round(middle * studio.PIXELS_PER_METER) - small[0] // 2,
-             color.height - small[1] - round((height - 0.0625 * size) * studio.PIXELS_PER_METER))
+             color.height - small[1] - round(height * studio.PIXELS_PER_METER))
     for layer, shape in zip(layers, reliefs):
         layer, shape = layer.resize(small, Image.LANCZOS), shape.resize(small, Image.LANCZOS)
         color.alpha_composite(layer, place)
