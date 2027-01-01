@@ -101,8 +101,15 @@ public partial class HullView : Node2D
         var (x, y) = DirectionOf(corner);
         var side = NeighborAt(position, x, 0);
         var end = NeighborAt(position, 0, y);
-        var tile = HullTileSet.Piece(corner, side, end, NeighborAt(position, x, y), VariantAt(position));
+        var variant = VariantAt(position);
+        var tile = IsBend(position) && (side == HullNeighbor.Sea || end == HullNeighbor.Sea)
+            ? HullTileSet.Bend(corner, side == HullNeighbor.Sea, end == HullNeighbor.Sea)
+            : HullTileSet.Piece(corner, side, end, NeighborAt(position, x, y), variant);
         _pieces.SetCell(cell, HullTileSet.Pieces, tile);
+        if (HullTileSet.HasClamp(variant) && (side == HullNeighbor.Sea || end == HullNeighbor.Sea))
+        {
+            _trim.SetCell(cell, HullTileSet.Trim, HullTileSet.Clamp(corner, isUpright: side == HullNeighbor.Sea));
+        }
     }
 
     private void DrawShadow(TilePosition position, int corner, Vector2I cell)
@@ -119,7 +126,7 @@ public partial class HullView : Node2D
 
         if (side is { IsStructural: true } && end is { IsStructural: true })
         {
-            _trim.SetCell(cell, HullTileSet.Pieces, HullTileSet.Bracket(corner));
+            _trim.SetCell(cell, HullTileSet.Trim, HullTileSet.RoomCorner(corner));
         }
     }
 
@@ -140,7 +147,7 @@ public partial class HullView : Node2D
                 if (cornerX == x || cornerY == y)
                 {
                     var cell = new Vector2I(position.X * 2 + corner % 2, position.Y * 2 + corner / 2);
-                    _trim.SetCell(cell, HullTileSet.Pieces, HullTileSet.Lamp(corner, isUpright: x != 0));
+                    _trim.SetCell(cell, HullTileSet.Trim, HullTileSet.Lamp(corner, isUpright: x != 0));
                 }
             }
 
@@ -148,11 +155,32 @@ public partial class HullView : Node2D
         }
     }
 
-    /// <summary>Ribs and hatches repeat along straight runs only, where they line up with each other.</summary>
+    /// <summary>Whether the hull turns here, with the sea on two sides that meet and structure on the others.</summary>
+    private bool IsBend(TilePosition position)
+    {
+        var left = NeighborAt(position, -1, 0);
+        var right = NeighborAt(position, 1, 0);
+        var up = NeighborAt(position, 0, -1);
+        var down = NeighborAt(position, 0, 1);
+        return AreSeaAndJoined(left, right) && AreSeaAndJoined(up, down);
+
+        static bool AreSeaAndJoined(HullNeighbor one, HullNeighbor other) =>
+            (one, other) is (HullNeighbor.Sea, HullNeighbor.Joined) or (HullNeighbor.Joined, HullNeighbor.Sea);
+    }
+
+    /// <summary>
+    /// Clamps and plates repeat along straight runs only, where they line up with each other. They keep
+    /// away from structure that turns off, which has corners of its own.
+    /// </summary>
     private int VariantAt(TilePosition position)
     {
         var isLevel = IsJoined(position, -1, 0) && IsJoined(position, 1, 0);
         var isUpright = IsJoined(position, 0, -1) && IsJoined(position, 0, 1);
+        if (IsJoined(position, -1, -1) || IsJoined(position, 1, -1) || IsJoined(position, -1, 1) || IsJoined(position, 1, 1))
+        {
+            return HullTileSet.PlainVariant;
+        }
+
         return (isLevel, isUpright) switch
         {
             (true, false) => position.X % HullTileSet.Variants,

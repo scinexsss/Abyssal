@@ -56,6 +56,9 @@ public partial class Main : Node2D
         lockOperator.Watch(_player);
 
         var view = GetNode<TileWorldView>("World");
+        GetNode<SedimentView>("World/Sediment").Setup(world, view);
+        GetNode<FoundationView>("World/Foundations").Setup(
+            new Foundations(FoundationSettings.Load(), world, _base.IsInside), view);
         view.Show(world, backWall, _base.WaterLock);
         GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view, _oceanLife.Plants);
         GetNode<WildlifeView>("Wildlife").Show(_oceanLife);

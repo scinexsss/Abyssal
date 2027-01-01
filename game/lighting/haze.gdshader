@@ -5,7 +5,7 @@ render_mode blend_add;
 
 #include "res://lighting/light.gdshaderinc"
 
-uniform float strength = 0.045;
+uniform float strength = 0.028;
 
 varying vec2 world_position;
 
@@ -14,5 +14,5 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR = vec4(tile_light_at(world_position).rgb * strength, 1.0);
+	COLOR = vec4(lamp_light(tile_light_at(world_position).rgb) * strength, 1.0);
 }

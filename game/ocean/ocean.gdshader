@@ -11,14 +11,14 @@ uniform vec2 view_center;
 uniform vec2 view_size = vec2(1280.0, 720.0);
 uniform float horizon;
 
-uniform vec3 shallow_color : source_color = vec3(0.115, 0.36, 0.45);
-uniform vec3 deep_color : source_color = vec3(0.035, 0.14, 0.185);
+uniform vec3 shallow_color : source_color = vec3(0.080, 0.28, 0.38);
+uniform vec3 deep_color : source_color = vec3(0.022, 0.095, 0.14);
 uniform vec3 rock_color : source_color = vec3(0.012, 0.04, 0.055);
 uniform vec3 plume_color : source_color = vec3(0.16, 0.56, 0.62);
 uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float shaft_strength = 0.2;
 // The water in front of everything, which keeps even the nearest rock from turning black.
-uniform vec3 haze_color : source_color = vec3(0.055, 0.227, 0.286);
+uniform vec3 haze_color : source_color = vec3(0.036, 0.16, 0.22);
 uniform float haze_strength = 0.28;
 // Paints detail on the rock of the nearer layers.
 uniform sampler2D rock_surface : source_color, filter_linear_mipmap, repeat_enable;

@@ -24,7 +24,7 @@ public sealed class ResearchBase
         _lockShell = waterLock.Chamber.Grow(1);
     }
 
-    /// <summary>Every tile the base takes up: its walls and the air inside, but not its legs.</summary>
+    /// <summary>Every tile the base takes up: its walls and the air inside, but not its supports.</summary>
     public IReadOnlyCollection<TilePosition> Structure => _structure;
 
     public IReadOnlyList<Fixture> Fixtures { get; }

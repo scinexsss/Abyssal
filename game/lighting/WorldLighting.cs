@@ -40,7 +40,7 @@ public partial class WorldLighting : ColorRect
     private Color _litLampTint;
 
     /// <summary>Brightness of light-giving materials, where 1 shows artwork as it was drawn.</summary>
-    [Export] public float MaterialBrightness { get; set; } = 1.9f;
+    [Export] public float MaterialBrightness { get; set; } = 2.7f;
 
     /// <summary>Share of the ocean's light that comes in through a window.</summary>
     [Export] public float WindowLight { get; set; } = 0.6f;
