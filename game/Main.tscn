@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://base/BaseView.cs" id="8"]
 [ext_resource type="PackedScene" path="res://base/Hatch.tscn" id="9"]
 [ext_resource type="Script" path="res://base/FixtureControls.cs" id="10"]
+[ext_resource type="PackedScene" path="res://world/HullView.tscn" id="11"]
+[ext_resource type="Material" path="res://lighting/lit.tres" id="12"]
+[ext_resource type="Script" path="res://ocean/SeabedScenery.cs" id="13"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1")
@@ -23,13 +26,21 @@ script = ExtResource("2")
 modulate = Color(0.36, 0.33, 0.32, 1)
 collision_enabled = false
 
+[node name="Hull" parent="World" instance=ExtResource("11")]
+
 [node name="Gas" type="TileMapLayer" parent="World"]
+material = ExtResource("12")
 collision_enabled = false
 
 [node name="Liquid" type="TileMapLayer" parent="World"]
+material = ExtResource("12")
 collision_enabled = false
 
 [node name="Solid" type="TileMapLayer" parent="World"]
+
+[node name="Scenery" type="Node2D" parent="."]
+texture_filter = 4
+script = ExtResource("13")
 
 [node name="Base" type="Node2D" parent="."]
 texture_filter = 4
@@ -44,6 +55,7 @@ HatchScene = ExtResource("9")
 script = ExtResource("10")
 
 [node name="BuildTool" type="Node2D" parent="."]
+z_index = 2
 script = ExtResource("4")
 
 [node name="Hud" parent="." instance=ExtResource("5")]

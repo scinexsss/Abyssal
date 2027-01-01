@@ -1,8 +1,10 @@
 shader_type canvas_item;
 
 // The open ocean behind the world: water that darkens with depth, faint shafts of light, rows of
-// rock that fade with distance, hydrothermal vents and drifting specks. It is drawn brighter than it
-// looks in the game, because the lighting pass dims it.
+// rock that fade with distance, hydrothermal vents and drifting specks. Lamps in the world are too far
+// away to light it.
+
+#include "res://lighting/light.gdshaderinc"
 
 // Set by OceanBackground, in world pixels.
 uniform vec2 view_center;
@@ -15,6 +17,9 @@ uniform vec3 rock_color : source_color = vec3(0.012, 0.04, 0.055);
 uniform vec3 plume_color : source_color = vec3(0.16, 0.56, 0.62);
 uniform vec3 ember_color : source_color = vec3(1.0, 0.42, 0.12);
 uniform float shaft_strength = 0.2;
+// The water in front of everything, which keeps even the nearest rock from turning black.
+uniform vec3 haze_color : source_color = vec3(0.055, 0.227, 0.286);
+uniform float haze_strength = 0.28;
 
 const int ROCK_LAYERS = 3;
 
@@ -114,10 +119,11 @@ void fragment() {
 		color = mix(color, rock, smoothstep(-0.8, 0.8, inside));
 	}
 
+	color = mix(color, haze_color, haze_strength);
 	color += vec3(0.5, 0.8, 0.85) * 0.30 * specks(from_center + view_center * 0.5, 74.0);
 	color += vec3(0.5, 0.8, 0.85) * 0.45 * specks(from_center + view_center * 0.8 + 31.0, 118.0);
 
 	// A little noise hides the bands that smooth dark colors would show.
 	color += (hash(FRAGCOORD.xy) - 0.5) / 255.0;
-	COLOR = vec4(color, 1.0);
+	COLOR = vec4(color * OCEAN_LIGHT, 1.0);
 }

@@ -1,5 +1,7 @@
 shader_type canvas_item;
 
+#include "res://lighting/light.gdshaderinc"
+
 // Draws one solid material. The tile's own texture holds the distance to the nearest outlined side,
 // and the surface is painted in world coordinates, so that it runs on from tile to tile.
 
@@ -66,4 +68,5 @@ void fragment() {
 
 	float filled = step(FIRST_FILLED_ROW, cell.y);
 	COLOR = vec4(color, max(filled, smoothstep(-0.4, 0.6, depth))) * tint;
+	COLOR.rgb *= light_on(world_position, vec2(0.0));
 }

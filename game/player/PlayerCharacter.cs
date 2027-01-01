@@ -1,3 +1,4 @@
+using Abyssal.Characters;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Player;
 using Abyssal.Simulation.World;
@@ -34,18 +35,12 @@ public partial class PlayerCharacter : CharacterBody2D
     [Export] public float MaxZoom { get; set; } = 2;
     [Export] public float ZoomStep { get; set; } = 1.1f;
 
-    /// <summary>Color of the light from the helmet.</summary>
-    [Export] public Color LampColor { get; set; } = new(1, 0.86f, 0.68f);
-
-    /// <summary>Position of the helmet's lamp, in pixels from the character's center.</summary>
-    [Export] public Vector2 LampOffset { get; set; } = new(0, -20);
+    // Below this speed, in meters per second, the character stands.
+    private const float SlowestStep = 0.2f;
 
     private Camera2D _camera = null!;
     private CollisionShape2D _shape = null!;
-    private Node2D _pictures = null!;
-    private CanvasItem _suit = null!;
-    private CanvasItem _uniform = null!;
-    private CanvasItem _uniformSitting = null!;
+    private CharacterRig _rig = null!;
     private TileWorld _world = null!;
     private ResearchBase _base = null!;
     private bool _isSitting;
@@ -57,10 +52,7 @@ public partial class PlayerCharacter : CharacterBody2D
     {
         _camera = GetNode<Camera2D>("Camera");
         _shape = GetNode<CollisionShape2D>("Shape");
-        _pictures = GetNode<Node2D>("Pictures");
-        _suit = GetNode<CanvasItem>("Pictures/Suit");
-        _uniform = GetNode<CanvasItem>("Pictures/Uniform");
-        _uniformSitting = GetNode<CanvasItem>("Pictures/UniformSitting");
+        _rig = GetNode<CharacterRig>("Rig");
     }
 
     /// <summary>Puts the character in a world, standing where the base has new players start.</summary>
@@ -83,8 +75,6 @@ public partial class PlayerCharacter : CharacterBody2D
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
 
-    public Vector2 LampPosition => GlobalPosition + LampOffset;
-
     public bool Overlaps(TilePosition tile) => Overlaps(new TileArea(tile.X, tile.Y, 1, 1));
 
     public bool Overlaps(TileArea area) =>
@@ -95,9 +85,10 @@ public partial class PlayerCharacter : CharacterBody2D
         var direction = Input.GetVector("move_left", "move_right", "move_up", "move_down");
         State.Advance(Tile, delta);
         _isSitting &= direction == Vector2.Zero;
-        ShowPicture();
+        _rig.WearSuit(State.WearsSuit);
         if (_isSitting)
         {
+            _rig.Show(CharacterPose.Sit);
             return;
         }
 
@@ -110,13 +101,10 @@ public partial class PlayerCharacter : CharacterBody2D
             Swim(direction, (float)delta);
         }
 
-        if (direction.X != 0)
-        {
-            _pictures.Scale = new Vector2(Mathf.Sign(direction.X), 1);
-        }
-
+        _rig.Face(direction.X);
         MoveAndSlide();
         StayInsideTheWorld();
+        ShowMovement();
     }
 
     public override void _UnhandledInput(InputEvent @event)
@@ -152,11 +140,30 @@ public partial class PlayerCharacter : CharacterBody2D
         Position = new Vector2(area.GetCenter().X, area.End.Y - _shape.Shape.GetRect().Size.Y / 2);
     }
 
-    private void ShowPicture()
+    /// <summary>Shows the movement that actually happened, so walking into a wall looks like standing.</summary>
+    private void ShowMovement()
     {
-        _suit.Visible = State.WearsSuit;
-        _uniform.Visible = !State.WearsSuit && !_isSitting;
-        _uniformSitting.Visible = !State.WearsSuit && _isSitting;
+        var velocity = Velocity / WorldScale.PixelsPerTile;
+        if (MotionMode == MotionModeEnum.Floating)
+        {
+            _rig.Swim(velocity / SwimSpeed);
+        }
+        else if (IsOnFloor() && Mathf.Abs(velocity.X) > SlowestStep)
+        {
+            _rig.Show(CharacterPose.Walk, Mathf.Abs(velocity.X) / WalkSpeed);
+        }
+        else if (IsOnFloor())
+        {
+            _rig.Show(CharacterPose.Stand);
+        }
+        else if (_base.IsClimbable(Tile))
+        {
+            _rig.Show(CharacterPose.Climb, Mathf.Abs(velocity.Y) / ClimbSpeed);
+        }
+        else
+        {
+            _rig.Show(CharacterPose.Fall);
+        }
     }
 
     private void Swim(Vector2 direction, float seconds)

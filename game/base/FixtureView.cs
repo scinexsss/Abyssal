@@ -5,8 +5,10 @@ using Godot;
 namespace Abyssal.Base;
 
 /// <summary>
-/// Draws one fixture from <c>base/art/&lt;id&gt;.svg</c>, stretched over the tiles it takes up. A machine
-/// that is down goes dark. A plant pot also has <c>&lt;id&gt;_plants.svg</c>, which rises from behind it.
+/// Draws one fixture with the scene <c>base/fixtures/&lt;id&gt;.tscn</c>, whose origin is its lower left
+/// corner. One without a scene still shows a placeholder: <c>base/art/&lt;id&gt;.svg</c>, stretched over the
+/// tiles it takes up, which goes dark when the machine is down. A placeholder plant pot also has
+/// <c>&lt;id&gt;_plants.svg</c>, which rises from behind it.
 /// </summary>
 public partial class FixtureView : Node2D
 {
@@ -17,12 +19,23 @@ public partial class FixtureView : Node2D
 
     private readonly Fixture _fixture;
     private readonly Sprite2D? _plants;
+    private readonly MachineArt? _machine;
 
     public FixtureView(Fixture fixture)
     {
         _fixture = fixture;
         var area = WorldScale.RectOf(fixture.Area);
         Position = new Vector2(area.Position.X, area.End.Y);
+        var scene = $"res://base/fixtures/{fixture.Definition.Id}.tscn";
+        if (ResourceLoader.Exists(scene))
+        {
+            var art = GD.Load<PackedScene>(scene).Instantiate<Node2D>();
+            _machine = art as MachineArt;
+            AddChild(art);
+            return;
+        }
+
+        Material = GD.Load<Material>("res://lighting/lit.tres");
         if (fixture.PlantPot is not null)
         {
             _plants = AddPicture($"{fixture.Definition.Id}_plants", area.Size);
@@ -33,6 +46,12 @@ public partial class FixtureView : Node2D
 
     public override void _Process(double delta)
     {
+        if (_machine is not null && _fixture.State is { } state)
+        {
+            _machine.Show(state, delta);
+            return;
+        }
+
         Modulate = _fixture.State is MachineState.Off or MachineState.Broken ? DownTint : Colors.White;
         if (_plants is not null && _fixture.PlantPot is { } pot)
         {
@@ -48,6 +67,7 @@ public partial class FixtureView : Node2D
         var picture = new Sprite2D
         {
             Texture = texture,
+            UseParentMaterial = true,
             Centered = false,
             Offset = new Vector2(0, -texture.GetHeight()),
             Scale = size / texture.GetSize(),

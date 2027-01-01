@@ -22,6 +22,7 @@ public class MaterialCatalogTests
     [InlineData("""{ "id": "a", "name": "A", "phase": "solid", "color": "#fff", "density": 1, "placedFraction": 1.2 }""")]
     [InlineData("""{ "id": "a", "name": "A", "phase": "liquid", "color": "#fff", "density": 1, "placedFraction": 1 }""")]
     [InlineData("""{ "id": "a", "name": "A", "phase": "gas", "color": "#fff" }""")]
+    [InlineData("""{ "id": "a", "name": "A", "phase": "gas", "color": "#fff", "molarMass": 1, "structural": true }""")]
     public void RejectsPropertiesThatDoNotFitThePhase(string material) =>
         Assert.Throws<InvalidDataException>(() => Parse(material));
 

@@ -23,7 +23,7 @@ public sealed class BackWall
             TileMaterial? material = null;
             for (var y = 0; y < height; y++)
             {
-                material = world[new(x, y)].Main(MaterialPhase.Solid, world.Materials) ?? material;
+                material = world.SolidAt(new(x, y)) ?? material;
                 _materials[y * _width + x] = material;
             }
         }

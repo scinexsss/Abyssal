@@ -55,6 +55,9 @@ public sealed class TileWorld
         }
     }
 
+    /// <summary>The solid that fills a tile, or null when things can pass through it.</summary>
+    public TileMaterial? SolidAt(TilePosition position) => this[position].Main(MaterialPhase.Solid, Materials);
+
     public bool Contains(TilePosition position) =>
         (uint)position.X < (uint)Width && (uint)position.Y < (uint)Height;
 

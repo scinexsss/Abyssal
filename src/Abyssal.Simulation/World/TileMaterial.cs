@@ -32,6 +32,9 @@ public sealed record TileMaterial
     /// <summary>Share of the tile that one placed block fills, from 0 to 1. Solids only.</summary>
     public float PlacedFraction { get; init; }
 
+    /// <summary>Whether it is built as part of hulls, floors and walls. Solids only.</summary>
+    public bool IsStructural { get; init; }
+
     /// <summary>Display color as an HTML hex code. The simulation does not interpret it.</summary>
     public required string Color { get; init; }
 

@@ -1,0 +1,36 @@
+// The light on every tile near the view, worked out by WorldLighting. Each shader that draws something
+// in the world applies it, which lets surfaces catch light from its own direction and lets screens and
+// lamps ignore it.
+
+// RGB is the light of lamps, where values above 1 are brighter than the artwork. Alpha is the share of
+// the ocean's light.
+global uniform sampler2D tile_light : filter_linear, repeat_disable;
+// Top left corner and size of the lit area, in world pixels.
+global uniform vec4 tile_light_area;
+
+const vec3 OCEAN_LIGHT = vec3(0.50, 0.60, 0.64);
+// Keeps places that no light reaches just visible.
+const vec3 DARKNESS = vec3(0.17, 0.20, 0.22);
+const float RELIEF = 0.55;
+// Distance, in world pixels, over which the direction of the light is measured.
+const float REACH = 20.0;
+
+vec4 tile_light_at(vec2 world_position) {
+	return texture(tile_light, (world_position - tile_light_area.xy) / tile_light_area.zw);
+}
+
+float light_strength(vec2 world_position) {
+	vec4 light = tile_light_at(world_position);
+	return dot(light.rgb, vec3(0.4, 0.4, 0.2)) + light.a * 0.6;
+}
+
+// The light on a surface. `facing` is how far it leans right and down in the world, from -1 to 1.
+vec3 light_on(vec2 world_position, vec2 facing) {
+	vec4 light = tile_light_at(world_position);
+	vec3 total = max(OCEAN_LIGHT * light.a, DARKNESS) + light.rgb;
+	vec2 toward = vec2(
+		light_strength(world_position + vec2(REACH, 0.0)) - light_strength(world_position - vec2(REACH, 0.0)),
+		light_strength(world_position + vec2(0.0, REACH)) - light_strength(world_position - vec2(0.0, REACH)));
+	toward /= max(length(toward), 0.25);
+	return total * (1.0 + RELIEF * dot(facing, toward));
+}

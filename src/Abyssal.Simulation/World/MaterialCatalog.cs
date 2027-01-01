@@ -65,6 +65,7 @@ public sealed class MaterialCatalog
         public required MaterialPhase Phase { get; init; }
         public required string Color { get; init; }
         public string? Light { get; init; }
+        public bool Structural { get; init; }
         public float? Density { get; init; }
         public float? MolarMass { get; init; }
         public float? PlacedFraction { get; init; }
@@ -79,6 +80,7 @@ public sealed class MaterialCatalog
                 isSolid ? PlacedFraction is > 0 and <= 1 : PlacedFraction is null,
                 "placedFraction",
                 "solids only, above 0 and at most 1");
+            Require(isSolid || !Structural, "structural", "solids only");
 
             return new TileMaterial
             {
@@ -88,6 +90,7 @@ public sealed class MaterialCatalog
                 Phase = Phase,
                 Color = Color,
                 Light = Light,
+                IsStructural = Structural,
                 Density = Density ?? 0,
                 MolarMass = MolarMass ?? 0,
                 PlacedFraction = PlacedFraction ?? 0,

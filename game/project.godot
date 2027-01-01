@@ -83,7 +83,24 @@ zoom_out={
 ]
 }
 
+[importer_defaults]
+
+texture={
+"mipmaps/generate": true
+}
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0
 environment/defaults/default_clear_color=Color(0.035, 0.043, 0.059, 1)
+
+[shader_globals]
+
+tile_light={
+"type": "sampler2D",
+"value": ""
+}
+tile_light_area={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}

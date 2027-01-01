@@ -1,4 +1,5 @@
-"""Draws the seamless surface textures of the solid materials into game/world/textures.
+"""Draws the seamless surface textures of rock, dirt and sand, and the grime on hulls, into
+game/world/textures.
 
 Needs Python 3 with numpy and Pillow. Run it from any folder: python3 art/make_tile_textures.py
 Textures are painted as if fully lit, because the game's lighting darkens them. A texture covers
@@ -110,56 +111,19 @@ def sand():
     save("sand", paint((168, 150, 122), light))
 
 
-def plate(rng, width, height):
-    """One hull plate with a lit upper edge, a dark seam and a bolt in each corner."""
-    y, x = np.mgrid[0:height, 0:width].astype(float)
-    light = np.full((height, width), 0.74 + rng.uniform(-0.07, 0.07))
-    light += 0.06 * (1 - y / height)
-    light[1:3, :] = 1.0
-    light[:, 1:2] = 0.88
-    light[-3:, :] = 0.5
-    light[:, -2:] = 0.55
-    light[0, :] = light[:, 0] = 0.22
-    for cy in (8, height - 8):
-        for cx in (8, width - 8):
-            distance = np.hypot(x - cx, y - cy)
-            light[distance < 3] = 0.35
-            light[distance < 2] = 1.0
-    return light
-
-
-def steel_light():
-    rng = np.random.default_rng(11)
-    light = np.zeros((SIZE, SIZE))
-    for row in range(0, SIZE, TILE):
-        # Rows are staggered like brickwork, and wrap around the edge of the texture.
-        start = TILE * (row // TILE % 2)
-        for column in range(0, SIZE, TILE * 2):
-            columns = np.arange(start + column, start + column + TILE * 2) % SIZE
-            light[row : row + TILE, columns] = plate(rng, TILE * 2, TILE)
-    light *= 0.86 + 0.28 * np.round(layered_noise(rng, 8) * 8) / 8
-    return light
-
-
-def steel():
-    save("steel", paint((86, 91, 97), steel_light()))
-
-
-def lamp():
-    pixels = np.zeros((SIZE, SIZE, 3))
-    rng = np.random.default_rng(13)
-    y, x = np.mgrid[0:TILE, 0:TILE].astype(float)
-    tile = paint((86, 91, 97), np.full((TILE, TILE), 0.6 + rng.uniform(0, 0.05)))
-    inside = np.maximum(np.abs(x - 15.5) - 11, np.abs(y - 15.5) - 5)
-    tile[inside < 3] = (18, 17, 18)
-    tile[inside < 1] = (236, 142, 48)
-    tile[inside < -1.5] = (255, 206, 128)
-    for row in range(0, SIZE, TILE):
-        for column in range(0, SIZE, TILE):
-            pixels[row : row + TILE, column : column + TILE] = tile
-    save("lamp", pixels)
+def grime():
+    """Stains and scuffs that the game lays over all hull and wall pieces. Gray leaves them unchanged."""
+    rng = np.random.default_rng(17)
+    stains = layered_noise(rng, 4, 5)
+    # Drips are much taller than wide.
+    streaks = noise(rng, 64)
+    for shift in range(1, 24):
+        streaks = np.maximum(streaks, np.roll(streaks, 1, axis=0) * 0.985)
+    scuffs = layered_noise(rng, 16, 3)
+    light = 0.5 + 0.55 * (stains - 0.5) - 0.12 * np.clip((streaks - 0.8) * 5, 0, 1) + 0.12 * (scuffs - 0.5)
+    save("grime", paint((255, 252, 246), light))
 
 
 if __name__ == "__main__":
-    for draw in (basalt, dirt, sand, steel, lamp):
+    for draw in (basalt, dirt, sand, grime):
         draw()

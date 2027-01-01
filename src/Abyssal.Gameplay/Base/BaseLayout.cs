@@ -124,7 +124,7 @@ public sealed record BaseLayout
     }
 
     private static bool IsSolid(TileWorld world, TilePosition tile) =>
-        world[tile].Main(MaterialPhase.Solid, world.Materials) is not null;
+        world.SolidAt(tile) is not null;
 
     private void BuildTiles(TileWorld world, TileMaterial ocean, TilePosition origin)
     {

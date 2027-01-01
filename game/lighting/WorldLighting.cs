@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.InteropServices;
-using Abyssal.Player;
 using Abyssal.Simulation.World;
 using Abyssal.World;
 using Godot;
@@ -12,18 +11,22 @@ using Vector4 = System.Numerics.Vector4;
 namespace Abyssal.Lighting;
 
 /// <summary>
-/// Lights the tiles around the camera view from the open ocean, light-giving materials and the
-/// player's helmet. It covers the world with one rectangle, so lights need no nodes of their own.
+/// Lights the tiles around the camera view from the open ocean, light-giving materials and
+/// <see cref="LightPoint"/>s. It hands the result to every shader that includes light.gdshaderinc, and
+/// draws the haze around lamps itself.
 /// </summary>
 public partial class WorldLighting : ColorRect
 {
     // Tiles beyond the view whose light can still reach into it.
     private const int Margin = 16;
 
+    // Shared by all shaders. Declared in project.godot and explained in light.gdshaderinc.
+    private static readonly StringName LightParameter = "tile_light";
+    private static readonly StringName AreaParameter = "tile_light_area";
+
     private TileWorld _world = null!;
     private BackWall _backWall = null!;
-    private PlayerCharacter _player = null!;
-    private ShaderMaterial _shader = null!;
+    private LightPoint[] _points = [];
     private Vector4[] _lightOf = [];
 
     private TileLight? _light;
@@ -33,32 +36,30 @@ public partial class WorldLighting : ColorRect
     // What the current light was worked out from. Nothing is recalculated until one of these changes.
     private Rect2I _litArea;
     private long _litRevision;
-    private Vector2 _litLamp;
+    private (Vector2 Position, Vector4 Light)[] _litPoints = [];
 
     /// <summary>Brightness of light-giving materials, where 1 shows artwork as it was drawn.</summary>
-    [Export] public float MaterialBrightness { get; set; } = 1.7f;
+    [Export] public float MaterialBrightness { get; set; } = 1.9f;
 
-    /// <summary>Brightness of the lamp on the player's helmet.</summary>
-    [Export] public float HelmetBrightness { get; set; } = 0.6f;
-
-    public void Setup(TileWorld world, BackWall backWall, PlayerCharacter player)
+    /// <summary>Starts lighting a world and every light point that is in the scene by now.</summary>
+    public void Setup(TileWorld world, BackWall backWall)
     {
         _world = world;
         _backWall = backWall;
-        _player = player;
+        _points = GetTree().GetNodesInGroup(LightPoint.Group).Cast<LightPoint>().ToArray();
+        _litPoints = new (Vector2, Vector4)[_points.Length];
         _lightOf = world.Materials.All
             .Select(material => material.Light is { } light
                 ? ToLight(Godot.Color.FromHtml(light)) * MaterialBrightness
                 : Vector4.Zero)
             .ToArray();
-        _shader = (ShaderMaterial)Material;
     }
 
     public override void _Process(double delta)
     {
         var area = FindArea();
-        var lamp = _player.LampPosition;
-        if (_light is not null && area == _litArea && _world.Revision == _litRevision && lamp == _litLamp)
+        var pointsChanged = UpdatePoints();
+        if (_light is not null && area == _litArea && _world.Revision == _litRevision && !pointsChanged)
         {
             return;
         }
@@ -70,9 +71,25 @@ public partial class WorldLighting : ColorRect
 
         _litArea = area;
         _litRevision = _world.Revision;
-        _litLamp = lamp;
         Position = area.Position * WorldScale.PixelsPerTile;
-        Relight(_light!, area.Position, lamp);
+        Relight(_light!, area.Position);
+        RenderingServer.GlobalShaderParameterSet(AreaParameter, new Godot.Vector4(Position.X, Position.Y, Size.X, Size.Y));
+    }
+
+    /// <summary>Takes the current state of every light point. Returns whether any changed.</summary>
+    private bool UpdatePoints()
+    {
+        var changed = false;
+        for (var i = 0; i < _points.Length; i++)
+        {
+            var point = _points[i];
+            var light = point.IsVisibleInTree() ? ToLight(point.Color) * point.Brightness : Vector4.Zero;
+            var current = (point.GlobalPosition, light);
+            changed |= current != _litPoints[i];
+            _litPoints[i] = current;
+        }
+
+        return changed;
     }
 
     /// <summary>The tiles in view and a margin around them.</summary>
@@ -91,11 +108,11 @@ public partial class WorldLighting : ColorRect
         _light = new TileLight(size.X, size.Y);
         _pixels = new Half[size.X * size.Y * 4];
         _texture = ImageTexture.CreateFromImage(Image.CreateEmpty(size.X, size.Y, false, Image.Format.Rgbah));
-        _shader.SetShaderParameter("light_map", _texture);
+        RenderingServer.GlobalShaderParameterSet(LightParameter, _texture);
         Size = size * WorldScale.PixelsPerTile;
     }
 
-    private void Relight(TileLight light, Vector2I origin, Vector2 lamp)
+    private void Relight(TileLight light, Vector2I origin)
     {
         for (var y = 0; y < light.Height; y++)
         {
@@ -105,7 +122,7 @@ public partial class WorldLighting : ColorRect
                 var position = new TilePosition(
                     Math.Clamp(origin.X + x, 0, _world.Width - 1),
                     Math.Clamp(origin.Y + y, 0, _world.Height - 1));
-                var solid = _world[position].Main(MaterialPhase.Solid, _world.Materials);
+                var solid = _world.SolidAt(position);
                 var own = solid is not null ? _lightOf[solid.Index - 1]
                     : _backWall[position] is null ? Vector4.UnitW
                     : Vector4.Zero;
@@ -113,15 +130,18 @@ public partial class WorldLighting : ColorRect
             }
         }
 
-        AddLamp(light, lamp / WorldScale.PixelsPerTile - origin);
+        foreach (var (position, color) in _litPoints)
+        {
+            AddPoint(light, position / WorldScale.PixelsPerTile - origin, color);
+        }
+
         light.Spread();
         Upload(light);
     }
 
-    /// <summary>Shares the helmet's light between the four nearest tiles, so that it moves smoothly.</summary>
-    private void AddLamp(TileLight light, Vector2 position)
+    /// <summary>Shares a light between the four nearest tiles, so that it moves smoothly.</summary>
+    private static void AddPoint(TileLight light, Vector2 position, Vector4 color)
     {
-        var color = ToLight(_player.LampColor) * HelmetBrightness;
         var corner = (position - Vector2.One / 2).Floor();
         for (var i = 0; i < 4; i++)
         {

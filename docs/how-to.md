@@ -10,7 +10,7 @@
 | VS Code | Code editor | Recommended |
 | Claude Code | AI-assisted development | Recommended |
 | Krita | Hand-drawn textures and sprites | When art begins |
-| Blender | 2.5D assets | Optional |
+| Blender | Rendering sprites again, as its Python package `bpy` | When changing art |
 
 xUnit needs no install. `dotnet test` downloads it.
 
@@ -41,15 +41,29 @@ Keep machine stats, recipes, material properties and skill trees in JSON data fi
 
 Add an entry to `src/Abyssal.Simulation/Data/materials.json`. Solids need `density` (kg per cubic meter) and `placedFraction` (the share of a tile one block fills), liquids need `density`, and gases need `molarMass` (kg per mole). A new solid can be placed with the next number key. Add `light`, a color, to make a material glow.
 
-A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 256 by 256 pixel texture, which covers 8 by 8 tiles, as `game/world/textures/<id>.png`. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the texture. Paint it as if fully lit, without outlines. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
+A solid is drawn in its plain `color` until it has its own art. To add art, save a seamless 256 by 256 pixel texture, which covers 8 by 8 tiles, as `game/world/textures/<id>.png`. Then copy a file in `game/world/solids/` to `<id>.tres` and point it at the texture. Paint it as if fully lit, without outlines. Materials marked `structural` need no texture, because they are drawn from hull pieces. The current textures come from `art/make_tile_textures.py`, and any of them can be replaced by a hand-drawn file.
 
 ## Change the starting base or add a fixture
 
 Edit the plan in `src/Abyssal.Gameplay/Base/starting_base.json`. Positions count from the top left of its `rows`, where `#` is hull, `*` is a lamp, `.` is air and `~` is sea. The lamps are also what lights the rooms.
 
-A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a picture at `game/base/art/<id>.svg`. Draw 32 units per tile, as if fully lit. After Godot imports the picture, set its SVG scale to 4 and turn on mipmaps, so that it stays sharp when zoomed. A fixture with a `plantPot` also needs `<id>_plants.svg`, the plants alone, which rise from behind it.
+A new machine or piece of furniture needs an entry in `fixtures.json`, with its size in tiles and any working parts, such as `battery` or `plantPot`, and a scene at `game/base/fixtures/<id>.tscn` with its origin at the lower left corner. Copy `bed.tscn` for furniture or `oxygen_synthesizer.tscn` for a machine. Until it has one, it needs a placeholder picture at `game/base/art/<id>.svg`, 32 units per tile.
 
 Values for the character, such as how long a suit's oxygen lasts, are in `src/Abyssal.Gameplay/Player/player.json`.
+
+## Make or replace art
+
+Sprites have 128 pixels per tile and are painted as if fully lit. Each is up to three files: `<name>.png`, `<name>_relief.png` (a normal map, green pointing up) and `<name>_glow.png` (only the parts that give light). Godot builds mipmaps for new pictures by itself.
+
+The scripts in `art/blender` model and render the current ones. Install their packages with `pip install bpy pillow numpy`, for the Python version that `bpy` asks for, then run for example `python art/blender/fixtures.py bed`. `studio.py` holds the shared materials, light and camera. Painting over a picture works too, as long as its size and joints stay the same. A later run of the script replaces the painting.
+
+| Art | State |
+| --- | --- |
+| Hull, floors, walls, lamps, ladder, hatch, bed, oxygen synthesizer | First finished set |
+| Seabed plants, coral and rocks | First finished set |
+| Crew member in work clothes and in a diving suit | Working version, to be replaced by an artist |
+| Everything in `game/base/art` | Placeholder |
+| Interface | Placeholder |
 
 ## Change crew needs, skills or task types
 

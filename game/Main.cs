@@ -37,10 +37,12 @@ public partial class Main : Node2D
             _base,
             new PlayerState(PlayerSettings.Load(), CrewDefinitions.LoadDefault(), world, materials[layout.Oxygen], _base));
 
-        GetNode<TileWorldView>("World").Show(world, backWall);
+        var view = GetNode<TileWorldView>("World");
+        view.Show(world, backWall, _base.WaterLock);
+        GetNode<SeabedScenery>("Scenery").Setup(world, backWall, view);
         GetNode<BaseView>("Base").Show(_base);
         GetNode<OceanBackground>("Ocean").Setup(player.Position.Y);
-        GetNode<WorldLighting>("Lighting").Setup(world, backWall, player);
+        GetNode<WorldLighting>("Lighting").Setup(world, backWall);
         var controls = GetNode<FixtureControls>("FixtureControls");
         controls.Setup(_base, player);
         var buildTool = GetNode<BuildTool>("BuildTool");
