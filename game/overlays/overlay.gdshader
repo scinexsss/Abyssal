@@ -2,8 +2,9 @@ shader_type canvas_item;
 
 // Colors tiles by their place on the scale of the shown overlay. Pressure looks like a depth chart,
 // with contour lines. Oxygen is a grid of bubbles that grow with it. So the two differ by more than
-// color.
+// color. Like the world itself, it shows nothing where the player cannot see.
 
+#include "res://lighting/light.gdshaderinc"
 #include "res://overlays/scale.gdshaderinc"
 
 const float KILOPASCALS_PER_LINE = 100.0;
@@ -40,6 +41,12 @@ vec4 draw_oxygen(float density, vec2 uv) {
 	return mix(vec4(color * 0.30, 0.62), vec4(color, 0.90), bubble);
 }
 
+varying vec2 world_position;
+
+void vertex() {
+	world_position = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+}
+
 void fragment() {
 	float value = texture(values, UV).r;
 	if (value < 0.0) {
@@ -48,4 +55,5 @@ void fragment() {
 	} else {
 		COLOR = overlay == PRESSURE ? draw_pressure(value, UV) : draw_oxygen(value, UV);
 	}
+	COLOR.a *= visibility_at(world_position);
 }

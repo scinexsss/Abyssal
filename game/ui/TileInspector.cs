@@ -1,12 +1,13 @@
 using System.Text;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
+using Abyssal.Lighting;
 using Abyssal.Simulation.World;
 using Godot;
 
 namespace Abyssal.Ui;
 
-/// <summary>Names the fixture and lists what is in the tile under the pointer.</summary>
+/// <summary>Names the fixture and lists what is in the tile under the pointer, if the player can see it.</summary>
 public partial class TileInspector : PanelContainer
 {
     private Label _name = null!;
@@ -16,10 +17,11 @@ public partial class TileInspector : PanelContainer
     private TileWorld _world = null!;
     private TilePressure _pressure = null!;
     private BuildTool _buildTool = null!;
+    private WorldLighting _lighting = null!;
     private TilePosition? _shownTile;
     private long _shownRevision = -1;
 
-    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool)
+    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool, WorldLighting lighting)
     {
         _name = GetNode<Label>("Rows/Name");
         _description = GetNode<Label>("Rows/Description");
@@ -28,11 +30,12 @@ public partial class TileInspector : PanelContainer
         _base = researchBase;
         _pressure = pressure;
         _buildTool = buildTool;
+        _lighting = lighting;
     }
 
     public override void _Process(double delta)
     {
-        var tile = _buildTool.Hovered;
+        var tile = _buildTool.Hovered is { } hovered && _lighting.CanSee(hovered) ? hovered : (TilePosition?)null;
         if (tile == _shownTile && _world.Revision == _shownRevision)
         {
             return;

@@ -4,6 +4,7 @@ using Abyssal.Building;
 using Abyssal.Crew;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Exploration;
 using Abyssal.Gameplay.Player;
 using Abyssal.Gameplay.Wildlife;
 using Abyssal.Lighting;
@@ -67,7 +68,7 @@ public partial class Main : Node2D
         GetNode<CrewView>("Crew").Show(_crew.System, world, _base);
         GetNode<OceanBackground>("Ocean").Setup(_player.Position.Y);
         var lighting = GetNode<WorldLighting>("Lighting");
-        lighting.Setup(world, backWall);
+        lighting.Setup(world, backWall, new ExploredMap(world));
         GetNode<PowerLights>("PowerLights").Setup(_base.Power, lighting, view.Hull);
         var controls = GetNode<FixtureControls>("FixtureControls");
         controls.Setup(_base, lockOperator, _player);
@@ -77,7 +78,7 @@ public partial class Main : Node2D
         buildTool.Setup(world, _base, _crew.System, _player);
         var overlay = GetNode<OverlayView>("Overlay");
         overlay.Setup(world, pressure, materials[layout.Oxygen]);
-        GetNode<Hud>("Hud").Setup(world, _base, _player.State, _crew.System, pressure, buildTool, controls, wildlifeControls, overlay);
+        GetNode<Hud>("Hud").Setup(world, _base, _player.State, _crew.System, pressure, buildTool, controls, wildlifeControls, overlay, lighting);
     }
 
     public override void _PhysicsProcess(double delta)
