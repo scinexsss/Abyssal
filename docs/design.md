@@ -114,10 +114,10 @@ Strong color is saved for things that matter, such as green for plants and red f
 
 - Light comes from visible sources: ceiling strips, amber hull lamps, screens, machines and vehicle headlights.
 - Rooms have pools of light that fall off into shadow, and most are warm. A room's purpose can shift its light, such as green-tinted for plants and neutral white for medical.
-- What the player has not discovered is black, as in Terraria. Lights reveal what is around them, and open ocean that the player has explored stays visible.
-- Behind rock or walls, such as in caves, only what is near a light can be seen, even after a visit.
+- The player sees everything on the camera that is not behind something solid, whatever the light and the distance. The rest is black, including rooms of the base behind a wall or deck.
+- Open ocean that the player has seen stays visible. Caves and rooms go dark again when they are out of sight.
 - Overlays and the tile panel do not show what is in the dark either.
-- Near lights, the ocean is dim, with faint shafts of light from above.
+- The ocean is dim, with faint shafts of light from above.
 
 ### Base and rooms
 

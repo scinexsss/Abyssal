@@ -1,8 +1,7 @@
 shader_type canvas_item;
-render_mode blend_premul_alpha;
+render_mode blend_add;
 
-// Adds a faint glow to the air and water around lamps, and hides what the player cannot see. It is
-// drawn over the whole world, so that the distant ocean and things that glow are hidden too.
+// Adds a faint glow to the air and water around lamps.
 
 #include "res://lighting/light.gdshaderinc"
 
@@ -15,5 +14,5 @@ void vertex() {
 }
 
 void fragment() {
-	COLOR = vec4(lamp_light(tile_light_at(world_position).rgb) * strength, 1.0 - visibility_at(world_position));
+	COLOR = vec4(lamp_light(tile_light_at(world_position).rgb) * strength, 1.0);
 }

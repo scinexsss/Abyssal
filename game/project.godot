@@ -118,3 +118,7 @@ tile_visibility={
 "type": "sampler2D",
 "value": ""
 }
+tile_visibility_area={
+"type": "vec4",
+"value": Vector4(0, 0, 1, 1)
+}

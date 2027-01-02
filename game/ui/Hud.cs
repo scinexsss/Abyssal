@@ -3,8 +3,8 @@ using Abyssal.Building;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
 using Abyssal.Gameplay.Player;
-using Abyssal.Lighting;
 using Abyssal.Overlays;
+using Abyssal.Sight;
 using Abyssal.Simulation.World;
 using Abyssal.Wildlife;
 using Godot;
@@ -24,9 +24,9 @@ public partial class Hud : CanvasLayer
         FixtureControls controls,
         WildlifeControls wildlifeControls,
         OverlayView overlay,
-        WorldLighting lighting)
+        PlayerSight sight)
     {
-        GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool, lighting);
+        GetNode<TileInspector>("TileInspector").Setup(world, researchBase, pressure, buildTool, sight);
         GetNode<OverlayBar>("Tools/OverlayBar").Setup(overlay);
         GetNode<MaterialBar>("Tools/MaterialBar").Setup(buildTool);
         GetNode<StatusPanel>("Side/Status").Setup(researchBase, player);

@@ -1,7 +1,7 @@
 using System.Text;
 using Abyssal.Building;
 using Abyssal.Gameplay.Base;
-using Abyssal.Lighting;
+using Abyssal.Sight;
 using Abyssal.Simulation.World;
 using Godot;
 
@@ -17,11 +17,11 @@ public partial class TileInspector : PanelContainer
     private TileWorld _world = null!;
     private TilePressure _pressure = null!;
     private BuildTool _buildTool = null!;
-    private WorldLighting _lighting = null!;
+    private PlayerSight _sight = null!;
     private TilePosition? _shownTile;
     private long _shownRevision = -1;
 
-    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool, WorldLighting lighting)
+    public void Setup(TileWorld world, ResearchBase researchBase, TilePressure pressure, BuildTool buildTool, PlayerSight sight)
     {
         _name = GetNode<Label>("Rows/Name");
         _description = GetNode<Label>("Rows/Description");
@@ -30,12 +30,12 @@ public partial class TileInspector : PanelContainer
         _base = researchBase;
         _pressure = pressure;
         _buildTool = buildTool;
-        _lighting = lighting;
+        _sight = sight;
     }
 
     public override void _Process(double delta)
     {
-        var tile = _buildTool.Hovered is { } hovered && _lighting.CanSee(hovered) ? hovered : (TilePosition?)null;
+        var tile = _buildTool.Hovered is { } hovered && _sight.CanSee(hovered) ? hovered : (TilePosition?)null;
         if (tile == _shownTile && _world.Revision == _shownRevision)
         {
             return;
