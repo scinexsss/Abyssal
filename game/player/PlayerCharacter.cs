@@ -56,6 +56,9 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
     // Falling faster than this, in meters per second, shows on the face.
     private const float StartlingFall = 3;
 
+    // Height of the eyes above the middle of the character, in pixels.
+    private const float EyeHeight = 20;
+
     private Camera2D _camera = null!;
     private CollisionShape2D _shape = null!;
     private CharacterRig _rig = null!;
@@ -95,6 +98,9 @@ public partial class PlayerCharacter : CharacterBody2D, IPerson
 
     /// <summary>Whether the character is in the water outside the base.</summary>
     public bool IsInOpenWater => !_base.IsInside(Tile) && !_world[Tile].IsDry(_world.Materials);
+
+    /// <summary>Where the character looks from, in world pixels.</summary>
+    public Vector2 Eyes => GlobalPosition + Vector2.Up * EyeHeight;
 
     public TilePosition Tile => WorldScale.TileAt(GlobalPosition);
 

@@ -22,6 +22,11 @@
 [ext_resource type="PackedScene" path="res://crew/CrewMemberView.tscn" id="20"]
 [ext_resource type="Script" path="res://world/FoundationView.cs" id="21"]
 [ext_resource type="Script" path="res://world/SedimentView.cs" id="22"]
+[ext_resource type="Script" path="res://sight/PlayerSight.cs" id="23"]
+[ext_resource type="Shader" path="res://sight/darkness.gdshader" id="24"]
+
+[sub_resource type="ShaderMaterial" id="Darkness"]
+shader = ExtResource("24")
 
 [sub_resource type="ShaderMaterial" id="Overlay"]
 shader = ExtResource("15")
@@ -79,6 +84,12 @@ MemberScene = ExtResource("20")
 [node name="Player" parent="." instance=ExtResource("3")]
 
 [node name="Lighting" parent="." instance=ExtResource("7")]
+
+[node name="Sight" type="ColorRect" parent="."]
+z_index = 3
+material = SubResource("Darkness")
+mouse_filter = 2
+script = ExtResource("23")
 
 [node name="PowerLights" type="Node" parent="."]
 script = ExtResource("16")

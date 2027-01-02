@@ -4,7 +4,7 @@ shader_type canvas_item;
 // with contour lines. Oxygen is a grid of bubbles that grow with it. So the two differ by more than
 // color. Like the world itself, it shows nothing where the player cannot see.
 
-#include "res://lighting/light.gdshaderinc"
+#include "res://sight/sight.gdshaderinc"
 #include "res://overlays/scale.gdshaderinc"
 
 const float KILOPASCALS_PER_LINE = 100.0;

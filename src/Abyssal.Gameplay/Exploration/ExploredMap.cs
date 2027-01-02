@@ -5,7 +5,7 @@ namespace Abyssal.Gameplay.Exploration;
 
 /// <summary>
 /// How well the player has seen each tile so far, from 0 for never to 1 for clearly. It never forgets.
-/// Shares instead of yes and no let the edge of explored ground fade out.
+/// Shares instead of yes and no let the edge of an explored area fade out.
 /// </summary>
 public sealed class ExploredMap
 {
