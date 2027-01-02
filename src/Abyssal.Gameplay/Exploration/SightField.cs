@@ -15,7 +15,7 @@ public sealed class SightField
     private const float ClearAbove = 0.75f;
 
     // How much a blocked tile shows when only its blocked neighbors can be seen.
-    private const float DeeperShare = 0.45f;
+    private const float DeeperShare = 0.7f;
 
     // A border of unseen tiles around the rectangle saves checking for its edges.
     private readonly float[] _passing;
