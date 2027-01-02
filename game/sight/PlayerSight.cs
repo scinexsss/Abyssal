@@ -19,8 +19,8 @@ public partial class PlayerSight : ColorRect
     // Tiles beyond the view, so that its edge blends into tiles that are worked out as well.
     private const int Margin = 2;
 
-    // Less than this is too dark to tell what a tile is.
-    private const float Recognizable = 0.25f;
+    // Less than this is too dark to tell what a tile is. The shaders show nothing of a half or less.
+    private const float Recognizable = 0.6f;
 
     // Shared by all shaders. Declared in project.godot and explained in sight.gdshaderinc.
     private static readonly StringName VisibilityParameter = "tile_visibility";
