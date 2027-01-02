@@ -7,11 +7,11 @@
 global uniform sampler2D tile_light : filter_linear, repeat_disable;
 // Top left corner and size of the lit area, in world pixels.
 global uniform vec4 tile_light_area;
-// Lamp light below which nothing can be seen, and from which everything can.
-global uniform vec2 sight_range;
+// How much of each tile the player can see, from 0 to 1, over the same area.
+global uniform sampler2D tile_visibility : filter_linear, repeat_disable;
 
 const vec3 OCEAN_LIGHT = vec3(0.56, 0.64, 0.66);
-// Fills the shadows between lamps. Where no lamp reaches, haze.gdshader covers everything in black.
+// Fills the shadows between lamps. What the player cannot see, haze.gdshader covers in black.
 const vec3 DARKNESS = vec3(0.17, 0.20, 0.22);
 const float RELIEF = 0.55;
 // Distance, in world pixels, over which the direction of the light is measured.
@@ -26,10 +26,8 @@ float light_strength(vec2 world_position) {
 	return dot(light.rgb, vec3(0.4, 0.4, 0.2)) + light.a * 0.6;
 }
 
-// How much can be seen at a place, from 0 to 1. Only lamps count: the ocean is too deep for daylight.
 float visibility_at(vec2 world_position) {
-	vec3 light = tile_light_at(world_position).rgb;
-	return smoothstep(sight_range.x, sight_range.y, max(light.r, max(light.g, light.b)));
+	return texture(tile_visibility, (world_position - tile_light_area.xy) / tile_light_area.zw).r;
 }
 
 // Lamps make pools of light: what is left of theirs far away is dimmed further.

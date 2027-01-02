@@ -7,7 +7,7 @@ using Godot;
 
 namespace Abyssal.Ui;
 
-/// <summary>Names the fixture and lists what is in the tile under the pointer, if it is light enough to see.</summary>
+/// <summary>Names the fixture and lists what is in the tile under the pointer, if the player can see it.</summary>
 public partial class TileInspector : PanelContainer
 {
     private Label _name = null!;

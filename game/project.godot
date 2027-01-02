@@ -114,7 +114,7 @@ tile_light_area={
 "type": "vec4",
 "value": Vector4(0, 0, 1, 1)
 }
-sight_range={
-"type": "vec2",
-"value": Vector2(0, 1)
+tile_visibility={
+"type": "sampler2D",
+"value": ""
 }

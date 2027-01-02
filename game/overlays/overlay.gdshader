@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 // Colors tiles by their place on the scale of the shown overlay. Pressure looks like a depth chart,
 // with contour lines. Oxygen is a grid of bubbles that grow with it. So the two differ by more than
-// color. Like the world itself, it shows nothing where it is too dark to see.
+// color. Like the world itself, it shows nothing where the player cannot see.
 
 #include "res://lighting/light.gdshaderinc"
 #include "res://overlays/scale.gdshaderinc"

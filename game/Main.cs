@@ -4,6 +4,7 @@ using Abyssal.Building;
 using Abyssal.Crew;
 using Abyssal.Gameplay.Base;
 using Abyssal.Gameplay.Crew;
+using Abyssal.Gameplay.Exploration;
 using Abyssal.Gameplay.Player;
 using Abyssal.Gameplay.Wildlife;
 using Abyssal.Lighting;
@@ -67,7 +68,7 @@ public partial class Main : Node2D
         GetNode<CrewView>("Crew").Show(_crew.System, world, _base);
         GetNode<OceanBackground>("Ocean").Setup(_player.Position.Y);
         var lighting = GetNode<WorldLighting>("Lighting");
-        lighting.Setup(world, backWall);
+        lighting.Setup(world, backWall, new ExploredMap(world));
         GetNode<PowerLights>("PowerLights").Setup(_base.Power, lighting, view.Hull);
         var controls = GetNode<FixtureControls>("FixtureControls");
         controls.Setup(_base, lockOperator, _player);
